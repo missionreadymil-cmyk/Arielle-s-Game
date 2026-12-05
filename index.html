@@ -172,9 +172,9 @@ const BEACHES=[
    Kemp's ridleys jet black; olive ridleys dark grey; leatherbacks black with white ridges and mottled plastron. */
 const HATCH={
  'Green turtle':{shell:'#1d2226',rim:'#e6e4da',plast:'#f2f0e8',skin:'#1f2428',pale:'#ecebe2',edge:'#eeece2'},
- 'Loggerhead':{shell:'#5a3d2a',rim:'#7a5a40',plast:'#b49872',skin:'#4a382b',pale:'#a88c68',edge:'#9a8064',ridged:1},
- 'Olive ridley':{shell:'#2b2c2a',rim:'#4e4f4a',plast:'#55564f',skin:'#2c2d2b',pale:'#5e5f58',edge:'#74756c',ridged:1},
- "Kemp's ridley":{shell:'#1a1b1c',rim:'#3a3b3c',plast:'#2f3031',skin:'#1c1d1e',pale:'#3c3d3e',edge:'#5a5b5c',ridged:1},
+ 'Loggerhead':{form:'logger',shell:'#5a3d2a',rim:'#7a5a40',plast:'#b49872',skin:'#4a382b',pale:'#a88c68',edge:'#9a8064',ridged:1},
+ 'Olive ridley':{form:'ridley',shell:'#2b2c2a',rim:'#4e4f4a',plast:'#55564f',skin:'#2c2d2b',pale:'#5e5f58',edge:'#74756c',ridged:1},
+ "Kemp's ridley":{form:'ridley',shell:'#1a1b1c',rim:'#3a3b3c',plast:'#2f3031',skin:'#1c1d1e',pale:'#3c3d3e',edge:'#5a5b5c',ridged:1},
  'Leatherback':{shell:'#141618',rim:'#e8e6de',plast:'#1a1c1e',skin:'#17191b',pale:'#d8d6ce',edge:'#e6e4dc',big:1,mottle:1}};
 /* Local wildlife looks, per beach (field guides): crab species, surf fish, dogs */
 const CRABS={
@@ -187,9 +187,9 @@ const CRABS={
    loggerheads reddish-brown, ridleys olive-grey, leatherbacks stay black with white spots */
 const JUV={
  'Green turtle':{shell:'#4a3a24',sun:'#b08a4a',rim:'#5a4a30',plast:'#ece2c0',skin:'#4a4234',pale:'#e6dcc0',edge:'#d8ccaa'},
- 'Loggerhead':{shell:'#6e4224',sun:'#9a6030',rim:'#7e5030',plast:'#e0c07a',skin:'#7a5232',pale:'#dcc08a',edge:'#c8a474',ridged:1},
- 'Olive ridley':{shell:'#4e5240',sun:'#6a6e54',rim:'#5a5e4a',plast:'#e4dcbc',skin:'#585c4c',pale:'#dcd6bc',edge:'#bcb8a0',ridged:1},
- "Kemp's ridley":{shell:'#545a50',sun:'#70766a',rim:'#60665a',plast:'#eee8d4',skin:'#5a5e56',pale:'#e6e0cc',edge:'#c6c2b0',ridged:1},
+ 'Loggerhead':{form:'logger',shell:'#6e4224',sun:'#9a6030',rim:'#7e5030',plast:'#e0c07a',skin:'#7a5232',pale:'#dcc08a',edge:'#c8a474',ridged:1},
+ 'Olive ridley':{form:'ridley',shell:'#4e5240',sun:'#6a6e54',rim:'#5a5e4a',plast:'#e4dcbc',skin:'#585c4c',pale:'#dcd6bc',edge:'#bcb8a0',ridged:1},
+ "Kemp's ridley":{form:'ridley',shell:'#545a50',sun:'#70766a',rim:'#60665a',plast:'#eee8d4',skin:'#5a5e56',pale:'#e6e0cc',edge:'#c6c2b0',ridged:1},
  'Leatherback':null};
 const FAUNA={tortuguero:{crabs:['quadD']},archie:{crabs:['quadL']},raine:{crabs:['horned'],frig:1},ostional:{crabs:['painted','gulf'],dog:['#c39c66','#8a6440']},
  rancho:{crabs:['quadL']},grande:{crabs:['quadD'],dog:['#6e4a30','#c08a52']}};
@@ -554,7 +554,13 @@ function update(dt){
       if(!valid(c.tg)||c.tg.cov||c.tg.y>SURF+20||c.tt<=0){c.st='home';c.tg=null}
       else{const d=moveTo(c,c.tg.x,c.tg.y,92,dt);c.mv=true;if(d<13){hit(c.tg,'crab',c);c.st='home';c.tg=null}}
     }else{const d=moveTo(c,c.hx,c.hy,55,dt);c.mv=true;if(d<3){c.st='idle';c.tt=rnd(1.4,3)}}
-    c.ph+=dt*(c.mv?14:0);
+    if(c.mv){
+      const facing=c.face??c.a;
+      const left=angDiff(c.a-Math.PI/2,facing),right=angDiff(c.a+Math.PI/2,facing);
+      c.side=Math.abs(left)<Math.abs(right)?1:-1;
+      c.face=facing+(c.side>0?left:right)*Math.min(1,dt*22);
+      c.ph+=dt*(c.st==='chase'?25:17);
+    }else c.face=c.face??c.a;
   }
   /* birds */
   S.birdT-=dt;
@@ -571,7 +577,7 @@ function update(dt){
   S.birds=S.birds.filter(b=>b.t<b.dur+1.2);
   /* mammals */
   for(const m of S.mams){
-    m.ph+=dt*10;
+    m.ph+=dt*(m.st==='chase'?15:m.st==='rest'?5.5:8);
     if(m.st==='roam'||m.st==='rest'){
       m.x+=m.dir*(m.st==='rest'?30:48)*dt;m.y+=Math.sin(t*.7+m.seed)*14*dt;m.y=clamp(m.y,320,SHORE-40);m.a+=angDiff(m.dir>0?0:Math.PI,m.a)*Math.min(1,dt*4);
       if(m.x<XMIN-70)m.dir=1;if(m.x>XMAX+70)m.dir=-1;
@@ -622,12 +628,12 @@ function hatchling(e,isP,inWater){
   if(isP){ctx.fillStyle=`rgba(255,236,170,${.22+.08*Math.sin(S.t*4)})`;ell(0,0,17*k,17*k);ctx.strokeStyle='rgba(255,226,140,.75)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,17*k,0,TAU);ctx.stroke()}
   if(isP&&e.inv>0&&Math.floor(e.inv*12)%2)ctx.globalAlpha=.35;
   ctx.rotate(e.a);ctx.scale(k,k);
-  const f=e.mv?Math.sin(e.ph*14):0,sh=B.shell;
+  const f=e.mv?e.ph*14:0,sh=B.shell;
   if(inWater){ctx.fillStyle='rgba(0,20,40,.25)';ell(3,5,11,8.5)}else{ctx.fillStyle='rgba(0,0,0,.28)';ell(2,2.5,10.5,8.5)}
   ctx.fillStyle=shade(sh,-12);
   for(const sd of [-1,1]){
-    ctx.save();ctx.translate(3,5*sd);ctx.rotate(sd*(2.05-f*.6));ell(6,0,7.5,2.5);ctx.restore();
-    ctx.save();ctx.translate(-6,4*sd);ctx.rotate(sd*(2.6+f*.3));ell(3.5,0,4,2);ctx.restore();
+    ctx.save();ctx.translate(3,5*sd);ctx.rotate(turtleStroke(f,sd,inWater)[0]);ell(6,0,7.5,2.5);ctx.restore();
+    ctx.save();ctx.translate(-6,4*sd);ctx.rotate(sd*(2.6+Math.sin(f)*.3));ell(3.5,0,4,2);ctx.restore();
   }
   ctx.fillStyle=sh;ell(10.5,0,4,3.6);
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(12,-2,.9,0,TAU);ctx.arc(12,2,.9,0,TAU);ctx.fill();
@@ -638,10 +644,10 @@ function hatchling(e,isP,inWater){
   ctx.restore();
 }
 function crab2(c){
-  ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.a+Math.PI/2);
+  ctx.save();ctx.translate(c.x,c.y);ctx.rotate((c.face??c.a)+Math.PI/2);
   ctx.fillStyle='rgba(0,0,0,.25)';ell(2,3,11,8);
   const V=CRABS[(B.fauna||{crabs:['quadL']}).crabs[c.v||0]]||CRABS.quadL;ctx.strokeStyle=V.leg;ctx.lineWidth=1.4;
-  for(const sd of [-1,1])for(let i=0;i<4;i++){const w=Math.sin(c.ph+i*1.3)*2;ctx.beginPath();ctx.moveTo(sd*5,-3+i*2.4);ctx.lineTo(sd*11,-5+i*3.4+w);ctx.lineTo(sd*13,-2+i*3.6+w);ctx.stroke()}
+  for(const sd of [-1,1])for(let i=0;i<4;i++){const w=c.mv?Math.sin(c.ph+(i%2)*Math.PI+(sd>0?Math.PI:0))*2:0;ctx.beginPath();ctx.moveTo(sd*5,-3+i*2.4);ctx.lineTo(sd*11,-5+i*3.4+w);ctx.lineTo(sd*13,-2+i*3.6+w);ctx.stroke()}
   const g=ctx.createRadialGradient(-2,-2,1,0,0,9);g.addColorStop(0,shade(V.body,25));g.addColorStop(1,V.dorsal);ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(-7,-5.5,14,11,4);ctx.fill();
   if(V.dots){ctx.fillStyle=V.dots;for(const [dx,dy] of [[-3,-2],[2,-1],[-1,2],[3,3],[-4,2]])ell(dx,dy,.9,.9)}
   ctx.fillStyle=V.claw;ell(-6.5,-7,3,2.4,-.4);ell(6.5,-7,3.6,2.8,.4);
@@ -682,8 +688,14 @@ function fish2(f){
 }
 function birdShape(x,y,sz,flap){
   ctx.save();ctx.translate(x,y);ctx.scale(sz,sz);ctx.fillStyle=B.birdCol;
-  const w=Math.sin(flap)*6;
-  ctx.beginPath();ctx.moveTo(0,-6);ctx.quadraticCurveTo(-10,-4-w,-24,2-w);ctx.quadraticCurveTo(-10,2,-3,5);ctx.lineTo(0,10);ctx.lineTo(3,5);ctx.quadraticCurveTo(10,2,24,2-w);ctx.quadraticCurveTo(10,-4-w,0,-6);ctx.fill();
+  const w=flap*12,frig=B.bird==='Frigatebird',vul=B.bird==='Black vulture',span=frig?33:vul?27:24;
+  ctx.beginPath();ctx.moveTo(0,-6);
+  ctx.quadraticCurveTo(-span*.55,-10-w,-span,2-w);
+  ctx.quadraticCurveTo(-span*.55,frig?-1:5,-3,5);
+  ctx.lineTo(frig?-5:-2,frig?17:10);ctx.lineTo(0,frig?9:11);ctx.lineTo(frig?5:2,frig?17:10);
+  ctx.lineTo(3,5);ctx.quadraticCurveTo(span*.55,frig?-1:5,span,2-w);
+  ctx.quadraticCurveTo(span*.55,-10-w,0,-6);ctx.fill();
+  if(vul){ctx.fillStyle='#d3d0c8';ell(-span*.83,1-w,3,1.8);ell(span*.83,1-w,3,1.8)}
   ctx.restore();
 }
 function blobsDraw(o,alpha){
@@ -743,9 +755,7 @@ function draw2D(){
   for(const c of L.covers)if(c.y>y0-40&&c.y<y1+40)blobsDraw(c,.92);
   for(const c of L.sarg)if(c.y>y0-50&&c.y<y1+50)blobsDraw(c,.88);
   for(const b of S.birds){
-    const pre=.45;
-    if(b.t>b.dur-pre&&b.t<=b.dur){const q=(b.t-(b.dur-pre))/pre;birdShape(b.x+b.from*170*(1-q),b.y-230*(1-q),1+.8*(1-q),S.t*20)}
-    else if(b.t>b.dur){const q=(b.t-b.dur)/1.2;birdShape(b.x-b.from*180*q,b.y-260*q,1+.8*q,S.t*14)}
+    if(b.t>b.dur-1.15){const f=birdFlight(b);birdShape(f.x,f.z-f.height*.46,1+f.height/260,f.wing)}
   }
   for(const q of S.parts){ctx.globalAlpha=clamp(q.life*1.6,0,1);ctx.fillStyle=q.col;ell(q.x,q.y-q.z,q.r,q.r)}ctx.globalAlpha=1;
   ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -969,25 +979,38 @@ function prims(){
   {const P=[],I=[];const F=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];for(const f of F){const b=P.length/3,a=f.findIndex(v=>v!==0),u=(a+1)%3,w=(a+2)%3;for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const v=[0,0,0];v[a]=f[a]*.5;v[u]=s*.5;v[w]=t*.5;P.push(...v)}I.push(b,b+2,b+1,b,b+3,b+2)}BOXR={P,I,N:normals(P,I,false)}}
 }
 const SPHQ=()=>({P:SPH0.P,I:SPH0.I,N:normals(SPH0.P,SPH0.I)});
+function turtleProfile(H){
+  if(H.big)return {width:.92,head:.9,front:11.6,rear:4.9};
+  if(H.form==='logger')return {width:1.03,head:1.16,front:8.1,rear:4.5};
+  if(H.form==='ridley')return {width:1.14,head:.94,front:8,rear:4.4};
+  return {width:1,head:1,front:9.1,rear:4.6};
+}
+function turtleStroke(phase,side,water){
+  const wave=Math.sin(phase+(water||side<0?0:Math.PI));
+  if(!water)return [side*(1.94-.67*wave),side*.11*Math.max(0,wave),-.05];
+  const power=Math.tanh(wave*1.2);
+  return [side*(1.55-.36*power),side*(.18+.75*power),-.08+.17*Math.cos(phase)];
+}
 function mTurtle(H,openJaw){H=H||HATCH[B.species]||HATCH['Green turtle'];
-  const bt=batch(),big=!!H.big,shell=lin(H.shell),rimc=lin(H.rim),plast=lin(H.plast),skin=lin(H.skin),pale=lin(H.pale),beak=lin(H.beak||'#7d766a'),sun=H.sun?lin(H.sun):null,blk=lin('#101214');
+  const profile=turtleProfile(H),bt=batch(),big=!!H.big,shell=lin(H.shell),rimc=lin(H.rim),plast=lin(H.plast),skin=lin(H.skin),pale=lin(H.pale),beak=lin(H.beak||'#7d766a'),sun=H.sun?lin(H.sun):null,blk=lin('#101214');
   addTo(bt,deform(SPH0,(x,y,z)=>{
     const ang=Math.atan2(z,x);
-    let sx=(big?10:9)*x,sz=(big?6.8:7.4)*z*(1-(big?.5:.22)*Math.max(0,-x)**2)*(1-.12*Math.max(0,x)**3);
+    let sx=(big?10.7:9)*x,sz=(big?6.8:7.4)*z*profile.width*(1-(big?.5:.22)*Math.max(0,-x)**2)*(1-.12*Math.max(0,x)**3);
     let sy=y>0?3.3*y*(1-.18*x*x):1.2*y;
-    if(y>0)sy+=big?.55*Math.pow(Math.max(0,Math.cos(z*Math.PI*3.2)),8)*y:(.5*Math.exp(-z*z*45)+(H.ridged?.22:0)*Math.exp(-((Math.abs(z)-.45)**2)*70))*y;
+    if(y>0)sy+=big?.74*Math.exp(-55*(z-Math.round(z*3.4)/3.4)**2)*Math.sqrt(y):(.5*Math.exp(-z*z*45)+(H.ridged?.22:0)*Math.exp(-((Math.abs(z)-.45)**2)*70))*y;
     if(!big&&Math.abs(y)<.3){const saw=1+.07*Math.pow(Math.max(0,Math.sin(ang*11)),2)*Math.max(0,-Math.cos(ang)+.2);sx*=saw;sz*=saw}
     if(Math.abs(y)<.18){sx*=1.02;sz*=1.06}
     return [sx,sy,sz]}),{col:(x,y,z)=>{if(y<-.3)return H.mottle&&ihash(Math.floor(x*1.3+20),Math.floor(z*1.3+20))>.55?pale:plast;const r=Math.hypot(x/(big?10:9),z/7.4);
+      if(big&&y>.45&&Math.abs(z/(6.8*profile.width)*3.4-Math.round(z/(6.8*profile.width)*3.4))<.13)return mixc(shell,rimc,.58);
       if(big&&y>.2&&ihash(Math.floor(x*2.2+40),Math.floor(z*2.2+40))>.94)return mixc(shell,rimc,.6);
       if(sun){const a=Math.atan2(z,x),w=Math.sin(a*26+Math.sin(r*9)*2)*.5+.5;return r>.93?mixc(shell,sun,.4):mixc(shell,sun,w*w*.55*(.4+.6*r))}
       return r>.93&&!big?mixc(shell,rimc,.75):shell},mat:1});
   addTo(bt,loft([ring(6,-.4,0,2.1,2.7),ring(8.2,0,0,2.2,2.5),ring(9.3,.2,0,2.4,2.5)],12,false),{col:(x,y)=>y<-.6?pale:skin,mat:2});
   if(sun)for(let i=0;i<14;i++){const a=rnd(-1.2,1.2);addTo(bt,SPHL,{t:[11.5+rnd(-1.5,2),1.6+rnd(-.4,.6),Math.sin(a)*2.4],s:[.6,.15,.5],col:mixc(skin,lin('#e8d890'),.6),mat:0})}
-  addTo(bt,deform(SPH0,(x,y,z)=>{const f=Math.max(0,x),b=Math.max(0,x-.55);return [3.9*x+b*.6,(2.7-.75*f)*(openJaw?Math.max(y,-.46):y)-(y<0?.2*f:0)-b*b*.8,(3.2-1.3*f*f)*z]}),{t:[10.6,.55,0],col:(x,y)=>x>3.2?beak:y<-1.1?pale:skin,mat:2});
+  addTo(bt,deform(SPH0,(x,y,z)=>{const f=Math.max(0,x),b=Math.max(0,x-.55);return [3.9*x+b*.6,(2.7-.75*f)*(openJaw?Math.max(y,-.46):y)-(y<0?.2*f:0)-b*b*.8,(3.2-1.3*f*f)*z]}),{t:[10.6,.55,0],s:[1,profile.head,profile.head],col:(x,y)=>x>3.2?beak:y<-1.1?pale:skin,mat:2});
   for(const s of [-1,1]){
-    addTo(bt,SPHL,{t:[11.9,1.4,s*1.95],s:[1.05,1.15,.85],col:[.004,.004,.005],mat:8});
-    addTo(bt,SPHL,{t:[12.35,1.75,s*2.15],s:[.22,.22,.22],col:[2.5,2.5,2.5],mat:8});
+    addTo(bt,SPHL,{t:[11.9,1.4,s*1.95*profile.head],s:[1.05,1.15,.85],col:[.004,.004,.005],mat:8});
+    addTo(bt,SPHL,{t:[12.35,1.75,s*2.15*profile.head],s:[.22,.22,.22],col:[2.5,2.5,2.5],mat:8});
     addTo(bt,SPHL,{t:[14.4,.95,s*.45],s:[.12,.12,.12],col:[.01,.01,.01],mat:0});
   }
   addTo(bt,loft([ring(-8.8,-.3,0,.9),ring(-10.8,-.6,0,.08)],8,false),{col:skin,mat:2});
@@ -996,7 +1019,7 @@ function mTurtle(H,openJaw){H=H||HATCH[B.species]||HATCH['Green turtle'];
 function mFlipper(L,W,H){H=H||HATCH[B.species]||HATCH['Green turtle'];
   const bt=batch(),skin=lin(H.skin),edge=lin(H.edge),big=!!H.big;
   const wAt=t=>W*Math.sin(Math.PI*Math.min(1,.2+t*.85))*(1-.35*t);
-  addTo(bt,deform(SPH0,(x,y,z)=>{const t=(x+1)/2;return [t*L,y*.6*(1-.6*t)-t*t*.7,z*wAt(t)+t*t*W*.55]}),{col:(x,y,z)=>{const t=x/L,e=(z-t*t*W*.55)/(wAt(t)||1);return e<-.6?mixc(skin,edge,.85):H.sun&&ihash(Math.floor(x*1.5),Math.floor(z*1.5))>.6?mixc(skin,lin(H.sun),.5):skin},mat:2});
+  addTo(bt,deform(SPH0,(x,y,z)=>{const t=(x+1)/2;return [t*L,y*.6*(1-.6*t)-t*t*.7,z*wAt(t)+t*t*W*.55]}),{col:(x,y,z)=>{const t=x/L,e=(z-t*t*W*.55)/(wAt(t)||1);return Math.abs(e)>.74?mixc(skin,edge,.9):y<-.14?mixc(skin,lin(H.pale),.48):H.sun&&ihash(Math.floor(x*1.5),Math.floor(z*1.5))>.6?mixc(skin,lin(H.sun),.5):skin},mat:2});
   if(!big)for(const tt of [.32,.5]){const zz=wAt(tt)+tt*tt*W*.55;addTo(bt,loft([ring(tt*L,-tt*tt*.7,zz-.15,.22),ring(tt*L+.5,-tt*tt*.7-.05,zz+.55,.03)],5,false),{col:lin('#d9d2bd'),mat:0})}
   return bake(bt);
 }
@@ -1095,7 +1118,7 @@ function mFish(big){
   for(const s of [-1,1])addTo(bt,deform(SPHQ(),(x,y,z)=>{const t=(z+1)/2;return [x*(big?3.4:1.8)*(1-.6*t)-t*(big?3:1.2),y*.15-t*(big?1.5:.4),t*(big?8:3)]}),{t:[(big?3:5)*S,-1.2*S,s*1.8*S],s:[S,S,s*S],col:fin,mat:0});
   addTo(bt,SPHL,{t:[9.3*S,.9*S,1.2*S*(big?.7:1)],s:[.7*S*(big?.5:1),.7*S*(big?.5:1),.4],col:[.005,.005,.005],mat:8});
   addTo(bt,SPHL,{t:[9.3*S,.9*S,-1.2*S*(big?.7:1)],s:[.7*S*(big?.5:1),.7*S*(big?.5:1),.4],col:[.005,.005,.005],mat:8});
-  const tb=batch();addTo(tb,deform(SPHQ(),(x,y,z)=>{const t=(x+1)/2;const fork=1-.55*Math.exp(-y*y*9)*t;return [-t*(big?7:6),y*(1.2+t*(big?6:4.6))*fork,z*.14]}),{s:[S,S,S],col:(x)=>big&&x<-5*S?blk:fin,mat:0});
+  const tb=batch();addTo(tb,deform(SPHQ(),(x,y,z)=>{const t=(x+1)/2;const fork=1-.55*Math.exp(-y*y*9)*t;return [-t*(big?7:6),y*(1.2+t*(big?(y>0?7.4:4.2):4.6))*fork,z*.14]}),{s:[S,S,S],col:(x)=>big&&x<-5*S?blk:fin,mat:0});
   return {body:bake(bt),tail:bake(tb)};
 }
 /* Birds, from field guides: laughing gull in breeding plumage (black hood, dark grey mantle, white eye crescents, dark red bill, black wingtips);
@@ -1125,14 +1148,20 @@ function mBird(kind){
   for(const s of [-1,1])addTo(bt,SPHL,{t:[12.4,2.9,s*1.9],s:[.5,.5,.5],col:[.01,.01,.01],mat:8});
   if(vul||gull)for(const s of [-1,1])addTo(bt,loft([ring(-3,-3.2,s*1.4,.35),ring(-6,-3.6,s*1.4,.25)],5,false),{col:lin(vul?'#c8c4ba':'#3a2a2a'),mat:0});
   const tl=frig?14:vul?4:6;addTo(bt,deform(SPHQ(),(x,y,z)=>{const t=(x+1)/2;const fk=frig?1-.8*Math.exp(-z*z*8)*t:1;return [-10-t*tl*fk,y*.2,z*(2+t*(frig?2:vul?2.4:4))]}),{col:gull?white:blk,mat:7});
-  const Wd=frig?36:vul?32:26;
+  const Wd=frig?42:vul?32:27;
   const wb=batch();
-  addTo(wb,deform(SPHQ(),(x,y,z)=>{const t=(z+1)/2;const ch=(frig?4.5:vul?7:5.5)*(1-.55*t*t)*(vul&&t>.8?1.15:1);return [x*ch-t*t*(frig?7:3),y*.35*(1-.6*t)+Math.sin(t*Math.PI)*.8,t*Wd]}),{col:(x,y,z)=>{
+  addTo(wb,deform(SPHQ(),(x,y,z)=>{const t=(z+1)/2;const ch=(frig?4.5:vul?7:5.5)*(1-.55*t*t)*(vul&&t>.8?1.15:1);return [x*ch-t*t*(frig?7:3),y*.35*(1-.6*t)+Math.sin(t*Math.PI)*.8,t*Wd*(vul?.88:1)]}),{col:(x,y,z)=>{
     const t=z/Wd;if(gull){if(t>.8)return ihash(Math.floor(x*2),Math.floor(z))>.85?white:lin('#0d0d0e');return x<-2.2?white:mantle}
     if(vul){if(t>.68&&y<0)return lin('#cfcdc6');if(t>.68)return lin('#8e8c86');return blk}
     if(frig&&kind==='frigM'&&y>0&&t>.15&&t<.5&&x>0)return mixc(blk,lin('#6a6a66'),.5);
     return blk},mat:7});
-  return {body:bake(bt),wing:bake(wb),span:Wd};
+  if(vul)for(let i=0;i<5;i++){
+    const x=1.5-i*1.45,z=Wd*(.78+i*.018);
+    const P=[x,.03,z,x-1.45,-.08,z+.7,x-1.8,-.2,Wd*(1.02-i*.028),x-2.45,-.28,Wd*(.98-i*.028)];
+    const I=[0,1,2,1,3,2];
+    addTo(wb,{P,I,N:normals(P,I,false)},{col:lin('#303032'),mat:7});
+  }
+  return {body:bake(bt),wing:bake(wb),span:Wd,kind};
 }
 function birdKinds(){return B.bird==='Frigatebird'?['frigM','frigGF','frigLF']:B.bird==='Black vulture'?['vul']:['gull']}
 function mLog(g){
@@ -1259,7 +1288,8 @@ function build3D(){
   G3.owned=G3.perm.slice();
   if(!TUBE)prims();
   buildTerrain();
-  G3.turtle=mTurtle();G3.flipF=mFlipper(8.5,2.5);G3.flipR=mFlipper(4.6,1.8);
+  const profile=turtleProfile(HATCH[B.species]);
+  G3.turtle=mTurtle();G3.flipF=mFlipper(profile.front,2.5);G3.flipR=mFlipper(profile.rear,1.8);
   G3.crabV=(B.fauna||{crabs:['quadL']}).crabs.map(k=>{const V=CRABS[k];return {body:mCrab(V),claw:mClaw(V),dactyl:mDactyl(V),leg:lin(V.leg),leg2:lin(V.leg2),V}});G3.crab=G3.crabV[0].body;{const tb=batch();addTo(tb,TUBE,{col:WHITE,mat:3});G3.seg=bake(tb)}{const tb=batch();addTo(tb,loft([ring(-.5,0,0,1),ring(.5,0,0,.12)],8,true),{col:WHITE,mat:3});G3.tip=bake(tb)}{const tb=batch();addTo(tb,loft(smooth([ring(-.5,0,0,.85),ring(-.3,0,.05,1.05),ring(0,0,.04,.95),ring(.3,0,0,.7),ring(.5,0,0,.55)],3),12,true),{col:WHITE,mat:14});G3.tube4=bake(tb)}{const tb=batch();addTo(tb,loft(smooth([ring(-.5,0,0,1),ring(-.2,0,.08,.95),ring(.25,0,0,.6),ring(.5,0,0,.5)],3),10,true),{col:WHITE,mat:14});G3.shin=bake(tb)}
   if(B.mammal)G3.mam=mMammal();
   G3.fishM=mFish(!!B.shark);G3.birdV=birdKinds().map(k=>mBird(k));G3.bird=G3.birdV[0].body;G3.wing=G3.birdV[0].wing;G3.wingSpan=G3.birdV[0].span;G3.sargM=mSarg();
@@ -1301,16 +1331,17 @@ function turtle3(e,h){
   const N=node(e.x,h+1.45*k-(1-e.me)*3,e.y,-e.a,0,f*.04);
   part(G3.turtle,N,0,0,0,0,0,0,k,k,k);
   for(const s of [-1,1]){
-    const ph=s*(1.85-f*.7);part(G3.flipF,N,3*k,-.35*k,s*4.6*k,-ph,s*f*.35,-.08,k,k,k);
+    const [sweep,roll,pitch]=turtleStroke(e.mv?e.ph*14:0,s,e.y>shoreY(S.t)+4);part(G3.flipF,N,3*k,-.35*k,s*4.6*k,-sweep,roll,pitch,k,k,s*k);
     const pr=s*(2.55+f*.3);part(G3.flipR,N,-6.3*k,-.5*k,s*3.4*k,-pr,0,0,k,k,k);
   }
 }
 function limb2(Pn,p1,p2,ry,rz,tint,mesh){const dx=p2[0]-p1[0],dy=p2[1]-p1[1],dz=p2[2]-p1[2],L=Math.hypot(dx,dy,dz);part(mesh,Pn,(p1[0]+p2[0])/2,(p1[1]+p2[1])/2,(p1[2]+p2[2])/2,-Math.atan2(dz,dx),0,Math.atan2(dy,Math.hypot(dx,dz)),L,ry,rz,tint)}
 function crab3(c,h){
-  const N=node(c.x,h+4.4,c.y,-c.a,0,0),CV=G3.crabV[c.v||0]||G3.crabV[0],CRAB_LEG=CV.leg,CRAB_LEG2=CV.leg2;
+  const N=node(c.x,h+4.4,c.y,-(c.face??c.a),0,0),CV=G3.crabV[c.v||0]||G3.crabV[0],CRAB_LEG=CV.leg,CRAB_LEG2=CV.leg2;
   part(CV.body,N,0,0,0,0,0,0,1,1,1);
   for(const s of [-1,1])for(let i=0;i<4;i++){
-    const ph=c.ph+i*1.4+(s>0?Math.PI:0),sw=Math.sin(ph)*.26,lift=Math.max(0,Math.sin(ph+1.2))*1.4;
+    const ph=c.ph+(i%2)*Math.PI+(s>0?Math.PI:0);
+    const sw=c.mv?Math.sin(ph)*.22*(c.side||1):0,lift=c.mv?Math.max(0,Math.cos(ph))*1.7:0;
     const th=.95+i*.4+sw,dx=Math.cos(th),dz=s*Math.sin(th);
     const hip=[2.6-i*2.1,-.1,s*6.4],knee=[hip[0]+dx*6.4,3.5+lift,hip[2]+dz*6.4],ank=[knee[0]+dx*2.6,2.6+lift,knee[2]+dz*2.6],foot=[ank[0]+dx*3.6,-1+lift*.6,ank[2]+dz*3.6],tip=[foot[0]+dx*1.5,-4.3+lift*.4,foot[2]+dz*1.5];
     limb2(N,hip,knee,1,.5,CRAB_LEG,G3.seg);limb2(N,knee,ank,.62,.55,CRAB_LEG2,G3.seg);limb2(N,ank,foot,.55,.42,CRAB_LEG,G3.seg);limb2(N,foot,tip,.42,.42,CRAB_LEG2,G3.tip);
@@ -1343,9 +1374,20 @@ function fish3(f,wl){
   part(G3.fishM.body,N,0,0,0,sw*.06,0,0,1,1,1);part(G3.fishM.tail,N,-11.5*(big?2.5:1),0,0,sw*.45,0,0,1,1,1);
 }
 function bird3(x,y,z,yaw,flap,sz,bank,v){
-  const N=node(x,y,z,yaw,bank||0,0),w=Math.sin(flap)*.55,BV=G3.birdV[Math.floor((v||0)*G3.birdV.length)]||G3.birdV[0];
+  const BV=G3.birdV[Math.floor((v||0)*G3.birdV.length)]||G3.birdV[0],w=flap;
+  const N=node(x,y,z,yaw,bank||0,0);
   part(BV.body,N,0,0,0,0,0,0,sz,sz,sz);
   part(BV.wing,N,1*sz,1.5*sz,2.5*sz,0,-w,0,sz,sz,sz);part(BV.wing,N,1*sz,1.5*sz,-2.5*sz,0,w,0,sz,sz,-sz);
+}
+function birdFlight(b){
+  if(b.t<=b.dur){
+    const q=clamp((b.t-(b.dur-1.15))/1.15,0,1),frig=B.bird==='Frigatebird';
+    return {x:b.x+b.from*260*(1-q),z:b.y-155*(1-q),height:7+205*(1-q*q),
+      yaw:-Math.atan2(155,-b.from*260),bank:b.from*.4*(1-q),wing:q>.72?-.30:frig?.07:Math.sin(b.t*(B.bird==='Black vulture'?15:20))*.32*(1-q)};
+  }
+  const q=clamp((b.t-b.dur)/1.2,0,1);
+  return {x:b.x-b.from*230*q,z:b.y+130*q,height:7+205*q*q,yaw:-Math.atan2(130,-b.from*230),
+    bank:-b.from*.27,wing:Math.sin(q*(B.bird==='Frigatebird'?11:20))*.45};
 }
 function drawCasters(){
   const F=G3.frame,{t,wl,sy}=F,p=S.p,cull=G3.cull;
@@ -1357,11 +1399,11 @@ function drawCasters(){
   if(G3.depth&&p.me>.3)turtle3(p,p.y>sy+4?Math.max(terrH(p.x,p.y),wl+waveH(p.x,p.y,t)-1.6):terrH(p.x,p.y));
   for(const f of S.fish)if(cull(f.x,f.y,60))fish3(f,wl+waveH(f.x,f.y,t));
   for(const b of S.birds){
-    const pre=.7;if(b.t<b.dur-pre)continue;let q,bx,by,bz,flap=t*14,yaw,bank;const gh=b.y>sy?wl:terrH(b.x,b.y);
-    if(b.t<=b.dur){q=(b.t-(b.dur-pre))/pre;bx=b.x+b.from*220*(1-q);by=gh+7+190*(1-q)*(1-q);bz=b.y-130*(1-q);yaw=-Math.atan2(130,-b.from*220);bank=b.from*.5;flap=q>.7?1.2:t*12}
-    else{q=(b.t-b.dur)/1.2;bx=b.x-b.from*230*q;by=gh+7+210*q*q;bz=b.y+130*q;yaw=-Math.atan2(130,-b.from*230);bank=-b.from*.4;flap=t*20}
-    if(!cull(bx,bz,60))continue;bird3(bx,by,bz,yaw,flap,1.5,bank,b.v);
-    if(b.carry&&b.t>b.dur)turtle3({x:bx,y:bz,a:yaw,me:1,mv:true,ph:t},by-12);
+    if(b.t<b.dur-1.15)continue;
+    const f=birdFlight(b),h=(b.y>sy?wl:terrH(b.x,b.y))+f.height;
+    if(!cull(f.x,f.z,65))continue;
+    bird3(f.x,h,f.z,f.yaw,f.wing,1.5,f.bank,b.v);
+    if(b.carry&&b.t>b.dur)turtle3({x:f.x,y:f.z,a:f.yaw,me:1,mv:true,ph:t},h-12);
   }
 }
 
@@ -2158,7 +2200,7 @@ function buildOceanTurtle(juvenile){
   }
   const H=(juvenile&&JUV[B.species])||HATCH[B.species], jawBatch=batch();
   addTo(jawBatch,SPHL,{t:[1.3,-.1,0],s:[2.1,.55,1.28],col:lin(H.pale),mat:2});
-  const body=mTurtle(H,true),front=mFlipper(H.big?10:8.5,2.5,H),rear=mFlipper(4.6,1.8,H),jaw=bake(jawBatch);
+  const profile=turtleProfile(H),body=mTurtle(H,true),front=mFlipper(profile.front,2.5,H),rear=mFlipper(profile.rear,1.8,H),jaw=bake(jawBatch);
   G3.oceanTurtle={juvenile,body,front,rear,jaw};
   G3.perm.push(...body,...front,...rear,...jaw);
 }
@@ -2334,12 +2376,18 @@ function drawEnt(e,x,y,z,ph,R,yw,pt,rl){
   const sp=e.sp,m=speciesMesh(e.id),s=e.sc,sw=Math.sin(ph*(e.chasing?2:1)),n=node(...R(x,y,z),-(yw===undefined?e.yaw:yw),rl||0,pt===undefined?e.pitch:pt);
   if(m.turtle){const k=sp.L/18,U=G3.obj.u;gl.uniform1f(U.uSpecies,0);gl.uniform1f(U.uCost,sp.H&&sp.H.ridged?5:4);part(m.body,n,0,0,0,0,0,0,k,k,k);for(const sd of [-1,1]){const a=sd*(1.7-sw*.6);part(m.ff,n,3*k,-.3*k,sd*4.6*k,-a,sd*sw*.4,0,k,k,k);part(m.fr,n,-6.3*k,-.5*k,sd*3.4*k,-sd*2.55,0,0,k,k,k)}gl.uniform1f(U.uSpecies,B.big?1:0);gl.uniform1f(U.uCost,{'Loggerhead':5,'Green turtle':4,"Kemp's ridley":5,'Olive ridley':6}[B.species]||5);return}
   if(sp.t==='ray'){part(m.body,n,0,0,0,0,0,0,s,s,s);const fl=Math.sin(ph*.8)*.35;part(m.wing,n,0,0,sp.L*.12*s,0,-fl,0,s,s,s);part(m.wing,n,0,0,-sp.L*.12*s,0,fl,0,s,s,-s);return}
-  part(m.body,n,0,0,0,sw*.04,0,0,s,s,s);
-  if(m.tail){if(m.flukes)part(m.tail,n,m.tailX*s,0,0,0,0,sw*.3,s,s,s);else part(m.tail,n,m.tailX*s,0,0,sw*.4,0,0,s,s,s)}
+  const bodyYaw=m.flukes?0:sw*(sp.t==='shark'?.035:.065);
+  const tail=child(n,0,0,0,bodyYaw,0,0);
+  part(m.body,tail,0,0,0,0,0,m.flukes?sw*.055:0,s,s,s);
+  if(m.tail){
+    const lag=Math.sin(ph*(e.chasing?2:1)-.72);
+    if(m.flukes)part(m.tail,tail,m.tailX*s,0,0,0,0,lag*.32,s,s,s);
+    else part(m.tail,tail,m.tailX*s,0,0,lag*(sp.t==='shark'?.26:.46),0,0,s,s,s);
+  }
 }
 function drawJelly(e,x,y,z,ph,R){const m=speciesMesh(e.id),s=e.sc,pu=1+Math.sin(ph*1.6)*.12;part(m.body,node(...R(x,y,z),e.yaw*.2,0,e.sp.t==='plastic'?Math.sin(ph*.4)*.6:0),0,0,0,0,0,0,s*pu,s/pu,s*pu,null,e.sp.t==='plastic'?.15:.35,e.sp.t==='plastic'?.75:.6)}
 function drawPlayerTurtle(R,eye){
-  const p=OP,k=p.size/18,stroke=Math.sin(ODRIFT?OCN.t*2:(p.stroke||0)),m=G3.oceanTurtle;
+  const p=OP,k=p.size/18,m=G3.oceanTurtle;
   const n=node(...R(p.x,p.y,p.z),-p.yaw,0,p.pitch),ws=eye&&ch>cw?.5:1;
   if(!eye){
     part(m.body,n,0,0,0,0,0,0,k,k,k);
@@ -2347,8 +2395,8 @@ function drawPlayerTurtle(R,eye){
     part(m.jaw,n,10.9*k,-.85*k,0,0,0,-gape,k,k,k);
   }
   for(const side of [-1,1]){
-    const sweep=side*(1.5-stroke*(eye?1.25:.95));
-    part(m.front,n,(eye?5:3)*k,(eye?-1.1:-.3)*k,side*(eye?5.6:4.6)*k*ws,-sweep,side*stroke*.85,-.1,k,k,k*ws);
+    const [sweep,roll,pitch]=turtleStroke(ODRIFT?OCN.t*2:p.stroke||0,side,true);
+    part(m.front,n,(eye?5:3)*k,(eye?-1.1:-.3)*k,side*(eye?5.6:4.6)*k*ws,-sweep,roll,pitch,k,k,side*k*ws);
     if(!eye)part(m.rear,n,-6.3*k,-.5*k,side*3.4*k,-side*(2.5+stroke*.25),0,0,k,k,k);
   }
 }
