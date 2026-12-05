@@ -1528,7 +1528,7 @@ const NAMED=[
  {n:'Puerto Rico Trench',t:'trench',lat:19.7,lon:-66.5,f:'The deepest part of the Atlantic Ocean, over 8,000 m.'},
  {n:'Great Blue Hole',t:'cave',lat:17.32,lon:-87.53,f:'A giant marine sinkhole on Lighthouse Reef, Belize.'},
 ];
-const BEACH_GEO={tortuguero:[10.62,-83.38,'Tortuguero'],archie:[27.85,-80.2,'Archie Carr Refuge'],raine:[-11.6,144.3,'Raine Island'],ostional:[9.92,-85.9,'Ostional'],rancho:[23.18,-97.45,'Rancho Nuevo'],grande:[10.95,-61.05,'Grande Riviere']};
+const BEACH_GEO={tortuguero:[10.62,-83.38,'Tortuguero'],archie:[27.85,-80.2,'Archie Carr Refuge'],raine:[-(11+35/60+34/3600),144+2/60+12/3600,'Raine Island'],ostional:[9.992,-85.706,'Ostional'],rancho:[23.18,-97.45,'Rancho Nuevo'],grande:[10.95,-61.05,'Grande Riviere']};
 const REEF_BOX=[[-98,-59,9,28],[142,154,-25,-9],[32,44,12,30],[95,155,-11,20],[72,74,-1,8],[-162,-154,18,23],[-92,-77,-2,12],[150,180,-25,-5],[-180,-140,-25,-5],[38,60,-26,-3]];
 const KELP_BOX=[[-126,-114,27,42],[12,20,-36,-28],[-76,-64,-56,-38],[140,152,-44,-32],[166,179,-47,-34],[-10,12,50,64],[-72,-60,41,47]];
 const SARG_BOX=[[-75,-35,20,38,1],[-81,-60,25,40,.6],[-98,-60,10,28,.5],[-60,-15,2,15,.45]];
@@ -2126,11 +2126,16 @@ function ocSave(ended=false){
   }
 }
 function nearestLaunchWater(lat,lon){
-  for(let r=.025;r<=1.5;r+=.025)for(let a=0;a<32;a++){
-    const angle=a*TAU/32,la=lat+Math.sin(angle)*r,lo=wrapLon(lon+Math.cos(angle)*r);
-    if(depthAt(la,lo)>=8)return [la,lo];
+  let fallback=null,closest=Infinity;
+  for(let i=0;i<=100;i++){
+    const r=i<45?i*.004:.176+(i-44)*.024;
+    for(let a=0;a<(i?32:1);a++){
+      const angle=a*TAU/32,la=lat+Math.sin(angle)*r,lo=wrapLon(lon+Math.cos(angle)*r),depth=depthAt(la,lo);
+      if(depth>=2&&depth<=25)return [la,lo];
+      if(depth>0&&depth<closest){fallback=[la,lo];closest=depth}
+    }
   }
-  return null;
+  return fallback;
 }
 let startingOcean=false;
 async function ocStart(beachId,saveId,entry){
@@ -2153,7 +2158,7 @@ async function ocStart(beachId,saveId,entry){
   const b=BEACHES.find(x=>x.id===(sv?sv.beach:beachId))||BEACHES[0];B=withTime(b,entry?.night??sv?.night??b.night);
   if(!TUBE)prims();
   let [lat,lon]=BEACH_GEO[b.id];
-  if(depthAt(lat,lon)<8&&(!sv||depthAt(-sv.z/UPD,sv.x/UPD)<1)){
+  if(!sv||depthAt(-sv.z/UPD,sv.x/UPD)<1){
     const water=nearestLaunchWater(lat,lon);
     if(!water){alertMsg('No wet launch point was found in the source grid.');return}
     [lat,lon]=water;
