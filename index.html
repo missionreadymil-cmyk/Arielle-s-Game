@@ -292,7 +292,7 @@ function makeSand(){
 }
 function stampTrack(e){
   const sy=shoreY(S.t);
-  if(e.y>sy-3||e.y<95){e.lx=e.x;e.ly=e.y;return}
+  if(e.y>sy-3||e.y<95){e.lx=e.x;e.ly=e.y;e.td=0;return}
   if(e.lx===undefined){e.lx=e.x;e.ly=e.y;e.td=0}
   e.td+=Math.hypot(e.x-e.lx,e.y-e.ly);e.lx=e.x;e.ly=e.y;
   if(e.td<3.4)return;e.td=0;e.side=-(e.side||1);
@@ -305,21 +305,31 @@ function stampTrack(e){
 function washTracks(){const z=Math.max(0,Math.floor(SZp(shoreY(S.t)-2)));if(z<2048){sctx.drawImage(baseC,0,z,1024,2048-z,0,z,1024,2048-z);sandDirty=true}}
 
 let S0=0;
+const BEACH_HATCH_TIME=3.4,BEACH_DANGER_TIME=8;
+function hatchSchedule(index){
+  if(index<2)return 1.25+index*.38;
+  if(index<6)return 2.4+(index-2)*.28;
+  return 3.65+(index-6)*.21;
+}
+function hatchBeat(e,count){
+  puff(e.x,e.y,B.sand2,count,.65);
+  puff(e.x,e.y,'#e5dac0',3,.8);
+}
 function start(b){
   B=b;L=gen();makeSand();
-  S={t:0,intro:2,cam:-200,shake:0,birdT:4,tips:{},parts:[],birds:[],lost:0,lights:0,end:0,kick:0,flash:0,
+  S={t:0,intro:BEACH_HATCH_TIME,cam:-200,shake:0,birdT:BEACH_DANGER_TIME+3,tips:{},parts:[],birds:[],lost:0,lights:0,end:0,kick:0,flash:0,
     p:{x:WW/2,y:NEST,vx:0,vy:0,a:Math.PI/2,hp:3,en:100,tired:false,inv:0,cov:false,mv:false,ph:0,me:0,spd:0},
     crabs:L.burrows.map(h=>({v:(B.fauna&&B.fauna.crabs.length>1&&Math.random()<.4)?1:0,x:h.x+rnd(-8,8),y:h.y+rnd(-6,6),hx:h.x,hy:h.y,st:'idle',tt:rnd(0,2),tg:null,a:rnd(0,TAU),ph:rnd(0,9),mv:false})),
     mams:Array.from({length:B.mammals},(_,i)=>({x:i%2?XMAX+60:XMIN-60,y:rnd(380,1000),dir:i%2?-1:1,st:'roam',tt:0,tg:null,a:0,ph:rnd(0,9),seed:rnd(0,9)})),
     fish:Array.from({length:Math.round(B.fishN*2)},()=>({x:rnd(XMIN,XMAX),y:rnd(SURF+170,FIN-40),dir:Math.random()<.5?-1:1,st:'swim',tt:0,tg:null,a:0,lx:0,ly:0,seed:rnd(0,9),big:B.shark})),
-    sibs:Array.from({length:B.sib},()=>({x:WW/2+rnd(-24,24),y:NEST+rnd(-12,12),a:Math.PI/2+rnd(-.5,.5),sp:rnd(52,70),alive:true,done:false,em:rnd(.3,3.2),conf:B.lights&&Math.random()<.35,seed:rnd(0,9),vx:0,vy:0,ph:rnd(0,9),cov:false,mv:true,me:0}))
+    sibs:Array.from({length:B.sib},(_,i)=>({x:WW/2+(i%2?1:-1)*rnd(15,29),y:NEST+rnd(-10,9),a:Math.PI/2+rnd(-.34,.34),sp:rnd(28,39),alive:true,done:false,em:hatchSchedule(i),conf:B.lights&&Math.random()<.35,seed:rnd(0,9),vx:0,vy:0,ph:rnd(0,9),cov:false,mv:false,me:0}))
   };
   S.t0=++S0;phase='intro';
   for(const id of ['menu','brief','result','pause'])$(id).classList.add('hidden');
   for(const id of ['hud','sprint','hint'])$(id).classList.remove('hidden');
   $('hearts').innerHTML='<i></i><i></i><i></i>';
   setView(view);
-  tip('start',`${B.when} on ${B.name}. ${B.tip}`,4.5);
+  tip('start','The sand shifts above your nest.',1.65);
   last=performance.now();
 }
 
@@ -452,7 +462,7 @@ function finish(win,src){
 }
 
 /* ---------- simulation ---------- */
-function prey(){const r=[];if(S.p.hp>0&&!S.end)r.push(S.p);for(const s of S.sibs)if(s.alive&&!s.done&&s.em<=0)r.push(s);return r}
+function prey(){const r=[];if(S.p.hp>0&&!S.end&&S.p.me>=1)r.push(S.p);for(const s of S.sibs)if(s.alive&&!s.done&&s.em<=0&&s.me>.62)r.push(s);return r}
 function isCovered(e){const list=e.y<SURF?L.covers:L.sarg;for(const c of list)if(Math.hypot(e.x-c.x,e.y-c.y)<c.r-3)return true;return false}
 function pushLogs(e,r){
   let hitT=null;
@@ -499,7 +509,14 @@ function update(dt){
   S.t+=dt;const t=S.t,p=S.p,sy=shoreY(t),sv=shoreV(t);
   if(tipT>0){tipT-=dt;if(tipT<=0)$('tip').classList.add('hidden')}
   S.flash=Math.max(0,S.flash-dt);
-  if(phase==='intro'){S.intro-=dt;p.me=clamp(1-S.intro/2,0,1);if(S.intro<=0)phase='play'}
+  if(phase==='intro'){
+    S.intro=Math.max(0,BEACH_HATCH_TIME-t);
+    if(t>=.55&&!S.tips.nestStir){S.tips.nestStir=1;puff(p.x,p.y,B.sand2,6,.45)}
+    if(t>=1.45)tip('firstHatch','The first hatchlings break through.',1.8);
+    if(t>=2.35&&!S.tips.playerCrack){S.tips.playerCrack=1;hatchBeat(p,8)}
+    p.me=sstep(2.35,BEACH_HATCH_TIME,t);
+    if(!S.intro){phase='play';tip('seaward',B.tip,4.5)}
+  }
   /* player: momentum physics */
   if(phase==='play'&&!S.end){
     let ix=0,iy=0;
@@ -507,12 +524,12 @@ function update(dt){
     if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy);if(d>8){ix=dx/Math.max(d,70);iy=dy/Math.max(d,70)}}
     if(view==='eye'){const k=Math.min(1,dt*6);p.six=(p.six||0)+(ix-(p.six||0))*k;ix=Math.abs(p.six)<.02?0:p.six}
     const wet=p.y>sy,deep=p.y>SURF;
-    let spd=(deep?125:wet?84:72)*(B.big?1.08:1);
+    let spd=(deep?88:wet?51:44)*(B.big?1.06:1);
     const want=keys.ShiftLeft||keys.ShiftRight||keys.Space||sprintBtn;
     if(p.en<=1)p.tired=true;if(p.en>30)p.tired=false;
     let dvx,dvy,act;
     if(view==='eye'){
-      const turn=clamp(ix,-1,1),thr=Math.max(clamp(-iy,0,1),Math.abs(turn)*.8);
+      const turn=clamp(ix,-1,1),thr=Math.max(clamp(-iy,0,1),Math.abs(turn)*.30);
       p.a+=turn*(deep?1.7:2.0)*dt;act=thr>.05;
       dvx=Math.cos(p.a)*thr;dvy=Math.sin(p.a)*thr;
     }else{
@@ -521,12 +538,12 @@ function update(dt){
       if(act){p.a+=angDiff(Math.atan2(iy,ix),p.a)*Math.min(1,dt*10)}
     }
     const moving=Math.hypot(dvx,dvy)>.1,dash=want&&!p.tired&&moving;
-    if(dash){spd*=deep?1.5:1.7;p.en=Math.max(0,p.en-32*dt)}else p.en=Math.min(100,p.en+(moving?11:20)*dt*(!B.night&&!wet?.6:1));if(!B.night&&!wet&&p.y>150)tip('heat','The sun-baked sand saps your strength. Reach the wet sand to cool off.');
+    if(dash){spd*=deep?1.40:1.55;p.en=Math.max(0,p.en-32*dt)}else p.en=Math.min(100,p.en+(moving?11:20)*dt*(!B.night&&!wet?.6:1));if(!B.night&&!wet&&p.y>150)tip('heat','The sun-baked sand saps your strength. Reach the wet sand to cool off.');
     if(!wet&&inRut(p)){spd*=.55;tip('rut','Churned-up sand slows you down. Go around it when you can.')}
     p.cov=isCovered(p);if(p.cov&&!deep)spd*=.85;
-    const acc=deep?2.6:wet?5:8,k=Math.min(1,acc*dt);
+    const acc=deep?2.2:wet?3.6:4.8,k=Math.min(1,acc*dt);
     p.vx+=(dvx*spd-p.vx)*k;p.vy+=(dvy*spd-p.vy)*k;
-    if(!wet)p.vy+=(p.y<150?40:7)*dt;            /* downhill pull toward the sea */
+    if(!wet)p.vy+=(p.y<150?14:5)*dt;            /* downhill pull toward the sea */
     let fx=0,fy=0;
     if(B.lights&&!wet){const dx=WW*.5-p.x,dy=-320-p.y,d=Math.hypot(dx,dy);fx+=dx/d*30;fy+=dy/d*30;if(p.y>200)tip('lights','You feel a tug toward the bright lights. Fight it! The sea is the other way.')}
     if(wet&&!deep){fy+=sv*.65;tip('surf','The waves push you back, then pull you out. Ride the pull!')}
@@ -535,7 +552,7 @@ function update(dt){
     if(p.x<=XMIN+8||p.x>=XMAX-8)p.vx*=-.3;
     pushLogs(p,7*(B.big?1.25:1));
     p.spd=Math.hypot(p.vx,p.vy);p.mv=p.spd>8;
-    p.ph+=dt*(p.mv?p.spd/72:0);
+    p.ph+=dt*(p.mv?p.spd/68:0);
     if(p.mv&&!wet){S.kick-=dt;if(S.kick<=0){S.kick=.07;S.parts.push({x:p.x-Math.cos(p.a)*7+rnd(-3,3),y:p.y-Math.sin(p.a)*7+rnd(-3,3),z:0,vx:-Math.cos(p.a)*rnd(15,40),vy:-Math.sin(p.a)*rnd(15,40),vz:rnd(10,25),life:.45,r:rnd(.8,1.6),col:B.sand2})}}
     if(p.mv&&deep&&Math.random()<dt*8)S.parts.push({x:p.x+rnd(-6,6),y:p.y+rnd(-6,6),z:0,vx:rnd(-10,10),vy:rnd(-10,10),vz:rnd(15,30),life:.5,r:rnd(1,2),col:'#e8f6f3'});
     if(p.cov&&!wet)tip('cover','Hidden in the seaweed. Birds and hunters cannot see you here.');
@@ -546,16 +563,22 @@ function update(dt){
   /* siblings */
   for(const s of S.sibs){
     if(!s.alive||s.done)continue;
-    if(s.em>0){s.em-=dt;continue}s.me=Math.min(1,s.me+dt*1.2);
-    const wet=s.y>sy,deep=s.y>SURF;let spd=deep?110:s.sp;if(!wet&&inRut(s))spd*=.55;
-    let ta=Math.PI/2+Math.sin(t*.9+s.seed)*.55;
+    if(s.em>0){
+      s.em-=dt;
+      if(s.em>0)continue;
+      hatchBeat(s,5);
+    }
+    s.me=Math.min(1,s.me+dt*.95);
+    if(s.me<.64){s.mv=false;continue}
+    const wet=s.y>sy,deep=s.y>SURF;let spd=deep?79:s.sp*sstep(.6,1,s.me);if(!wet&&inRut(s))spd*=.55;
+    let ta=Math.PI/2+Math.sin(t*.57+s.seed)*.34;
     if(s.conf&&!wet)ta=Math.atan2(-320-s.y,WW*.5-s.x)+Math.sin(t+s.seed)*.4;
     s.a+=angDiff(ta,s.a)*Math.min(1,dt*3);
     const k=Math.min(1,(deep?2.6:6)*dt);s.vx+=(Math.cos(s.a)*spd-s.vx)*k;s.vy+=(Math.sin(s.a)*spd-s.vy)*k;
     let fy=0,fx=0;if(wet&&!deep)fy+=sv*.65;if(deep){fx+=12;if(s.y<SURF+150)fy-=22}
     s.x=clamp(s.x+(s.vx+fx)*dt,XMIN+6,XMAX-6);s.y+=(s.vy+fy)*dt;
     const tg=pushLogs(s,7);if(tg){const kk=(tg.y>=0?1:-1)*(s.conf?-1:1);s.x+=tg.x*kk*40*dt;s.y+=tg.y*kk*40*dt;if(Math.abs(tg.y)<.15)s.x+=(s.seed>4.5?1:-1)*40*dt}
-    s.ph+=dt;s.cov=isCovered(s);s.mv=true;stampTrack(s);
+    s.ph+=dt*(deep?.83:.57);s.cov=isCovered(s);s.mv=true;stampTrack(s);
     if(s.y<-30){s.alive=false;S.lights++}
     if(s.y>FIN)s.done=true;
   }
@@ -563,11 +586,11 @@ function update(dt){
   /* crabs */
   for(const c of S.crabs){
     c.mv=false;
-    if(c.st==='idle'){c.tt-=dt;if(c.tt<=0){c.tt=.25;const g=nearest(c,115,e=>e.y<SURF&&(e===S.p||dist(c,e)<80));if(g){c.st='chase';c.tg=g;c.tt=2.6;if(g===S.p)tip('crab','Ghost crab! Hold Dash to outrun it.')}}}
+    if(c.st==='idle'){c.tt-=dt;if(c.tt<=0){c.tt=.25;const g=t>=BEACH_DANGER_TIME?nearest(c,98,e=>e.y>NEST+65&&e.y<SURF&&(e===S.p||dist(c,e)<72)):null;if(g){c.st='chase';c.tg=g;c.tt=2.6;if(g===S.p)tip('crab','Ghost crab! Hold Dash to outrun it.')}}}
     else if(c.st==='chase'){
       c.tt-=dt;
       if(!valid(c.tg)||c.tg.cov||c.tg.y>SURF+20||c.tt<=0){c.st='home';c.tg=null}
-      else{const d=moveTo(c,c.tg.x,c.tg.y,92,dt);c.mv=true;if(d<13){hit(c.tg,'crab',c);c.st='home';c.tg=null}}
+      else{const d=moveTo(c,c.tg.x,c.tg.y,57,dt);c.mv=true;if(d<13){hit(c.tg,'crab',c);c.st='home';c.tg=null}}
     }else{const d=moveTo(c,c.hx,c.hy,55,dt);c.mv=true;if(d<3){c.st='idle';c.tt=rnd(1.4,3)}}
     if(c.mv){
       const facing=c.face??c.a;
@@ -597,11 +620,11 @@ function update(dt){
       m.x+=m.dir*(m.st==='rest'?30:48)*dt;m.y+=Math.sin(t*.7+m.seed)*14*dt;m.y=clamp(m.y,320,SHORE-40);m.a+=angDiff(m.dir>0?0:Math.PI,m.a)*Math.min(1,dt*4);
       if(m.x<XMIN-70)m.dir=1;if(m.x>XMAX+70)m.dir=-1;
       if(m.st==='rest'){m.tt-=dt;if(m.tt<=0)m.st='roam'}
-      else{const g=nearest(m,B.night?140:175,e=>e.y<SHORE+30);if(g){m.st='chase';m.tg=g;m.tt=3;if(g===p)tip('mam',`A ${B.mammal.toLowerCase()} smells you! Dash for seaweed or the water.`)}}
+      else{const g=t>=BEACH_DANGER_TIME+5?nearest(m,B.night?120:150,e=>e.y>NEST+145&&e.y<SHORE+30):null;if(g){m.st='chase';m.tg=g;m.tt=3;if(g===p)tip('mam',`A ${B.mammal.toLowerCase()} smells you! Dash for seaweed or the water.`)}}
     }else{
       m.tt-=dt;
       if(!valid(m.tg)||m.tg.cov||m.tg.y>SHORE+60||m.tt<=0){m.st='rest';m.tt=3.5;m.tg=null}
-      else{const d=moveTo(m,m.tg.x,m.tg.y,102,dt);m.ph+=dt*8;if(d<15){hit(m.tg,'mam',m);m.st='rest';m.tt=4;m.tg=null}}
+      else{const d=moveTo(m,m.tg.x,m.tg.y,66,dt);m.ph+=dt*8;if(d<15){hit(m.tg,'mam',m);m.st='rest';m.tt=4;m.tg=null}}
       m.dir=Math.cos(m.a)>=0?1:-1;
     }
   }
