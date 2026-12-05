@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Looe Key Reef",
+    "lat": 24.548,
+    "lon": -81.405,
+    "width": 101,
+    "height": 101,
+    "offset": 0,
+    "step": 4,
+    "center": -1.8300000429153442,
+    "tile": "BH4SP55L"
+  },
+  {
+    "name": "Molasses Reef",
+    "lat": 25.015,
+    "lon": -80.374,
+    "width": 101,
+    "height": 101,
+    "offset": 10201,
+    "step": 4,
+    "center": -4.78000020980835,
+    "tile": "BH4T855S"
+  }
+]

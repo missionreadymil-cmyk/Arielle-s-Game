@@ -1507,10 +1507,10 @@ const VERIFIED_SITES=[
   {n:'Benwood wreck',t:'wreck',lat:25+3.158/60,lon:-(80+19.916/60),depth:12,depthText:'7.6–13.7 m',radius:400,length:109.7,beam:15.5,form:'bow',
     photo:'benwood-noaa.jpg',credit:'Matthew Lawrence / NOAA',model:'https://sketchfab.com/3d-models/benwood-shipwreck-fknms-june-2017-3ac9327e60e249e2ada29c4e595be571',source:'https://floridakeys.noaa.gov/ShipwreckTrail/benwood.html',f:'A 1942 freighter wreck with a crushed bow, steel ribs, sand and low coral.'},
   {n:'Molasses Reef',t:'reef',lat:25.015,lon:-80.374,depth:10,radius:270,
-    source:'https://floridakeys.noaa.gov/zones/spas/molasses.html',f:'Boulder corals grow on ridges separated by sand channels.'},
+    source:'https://floridakeys.noaa.gov/zones/spas/molasses.html',f:'Swim over the measured NOAA reef surface. Boulder corals grow on ridges separated by sand channels.'},
   {n:'Looe Key Reef',t:'reef',lat:24.548,lon:-81.405,depth:9,radius:290,
     fauna:'stoplight bluetang barracuda frgrunt queenangel',
-    photo:'looe-key-noaa.jpg',credit:'Shawn Verne / NOAA',source:'https://floridakeys.noaa.gov/zones/spas/looekey.html',f:'A spur-and-groove reef with parrotfish, surgeonfish, barracudas, grunts and angelfish.'},
+    photo:'looe-key-noaa.jpg',credit:'Shawn Verne / NOAA',source:'https://floridakeys.noaa.gov/zones/spas/looekey.html',f:'Swim over the measured NOAA reef surface. This spur-and-groove reef supports parrotfish, surgeonfish, barracudas, grunts and angelfish.'},
   {n:'SS Yongala wreck',t:'wreck',lat:-(19+18/60+16/3600),lon:147+37/60+19/3600,depth:30,depthText:'about 30 m',radius:380,length:100,beam:14,form:'side',
     source:'https://blog.qm.qld.gov.au/2021/05/19/museum-revealed-podcast-ep-14-what-its-like-to-be-a-maritime-archaeologist-with-dr-maddy-mcallister/',
     f:'A steamship lost in 1911. Much of the hull rests on its side and supports coral and marine life.'}
@@ -1552,15 +1552,15 @@ function worldLoad(){
     const response=await fetch('assets/world-data.json');
     if(!response.ok)throw Error('Missing world data manifest');
     const meta=await response.json();
-    const [global,floridaKeys,currents,coastalSamples]=await Promise.all([
-      loadGrid(meta.global),loadGrid(meta.floridaKeys),loadGrid(meta.currents),loadSamples('coasts.bin.gz')
+    const [global,floridaKeys,currents,coastalSamples,surveys]=await Promise.all([
+      loadGrid(meta.global),loadGrid(meta.floridaKeys),loadGrid(meta.currents),loadSamples('coasts.bin.gz'),loadReefSurveys()
     ]);
     const localGrids=[floridaKeys,...Object.values(meta.coasts).map(grid=>{
       const end=grid.offset+grid.w*grid.h;
       if(end>coastalSamples.length)throw Error('Incomplete coastal dataset');
       return {...grid,channels:1,values:coastalSamples.subarray(grid.offset,end)};
     })];
-    Object.assign(WD,{global,localGrids,currents});
+    Object.assign(WD,{global,localGrids,currents,surveys});
     buildReliefMap();
     WD.ok=true;
   })().catch(error=>{worldPending=null;throw error});
@@ -1593,7 +1593,41 @@ function currentAt(lat,lon){
   const u=gridValue(grid,lat,wrapLon(lon),0,true),v=gridValue(grid,lat,wrapLon(lon),1,true);
   return u===null||v===null?[0,0]:[u,v];
 }
-function floorY(x,z){return -100*depthAt(-z/UPD,x/UPD)}
+// Reef relief and its horizontal dimensions use the same local scale.
+// The surveyed center is anchored at its reported elevation in the ocean scene.
+const REEF_UNITS_PER_METER=12;
+async function loadReefSurveys(){
+  const [response,values]=await Promise.all([fetch('assets/reef-surveys.json'),loadSamples('reef-surveys.bin.gz')]);
+  if(!response.ok)throw Error('Missing reef survey manifest');
+  const sites=await response.json();
+  return sites.map(site=>{
+    const end=site.offset+site.width*site.height;
+    if(end>values.length||site.step<=0||site.width<2||site.height<2)throw Error('Incomplete reef survey');
+    const step=site.step*REEF_UNITS_PER_METER;
+    return {...site,step,x:site.lon*UPD,z:-site.lat*UPD,rx:(site.width-1)*step/2,rz:(site.height-1)*step/2,
+      values:values.subarray(site.offset,end)};
+  });
+}
+function reefSurveyAt(x,z){
+  return WD.surveys?.find(site=>Math.abs(x-site.x)<=site.rx&&Math.abs(z-site.z)<=site.rz);
+}
+function surveyHeight(site,x,z){
+  const u=clamp((x-site.x+site.rx)/site.step,0,site.width-1),v=clamp((z-site.z+site.rz)/site.step,0,site.height-1);
+  const i=Math.min(Math.floor(u),site.width-2),j=Math.min(Math.floor(v),site.height-2);
+  const fx=u-i,fz=v-j,k=j*site.width+i;
+  const a=site.values[k],b=site.values[k+1],c=site.values[k+site.width],d=site.values[k+site.width+1];
+  const elevation=(a+(b-a)*fx)*(1-fz)+(c+(d-c)*fx)*fz;
+  return site.center*100+(elevation-site.center)*REEF_UNITS_PER_METER;
+}
+function floorY(x,z){
+  const site=reefSurveyAt(x,z);
+  const edge=site?Math.min(site.rx-Math.abs(x-site.x),site.rz-Math.abs(z-site.z)):0;
+  if(site&&edge>=site.step*4)return surveyHeight(site,x,z);
+  const base=-100*depthAt(-z/UPD,x/UPD);
+  if(!site||edge<=0)return base;
+  const blend=sstep(0,site.step*4,edge);
+  return base+(surveyHeight(site,x,z)-base)*blend;
+}
 function reliefImage(W,H,depth){
   const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
   const ctx=canvas.getContext('2d'),im=ctx.createImageData(W,H);
@@ -1920,7 +1954,9 @@ const CS=2400,CG=32;
 let OP=null,OCAM='eye',ODRIFT=false;
 function delMesh(m){if(!m)return;for(const b of ['vb','nb','cb','mb','ib'])if(m[b])gl.deleteBuffer(m[b]);const i=G3.owned.indexOf(m);if(i>=0)G3.owned.splice(i,1)}
 function chunkBuild(ci,cj){
-  const x0=ci*CS,z0=cj*CS,n=CG+1,st=CS/CG,P=[],N=[],C=[],I=[],M=[],hs=new Float64Array((n+2)*(n+2));
+  const x0=ci*CS,z0=cj*CS;
+  const detailed=WD.surveys?.some(site=>Math.abs(x0+CS/2-site.x)<site.rx+CS/2&&Math.abs(z0+CS/2-site.z)<site.rz+CS/2);
+  const cells=detailed?96:CG,n=cells+1,st=CS/cells,P=[],N=[],C=[],I=[],M=[],hs=new Float64Array((n+2)*(n+2));
   for(let j=-1;j<=n;j++)for(let i=-1;i<=n;i++)hs[(j+1)*(n+2)+(i+1)]=floorY(x0+i*st,z0+j*st);
   const H=(i,j)=>hs[(j+1)*(n+2)+(i+1)];
   const tropS=lin('#cfc2a0'),tempS=lin('#a2967c'),cold=lin('#7a7466'),mud=lin('#4e4b45'),rock=lin('#6a645a'),reefS=lin('#d4c6a8'),landS=lin('#d6c69a'),grassL=lin('#6a8a4a'),volc=lin('#3a3634');
@@ -1929,11 +1965,11 @@ function chunkBuild(ci,cj){
     P.push(i*st,h,j*st);N.push(-hx/l,ny,-hz/l);
     const lat=-z/UPD,lon=wrapLon(x/UPD),d=depthAt(lat,lon),al=Math.abs(lat);
     let c=d<=.5||h>0?(h>250?grassL:landS):d>300?mud:al<30?tropS:al<45?tempS:cold;
-    if(d>.5&&reefSite(lat,lon))c=mixc(c,reefS,.5);
+    if(d>.5&&(reefSurveyAt(x,z)||reefSite(lat,lon)))c=mixc(c,reefS,.65);
     if(ny<.82&&h<0)c=mixc(c,rock,Math.min(1,(.82-ny)*4));
     const v=vnoise(x*.004,z*.004);C.push(...c.map(q=>q*(.85+.3*v)));M.push(16);
   }
-  for(let j=0;j<CG;j++)for(let i=0;i<CG;i++){const a=j*n+i,b=a+n;I.push(a,b,a+1,b,b+1,a+1)}
+  for(let j=0;j<cells;j++)for(let i=0;i<cells;i++){const a=j*n+i,b=a+n;I.push(a,b,a+1,b,b+1,a+1)}
   const ch={ci,cj,x0,z0,terr:G3.mk(P,N,I,C,M),feat:null,cols:[],pois:[],sarg:[],anem:[]};
   G3.owned.pop();return ch;
 }
