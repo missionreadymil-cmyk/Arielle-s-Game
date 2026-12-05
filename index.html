@@ -80,11 +80,13 @@ dt{color:var(--soft)}dd{margin:0}
 #wmInfo{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));max-width:560px;background:rgba(4,14,30,.85);border-radius:14px;padding:10px 14px;font-size:14px;pointer-events:none}
 .dim2{color:var(--soft);font-size:13px}.btn.jump{display:block;max-width:300px;margin:0 0 18px;flex:none}.ch2h{margin-top:34px}.btn.cont{display:block;max-width:420px;margin:0 0 14px}
 @media (prefers-reduced-motion:reduce){.card{transition:none}}
+#surfBridge{position:fixed;inset:0;z-index:10;pointer-events:none;background:radial-gradient(ellipse at 52% 28%,#c3e3e6,#528c9d 35%,#123549 83%);opacity:0}
 </style>
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
 <canvas id="c" aria-label="Game view"></canvas>
+<div id="surfBridge" aria-hidden="true"></div>
 
 <div id="hud" class="hidden">
   <div class="hrow">
@@ -224,7 +226,7 @@ const waterL=t=>(SHORE-shoreY(t))*K;
 function waveH(x,z,t){const d=clamp((z-1180)/260,0,1);return (Math.sin(z*.045+t*2.2)*1.1*(.25+.75*d)+Math.sin(z*.11-x*.03+t*3)*.3+Math.sin(x*.07+z*.05+t*1.6)*.25)*(.15+.85*sstep(1120,1300,z))}
 
 /* ---------- audio ---------- */
-let AC=null,surfG=null,master=null,muted=false;
+let AC=null,surfG=null,surfFilter=null,master=null,muted=false;
 function audioInit(){
   if(AC){AC.resume&&AC.resume();return}
   try{
@@ -232,7 +234,7 @@ function audioInit(){
     const n=AC.sampleRate*2,buf=AC.createBuffer(1,n,AC.sampleRate),d=buf.getChannelData(0);let l=0;
     for(let i=0;i<n;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5}
     const src=AC.createBufferSource();src.buffer=buf;src.loop=true;
-    const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900;
+    const f=surfFilter=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900;
     surfG=AC.createGain();surfG.gain.value=0;master=AC.createGain();master.gain.value=muted?0:.7;
     src.connect(f);f.connect(surfG);surfG.connect(master);master.connect(AC.destination);src.start();
   }catch(e){AC=null}
@@ -400,6 +402,21 @@ function toMenu(){
 let tipT=0;
 function tip(k,txt,dur){if(S.tips[k])return;S.tips[k]=1;const t=$('tip');t.textContent=txt;t.classList.remove('hidden');tipT=dur||3.4}
 
+function crossBreakers(){
+  const beach=B.id, entry={en:S.p.en,hp:S.p.hp,night:B.night,eye:view==='eye'};
+  const cover=$('surfBridge');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!cover.animate){ocStart(beach,false,entry);return}
+  const rise=cover.animate([{opacity:0},{opacity:1}],{duration:340,fill:'forwards'});
+  for(const id of ['rOcean','rMenu','rAgain'])$(id).disabled=true;
+  rise.onfinish=()=>{
+    try{ocStart(beach,false,entry)}
+    finally{
+      cover.animate([{opacity:1},{opacity:0}],{duration:850});
+      rise.cancel();
+      for(const id of ['rOcean','rMenu','rAgain'])$(id).disabled=false;
+    }
+  };
+}
 function finish(win,src){
   if(S.end)return;S.end=1;phase=win?'won':'lost';
   const made=S.sibs.filter(s=>s.alive).length;
@@ -415,7 +432,7 @@ function finish(win,src){
     <div class="btns"><button class="btn alt" id="rMenu">Choose beach</button><button class="btn alt" id="rAgain">${win?'Hatch again':'Try again'}</button>${win&&G3.ok?'<button class="btn" id="rOcean">Swim into the open ocean</button>':''}</div></div>`;
     for(const id of ['sprint','hint','tip'])$(id).classList.add('hidden');
     $('result').classList.remove('hidden');
-    $('rMenu').onclick=toMenu;$('rAgain').onclick=()=>start(B);if($('rOcean')){$('rOcean').onclick=()=>ocStart(B.id,false);$('rOcean').focus()}else $('rAgain').focus();
+    $('rMenu').onclick=toMenu;$('rAgain').onclick=()=>start(B);if($('rOcean')){$('rOcean').onclick=crossBreakers;$('rOcean').focus()}else $('rAgain').focus();
   },win?900:1300);
 }
 
@@ -592,7 +609,7 @@ function update(dt){
   /* overhead camera */
   const vh=ch/scale,tg=clamp(p.y-vh*.38,-260,FIN+300-vh);S.cam+=(tg-S.cam)*Math.min(1,dt*4);
   S.shake=Math.max(0,S.shake-dt);
-  if(surfG&&AC){const near=clamp(1-Math.abs(p.y-SHORE)/900,0,1),sw=.5+.5*Math.sin(t*TAU/WAVE);surfG.gain.setTargetAtTime((.06+.32*near)*(.5+.5*sw),AC.currentTime,.15)}
+  if(surfG&&AC){surfFilter.frequency.setTargetAtTime(p.y>sy?640:1500,AC.currentTime,.25);const near=clamp(1-Math.abs(p.y-SHORE)/900,0,1),sw=.5+.5*Math.sin(t*TAU/WAVE);surfG.gain.setTargetAtTime((.06+.32*near)*(.5+.5*sw),AC.currentTime,.15)}
 }
 
 /* =================== OVERHEAD VIEW (2D) =================== */
@@ -952,7 +969,7 @@ function prims(){
   {const P=[],I=[];const F=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];for(const f of F){const b=P.length/3,a=f.findIndex(v=>v!==0),u=(a+1)%3,w=(a+2)%3;for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const v=[0,0,0];v[a]=f[a]*.5;v[u]=s*.5;v[w]=t*.5;P.push(...v)}I.push(b,b+2,b+1,b,b+3,b+2)}BOXR={P,I,N:normals(P,I,false)}}
 }
 const SPHQ=()=>({P:SPH0.P,I:SPH0.I,N:normals(SPH0.P,SPH0.I)});
-function mTurtle(H){H=H||HATCH[B.species]||HATCH['Green turtle'];
+function mTurtle(H,openJaw){H=H||HATCH[B.species]||HATCH['Green turtle'];
   const bt=batch(),big=!!H.big,shell=lin(H.shell),rimc=lin(H.rim),plast=lin(H.plast),skin=lin(H.skin),pale=lin(H.pale),beak=lin(H.beak||'#7d766a'),sun=H.sun?lin(H.sun):null,blk=lin('#101214');
   addTo(bt,deform(SPH0,(x,y,z)=>{
     const ang=Math.atan2(z,x);
@@ -967,7 +984,7 @@ function mTurtle(H){H=H||HATCH[B.species]||HATCH['Green turtle'];
       return r>.93&&!big?mixc(shell,rimc,.75):shell},mat:1});
   addTo(bt,loft([ring(6,-.4,0,2.1,2.7),ring(8.2,0,0,2.2,2.5),ring(9.3,.2,0,2.4,2.5)],12,false),{col:(x,y)=>y<-.6?pale:skin,mat:2});
   if(sun)for(let i=0;i<14;i++){const a=rnd(-1.2,1.2);addTo(bt,SPHL,{t:[11.5+rnd(-1.5,2),1.6+rnd(-.4,.6),Math.sin(a)*2.4],s:[.6,.15,.5],col:mixc(skin,lin('#e8d890'),.6),mat:0})}
-  addTo(bt,deform(SPH0,(x,y,z)=>{const f=Math.max(0,x),b=Math.max(0,x-.55);return [3.9*x+b*.6,(2.7-.75*f)*y-(y<0?.2*f:0)-b*b*.8,(3.2-1.3*f*f)*z]}),{t:[10.6,.55,0],col:(x,y)=>x>3.2?beak:y<-1.1?pale:skin,mat:2});
+  addTo(bt,deform(SPH0,(x,y,z)=>{const f=Math.max(0,x),b=Math.max(0,x-.55);return [3.9*x+b*.6,(2.7-.75*f)*(openJaw?Math.max(y,-.46):y)-(y<0?.2*f:0)-b*b*.8,(3.2-1.3*f*f)*z]}),{t:[10.6,.55,0],col:(x,y)=>x>3.2?beak:y<-1.1?pale:skin,mat:2});
   for(const s of [-1,1]){
     addTo(bt,SPHL,{t:[11.9,1.4,s*1.95],s:[1.05,1.15,.85],col:[.004,.004,.005],mat:8});
     addTo(bt,SPHL,{t:[12.35,1.75,s*2.15],s:[.22,.22,.22],col:[2.5,2.5,2.5],mat:8});
@@ -1149,11 +1166,23 @@ function buildStatic(){
     else addTo(beach,TUBE,{t:[x,h+.25,z],R:rot3(rnd(0,TAU),0,0),s:[rnd(3,8),.25,.25],col:lin('#7a5f43'),mat:5})}
   const egg=lin('#efe9d8');
   for(let i=0;i<16;i++){const a=rnd(0,TAU),r=rnd(3,22),x=WW/2+Math.cos(a)*r,z=NEST+Math.sin(a)*r*.7;addTo(beach,deform(SPHL,(px,py,pz)=>[px,Math.min(py,.15+.2*Math.sin(px*9+pz*7)),pz]),{t:[x,terrH(x,z)+.9,z],R:rot3(rnd(0,TAU),rnd(-1.2,1.2),rnd(-1,1)),s:[2.3,2.3,2.3],col:egg,mat:0})}
-  /* dune plants: sea grape style bushes */
+  /* Coastal scrub grows as overlapping branch tips and leaf clusters. */
   const greens=[lin('#3c6a2a'),lin('#4f7d2f'),lin('#6b8c36'),lin('#2f5524'),lin('#7a3a22')];
-  for(const v of L.veg){const R2=v.r*2.1,Hh=v.h*2.2,n=Math.round(clamp(R2*1.6,22,70)),h0=terrH(v.x,v.y);
-    for(let k=0;k<n;k++){const a=rnd(0,TAU),el=rnd(.05,1.4),rr=rnd(.55,1),x=v.x+Math.cos(a)*Math.cos(el)*R2*rr,z=v.y+Math.sin(a)*Math.cos(el)*R2*rr*.85,y=h0+Math.sin(el)*Hh*rr;
-      addTo(dune,LEAF,{t:[x,y,z],R:rot3(a,rnd(-.9,.9),rnd(-.4,.9)),s:[rnd(3.5,6.5),1,rnd(3.5,6.5)],col:greens[(k%17===0)?4:k%4],mat:6})}}
+  const wood=lin('#594d37');
+  for(const v of L.veg){
+    const r=v.r*1.7,h=v.h*1.9,y0=terrH(v.x,v.y);
+    for(let branch=0;branch<7;branch++){
+      const a=branch*2.4+rnd(-.24,.24),dx=Math.cos(a),dz=Math.sin(a),reach=r*rnd(.48,.98);
+      const y=y0+h*rnd(.43,.96),x=v.x+dx*reach,z=v.y+dz*reach;
+      const mx=(v.x+x)*.5,mz=(v.y+z)*.5,my=y0+(y-y0)*.67;
+      addTo(dune,loft([ring(v.x+dx*2,y0,v.y+dz*2,1.25),ring(mx,my,mz,.75),ring(x,y,z,.16)],6,false),{col:wood,mat:5});
+      for(let leaf=0;leaf<10;leaf++){
+        const t=leaf/9,side=leaf%2?1:-1,spread=rnd(1,5)*side;
+        addTo(dune,LEAF,{t:[mx+(x-mx)*t-dz*spread,my+(y-my)*t+rnd(-1,3),mz+(z-mz)*t+dx*spread],
+          R:rot3(a+side*rnd(.25,1.25),rnd(-.6,.6),rnd(-.45,.7)),s:[rnd(3.5,6.5),1,rnd(2.8,5.2)],col:greens[leaf===9&&branch%4===0?4:(leaf+branch)%4],mat:6});
+      }
+    }
+  }
   /* sea oats */
   const straw=lin('#a39d62'),gbase=lin('#4f6b33');
   for(let i=0;i<420;i++){const x=rnd(XMIN-260,XMAX+260),z=rnd(25,132);if(Math.abs(x-WW/2)<40&&z>50)continue;const h0=terrH(x,z);
@@ -1168,12 +1197,31 @@ function buildStatic(){
     addTo(dune,loft(rs,12,true),{col:trunk,mat:11});
     const top=[pm.x+dx*Hp,h+Hp,pm.y+dz*Hp];
     for(let k=0;k<5;k++)addTo(dune,SPHL,{t:[top[0]+Math.cos(k*1.3)*3,top[1]-3,top[2]+Math.sin(k*1.3)*3],s:[2.2,2.4,2.2],col:lin('#5a4a2a'),mat:0});
-    for(let f=0;f<12;f++){const a=f/12*TAU+pm.f,Lf=rnd(55,78),droop=rnd(.6,1.1),dry=f%5===0,P=[],I=[];let base=0;
-      const pt=t=>{const r=Lf*t;return [Math.cos(a)*r,(18*t-26*droop*t*t),Math.sin(a)*r]};
-      for(let i=0;i<20;i++){const t=(i+1)/21,c=pt(t),ll=11*Math.sin(Math.PI*Math.min(1,t*1.15))+2,perp=[-Math.sin(a),0,Math.cos(a)];
-        for(const s of [-1,1]){const tipP=[c[0]+perp[0]*s*ll+Math.cos(a)*3,c[1]-ll*.55,c[2]+perp[2]*s*ll+Math.sin(a)*3];
-          P.push(...c,c[0]+Math.cos(a)*1.4,c[1],c[2]+Math.sin(a)*1.4,...tipP);I.push(base,base+1,base+2);base+=3}}
-      addTo(dune,{P,I,N:normals(P,I,false)},{t:top,col:dry?frondB:mixc(frondA,lin('#3c5a22'),Math.random()*.5),mat:6})}}
+    for(let f=0;f<14;f++){
+      const a=f/14*TAU+pm.f,Lf=rnd(51,79),droop=rnd(.8,1.5),dry=f%5===0;
+      const forward=[Math.cos(a),0,Math.sin(a)],side=[-forward[2],0,forward[0]];
+      const rise=dry?10:22+(f%3)*8;
+      const pt=t=>[forward[0]*Lf*t,rise*t-(rise+droop*16)*t*t,forward[2]*Lf*t];
+      const P=[],I=[],N=20;
+      for(let i=0;i<=N;i++){
+        const t=i/N,p=pt(t),w=1.4*(1-t)+.18;
+        P.push(p[0]+side[0]*w,p[1],p[2]+side[2]*w,p[0]-side[0]*w,p[1],p[2]-side[2]*w);
+        if(i){const j=i*2;I.push(j-2,j-1,j,j,j-1,j+1)}
+      }
+      const col=dry?frondB:mixc(frondA,lin('#5b7a35'),rnd(.12,.6));
+      addTo(dune,{P,I,N:normals(P,I,false)},{t:top,col:mixc(col,trunk,.33),mat:6});
+      const V=[],J=[];
+      for(let i=2;i<N;i++)for(const dir of [-1,1]){
+        const t=(i+(dir>0?.3:0))/N,p=pt(t),len=14*Math.sin(Math.PI*t)**.75+1,w=(1-t)*1.9+.65,j=V.length/3;
+        V.push(...p,
+          p[0]+forward[0]*(len*.22-w)+side[0]*dir*len*.42,p[1]-len*.1,p[2]+forward[2]*(len*.22-w)+side[2]*dir*len*.42,
+          p[0]+forward[0]*(len*.22+w)+side[0]*dir*len*.42,p[1]-len*.16,p[2]+forward[2]*(len*.22+w)+side[2]*dir*len*.42,
+          p[0]+forward[0]*len*.55+side[0]*dir*len,p[1]-len*.48,p[2]+forward[2]*len*.55+side[2]*dir*len);
+        J.push(j,j+1,j+2,j+1,j+3,j+2);
+      }
+      addTo(dune,{P:V,I:J,N:normals(V,J,false)},{t:top,col,mat:6});
+    }
+  }
   /* backdrop from photo research: forested hills, headlands, coral ledge */
   if(B.hills||B.head){const H=B.hills,Hd=B.head,nz=(x,z)=>.5+.25*Math.sin(x*.0061+z*.0017)+.15*Math.sin(x*.0023-z*.0041+1.3)+.1*Math.sin(x*.017+z*.011);
     const hgt=(x,z)=>{let b=0,sd=0;
@@ -1944,7 +1992,7 @@ function spawnLife(){
   const cap=bio==='reef'?16:bio==='kelp'||bio==='grass'?12:10;if(n>=cap)return;
   const ok=id=>{const s=SPECIES[id],h=s.h;if(h==='reef')return bio==='reef';if(h==='kelp')return bio==='kelp';if(h==='floor')return d<120&&bio!=='deep';if(h==='sarg')return sd>0;if(h==='cold')return Math.abs(lat)>35;if(h==='deep')return d>800;return true};
   let pool=list.filter(ok);if(d>800&&Math.random()<.25)pool=DEEP_LIFE.slice();if(!pool.length)return;
-  const food=pool.filter(id=>SPECIES[id].e||SPECIES[id].bad);
+  const food=pool.filter(id=>preyNutrition(B.species,p.size,SPECIES[id])>0);
   const id=food.length&&Math.random()<.45?food[Math.floor(Math.random()*food.length)]:pool[Math.floor(Math.random()*pool.length)],sp=SPECIES[id];
   if(sp.bad&&Math.random()<.6)return;
   if((sp.t==='whale'||id==='whaleshark'||id==='basking')&&Math.random()<.7)return;
@@ -1975,6 +2023,9 @@ function schoolUpdate(e,dt){
       const dx=m.x-thr.x,dy=m.y-thr.y,dz=m.z-thr.z,d=Math.hypot(dx,dy,dz)||1;if(d<thr.sp.L*1.3){const f=spd*9/d;ax+=dx*f;ay+=dy*f;az+=dz*f}}
     else{ax+=(e.x-m.x)*.9+(e.vx-m.vx)*1.5;ay+=(e.y-m.y)*.9+(e.vy-m.vy)*1.5;az+=(e.z-m.z)*.9+(e.vz-m.vz)*1.5}
     for(let j=1;j<=3;j++){const o=M[(i+j)%n],dx=m.x-o.x,dy=m.y-o.y,dz=m.z-o.z,d=Math.hypot(dx,dy,dz)||1;if(d<L*1.15){const f=(L*1.15-d)/d*7;ax+=dx*f;ay+=dy*f;az+=dz*f}}
+    // A turn ripples through the school instead of rotating its members together.
+    const turn=Math.sin(e.ph*.65-i*.28),side=Math.atan2(e.vz,e.vx)+Math.PI/2;
+    if(!e.ball&&sp.t==='fish'){ax+=Math.cos(side)*turn*spd*.55;az+=Math.sin(side)*turn*spd*.55}
     const qx=m.x-p.x,qy=m.y-p.y,qz=m.z-p.z,qd=Math.hypot(qx,qy,qz)||1,av=L*2.2+p.size*5;if(qd<av&&!sp.e){const f=(av-qd)/qd*5;ax+=qx*f;ay+=qy*f;az+=qz*f}
     const fl=floorY(m.x,m.z);if(m.y<fl+L)ay+=spd*3;if(m.y>-L-4)ay-=spd*3;
     m.vx+=ax*dt;m.vy+=ay*dt;m.vz+=az*dt;const v=Math.hypot(m.vx,m.vy,m.vz)||1,vmax=spd*(e.ball?2.5:1.8),vmin=spd*.45,cl=v>vmax?vmax/v:v<vmin?vmin/v:1;m.vx*=cl;m.vy*=cl;m.vz*=cl;
@@ -1982,19 +2033,47 @@ function schoolUpdate(e,dt){
     const ny=Math.atan2(m.vz,m.vx),dyaw=angDiff(ny,m.yaw);m.yaw=ny;m.roll+=(clamp(-dyaw/Math.max(dt,.001)*.12,-1,1)-m.roll)*Math.min(1,dt*5);m.pitch=Math.atan2(m.vy,Math.hypot(m.vx,m.vz))*.7;m.ph+=dt*(5+v*.05)}
   if(e.ball){e.vx*=.92;e.vz*=.92;e.vy*=.92}
 }
+function preyNutrition(species,size,prey){
+  if(prey.bad)return 0;
+  if(prey.t==='jelly')return species==='Leatherback'?22:species==='Green turtle'&&size>=20?4:10;
+  if(species==='Leatherback')return 0;
+  if(prey.t==='conch')return species==='Loggerhead'&&size>=20?20:0;
+  if(prey.t==='shrimp')return species==='Green turtle'&&size>=20?4:8;
+  return 0;
+}
+function grazeNutrition(species,size,habitat){
+  if(habitat==='sarg')return species==='Leatherback'?0:4;
+  if(habitat==='grass'&&species==='Green turtle'&&size>=20)return 8;
+  return 0;
+}
 function ocFood(){const p=OP,fx=Math.cos(p.pitch)*Math.cos(p.yaw),fy=Math.sin(p.pitch),fz=Math.cos(p.pitch)*Math.sin(p.yaw);let best=null,bd=1e9;
-  for(const e of OCN.ents){const sp=e.sp;if(!sp.e)continue;const pts=e.mem||[e];for(const m of pts){const dx=m.x-p.x,dy=m.y-p.y,dz=m.z-p.z,d=Math.hypot(dx,dy,dz);if(d<bd&&(dx*fx+dy*fy+dz*fz)/(d||1)>-.2){bd=d;best={m,sp,d}}}}return best}
+  for(const e of OCN.ents){const sp=e.sp;if(!sp.bad&&!preyNutrition(B.species,p.size,sp))continue;const pts=e.mem||[e];for(const m of pts){const dx=m.x-p.x,dy=m.y-p.y,dz=m.z-p.z,d=Math.hypot(dx,dy,dz);if(d<bd&&(dx*fx+dy*fy+dz*fz)/(d||1)>-.2){bd=d;best={m,sp,d}}}}return best}
 function ocEat(){const p=OP;if(!p||phase!=='ocean'||p.hp<=0)return 'off';if((OCN.eatCd||0)>0)return 'cd';OCN.eatCd=.6;
-  const f=ocFood(),reach=p.size*6+260;
+  const f=ocFood(),reach=p.size*3+125;
   if(f&&f.d<reach+f.sp.L){const dx=f.m.x-p.x,dy=f.m.y-p.y,dz=f.m.z-p.z,d=f.d||1;p.yaw=Math.atan2(dz,dx);p.pitch=clamp(Math.atan2(dy,Math.hypot(dx,dz)),-1.3,1.3);
-    const v=Math.max(320,d*3.2);p.vx=dx/d*v;p.vy=dy/d*v;p.vz=dz/d*v;OCN.lunge=.55;blip(300,.08,'triangle');return 'lunge'}
+    const v=Math.max(180,d*2.8);p.vx=dx/d*v;p.vy=dy/d*v;p.vz=dz/d*v;OCN.lunge=.55;blip(300,.08,'triangle');return 'lunge'}
   const lat=-p.z/UPD,lon=wrapLon(p.x/UPD),fl=floorY(p.x,p.z),bio=biomeAt(lat,lon,depthAt(lat,lon));
-  if(p.y>-40&&nearChunks(p.x,p.z).some(c=>c.sarg.some(q=>Math.hypot(p.x-q[0],p.z-q[1])<q[2]+p.size*2))){OP.food=Math.min(100,OP.food+4);blip(480,.1,'sine');ocTip('grazesarg','You nibble the sargassum and the tiny crabs and shrimp hiding in it. +4 food each bite.',3);return}
-  if(p.y-fl<p.size*3+60&&(bio==='grass'||bio==='reef'||bio==='kelp')){OP.food=Math.min(100,OP.food+5);blip(440,.1,'sine');
-    ocTip('graze'+bio,bio==='grass'?'You crop seagrass, the main food of green turtles once they leave the open ocean. +5 food each bite.':bio==='reef'?'You pick at sponges and algae on the reef, like a hawksbill. +5 food each bite.':'You tear at the kelp and the snails living on it. +5 food each bite.',3.5);return}
-  ocTip(null,f?`Nothing within reach. The nearest food, a ${f.sp.n.toLowerCase()}, is ${Math.round(f.d/100)} m away.`:'Nothing to eat here. Look for pale jellyfish in open water, floating golden sargassum at the surface, or seagrass and reef on shallow bottoms.',3.2)}
-function eatReward(sp){if(sp.bad){OP.hp-=18;OP.food=Math.min(100,OP.food+5);OCN.flash=.4;ocTip('plastic','That was a plastic bag, not a jellyfish! Plastic in the ocean harms turtles. -18 health.',4.2)}
-  else{const v=sp.t==='shrimp'?6:sp.L>40?28:18;OP.food=Math.min(100,OP.food+v);OCN.eaten=(OCN.eaten||0)+1;blip(520,.15,'sine');ocTip('ate'+sp.n,`Yum, a ${sp.n.toLowerCase()}! +${v} food.`,2)}}
+  const sarg=p.y>-40&&nearChunks(p.x,p.z).some(c=>c.sarg.some(q=>Math.hypot(p.x-q[0],p.z-q[1])<q[2]+p.size*2));
+  const habitat=sarg?'sarg':p.y-fl<p.size*3+60?bio:null;
+  const reward=grazeNutrition(B.species,p.size,habitat);
+  if(reward){
+    p.food=Math.min(100,p.food+reward);OCN.bite=.3;
+    blip(440,.1,'sine');
+    ocTip('graze'+habitat,habitat==='grass'?'You crop tender seagrass.':'You nibble tiny animals sheltering among the floating weeds.',3);
+    return;
+  }
+  ocTip(null,f?`Move closer to the ${f.sp.n.toLowerCase()} and tap Eat again.`:
+    B.species==='Leatherback'?'Look for jellyfish or salps in open water.':
+    B.species==='Green turtle'&&p.size>=20?'Look for shallow seagrass beds or small prey near floating seaweed.':
+    'Look for small prey in open water or around floating seaweed.',3.2);
+}
+function eatReward(sp){
+  if(sp.bad){OP.hp-=18;OCN.flash=.4;ocTip('plastic','That was a plastic bag, not a jellyfish! Plastic harms sea turtles.',4.2);return}
+  const reward=preyNutrition(B.species,OP.size,sp);
+  OP.food=Math.min(100,OP.food+reward);OCN.eaten++;
+  blip(520,.15,'sine');
+  ocTip('ate'+sp.n,`You caught a ${sp.n.toLowerCase()}.`,2);
+}
 function updateLife(dt){
   const p=OP,head=[p.x+Math.cos(p.pitch)*Math.cos(p.yaw)*p.size*.6,p.y+Math.sin(p.pitch)*p.size*.6,p.z+Math.cos(p.pitch)*Math.sin(p.yaw)*p.size*.6];
   for(const e of OCN.ents){
@@ -2021,10 +2100,15 @@ function updateLife(dt){
     e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;
     if(Math.hypot(e.vx,e.vz)>1){e.yaw=Math.atan2(e.vz,e.vx);e.pitch=Math.atan2(e.vy,Math.hypot(e.vx,e.vz))*.7}
     if(e.mem)schoolUpdate(e,dt);
-    if((sp.e||sp.bad)&&p.hp>0&&e.mem){for(let i=0;i<e.mem.length;i++){const m=e.mem[i];if(Math.hypot(head[0]-m.x,head[1]-m.y,head[2]-m.z)<p.size*(OCN.lunge>0?2:1.2)+sp.L*.6){e.mem.splice(i,1);eatReward(sp);break}}}
-    else if((sp.e||sp.bad)&&p.hp>0){const hd=Math.hypot(head[0]-e.x,head[1]-e.y,head[2]-e.z);if(hd<p.size*(OCN.lunge>0?2:1.2)+sp.L*.6){e.dead=1;OCN.lunge=0;
-      if(sp.bad){OP.hp-=18;OP.food=Math.min(100,OP.food+5);OCN.flash=.4;ocTip('plastic','That was a plastic bag, not a jellyfish! Plastic in the ocean harms turtles. -18 health.',4.2)}
-      else{const v=sp.t==='shrimp'?6:sp.L>40?28:18;OP.food=Math.min(100,OP.food+v);OCN.eaten=(OCN.eaten||0)+1;blip(520,.15,'sine');ocTip('ate'+e.id,`Yum, a ${sp.n.toLowerCase()}! +${v} food.`,2)}}}
+    if(OCN.lunge>0&&p.hp>0&&(sp.bad||preyNutrition(B.species,p.size,sp))){
+      const targets=e.mem||[e];
+      const index=targets.findIndex(m=>Math.hypot(head[0]-m.x,head[1]-m.y,head[2]-m.z)<p.size*1.65+sp.L*.52);
+      if(index>=0){
+        if(e.mem){e.mem.splice(index,1);if(!e.mem.length)e.dead=1}else e.dead=1;
+        OCN.lunge=0;OCN.bite=.3;
+        eatReward(sp);
+      }
+    }
     if(dist>5400)e.dead=1;
   }
   OCN.ents=OCN.ents.filter(e=>!e.dead);
@@ -2032,20 +2116,25 @@ function updateLife(dt){
 
 /* ---------- player ---------- */
 const OCSAVE='firsttide-ocean';
-function ocSave(){if(!OP)return;try{localStorage.setItem(OCSAVE,JSON.stringify({x:OP.x,y:OP.y,z:OP.z,yaw:OP.yaw,hp:OP.hp,food:OP.food,air:OP.air,en:OP.en,age:OP.age,dist:OP.dist,beach:OP.beach,sp:OP.species,big:OP.big,shell:OP.shell,trail:OCN.trail.slice(-600),disc:OCN.disc,eaten:OCN.eaten||0}))}catch(e){}}
+function ocSave(){if(!OP)return;try{localStorage.setItem(OCSAVE,JSON.stringify({x:OP.x,y:OP.y,z:OP.z,yaw:OP.yaw,hp:OP.hp,food:OP.food,air:OP.air,en:OP.en,age:OP.age,growth:OP.growth,night:OP.night,dist:OP.dist,beach:OP.beach,sp:OP.species,big:OP.big,shell:OP.shell,trail:OCN.trail.slice(-600),disc:OCN.disc,eaten:OCN.eaten||0}))}catch(e){}}
 function ocLoad(){try{return JSON.parse(localStorage.getItem(OCSAVE))}catch(e){return null}}
-function ocStart(beachId,cont){
+function ocStart(beachId,cont,entry){
   if(!G3.ok){alertMsg('Your device does not support the 3D view needed for the open ocean.');return}
   worldBuild();ocInitGL();
   for(const [k,ch] of OCN.chunks){delMesh(ch.terr);if(ch.feat)ch.feat.forEach(delMesh)}OCN.chunks.clear();OCN.ents=[];OCN.vents=[];OCN.tips={};
   if(OCN.meshes)for(const id in OCN.meshes){const m=OCN.meshes[id];for(const key of ['body','tail','wing','ff','fr'])if(m[key])m[key].forEach(delMesh)}OCN.meshes={};
   const sv=cont?ocLoad():null;
-  const b=BEACHES.find(x=>x.id===(sv?sv.beach:beachId))||BEACHES[0];B=b;
-  if(!TUBE)prims();if(!G3.turtle||G3.turtleFor!==b.id){G3.turtle=mTurtle();G3.flipF=mFlipper(8.5,2.5);G3.flipR=mFlipper(4.6,1.8);G3.turtleFor=b.id;G3.turtleStage='hatch';G3.perm.push(...G3.turtle,...G3.flipF,...G3.flipR)}
+  const b=BEACHES.find(x=>x.id===(sv?sv.beach:beachId))||BEACHES[0];B=withTime(b,entry?.night??sv?.night??b.night);
+  if(!TUBE)prims();
   let [lat,lon]=BEACH_GEO[b.id];
   if(!sv){for(let r=0;r<40&&depthAt(lat,lon)<8;r++){let best=null,bd=0;for(let a=0;a<16;a++){const la=lat+Math.sin(a/16*TAU)*.1,lo=lon+Math.cos(a/16*TAU)*.1,dd=depthAt(la,lo);if(dd>bd){bd=dd;best=[la,lo]}}[lat,lon]=best}}
   OP=sv?{...sv}:{x:lon*UPD,y:-40,z:-lat*UPD,yaw:0,hp:100,food:80,air:100,en:100,age:0,dist:0,beach:b.id};
-  Object.assign(OP,{vx:0,vy:0,vz:0,pitch:0,inv:0,hidden:false,size:5,beach:b.id});
+  Object.assign(OP,{vx:0,vy:0,vz:0,pitch:entry?-.22:0,inv:entry?2:0,hidden:false,size:turtleSize(OP.growth??OP.age),beach:b.id});
+  OP.growth=OP.growth??OP.age;OP.night=B.night;
+  buildOceanTurtle(OP.size>=20);
+  if(entry){OP.y=-6;OP.en=entry.en;OP.hp=55+15*entry.hp;OCAM=entry.eye?'eye':'chase'}
+  ODRIFT=false;$('driftB').classList.remove('on');$('oCamB').textContent=OCAM==='eye'?'Behind':'Eyes';
+  OCN.lunge=0;OCN.eatCd=0;OCN.bite=0;OCN.stroke=0;OCN.breath=0;OCN.entry=entry?2.8:0;OCN.t=0;
   OCN.trail=sv&&sv.trail?sv.trail:[[lat,lon]];OCN.disc=sv&&sv.disc?sv.disc:[];OCN.eaten=sv?sv.eaten||0:0;OCN.region=null;OCN.place=null;OCN.saveT=10;OCN.spawnT=0;OCN.trT=0;OCN.flash=0;
   {const dir=[0,0];for(let a=0;a<16;a++){const t=a/16*TAU;const dd=depthAt(lat+Math.sin(t)*.3,lon+Math.cos(t)*.3);if(dd>dir[1]){dir[0]=t;dir[1]=dd}}if(!sv)OP.yaw=Math.atan2(-Math.sin(dir[0]),Math.cos(dir[0]))}
   for(let i=0;i<9;i++)chunksUpdate();
@@ -2058,13 +2147,30 @@ function ocStart(beachId,cont){
 }
 window.__oc={tp(lat,lon,y){OP.x=lon*UPD;OP.z=-lat*UPD;OP.y=y||-300;for(const [k,ch] of OCN.chunks){delMesh(ch.terr);if(ch.feat)ch.feat.forEach(delMesh)}OCN.chunks.clear();OCN.ents=[];for(let i=0;i<40;i++)chunksUpdate();for(let i=0;i<60;i++)spawnLife()},op:()=>OP,ents:()=>OCN.ents,ocn:()=>OCN,eat:()=>ocEat(),bio:()=>{const la=-OP.z/UPD,lo=wrapLon(OP.x/UPD),d=depthAt(la,lo);return [biomeAt(la,lo,d),d,floorY(OP.x,OP.z),OP.y]}};
 function alertMsg(t){ocTip(null,t,4)}
+// Growth follows nourished days. Earlier saves use their existing age as progress.
+function turtleSize(growth){return 5+25*(1-Math.exp(-Math.max(0,growth)/24))}
+function buildOceanTurtle(juvenile){
+  const old=G3.oceanTurtle;
+  if(old)for(const mesh of [...old.body,...old.front,...old.rear,...old.jaw]){
+    const index=G3.perm.indexOf(mesh);
+    if(index>=0)G3.perm.splice(index,1);
+    delMesh(mesh);
+  }
+  const H=(juvenile&&JUV[B.species])||HATCH[B.species], jawBatch=batch();
+  addTo(jawBatch,SPHL,{t:[1.3,-.1,0],s:[2.1,.55,1.28],col:lin(H.pale),mat:2});
+  const body=mTurtle(H,true),front=mFlipper(H.big?10:8.5,2.5,H),rear=mFlipper(4.6,1.8,H),jaw=bake(jawBatch);
+  G3.oceanTurtle={juvenile,body,front,rear,jaw};
+  G3.perm.push(...body,...front,...rear,...jaw);
+}
 function ocUpdate(dt){
   const p=OP,ts=ODRIFT?14:1;OCN.t+=dt;
-  if(p.size>=20&&G3.turtleStage!=='juv'&&JUV[B.species]){const H=JUV[B.species];G3.turtle=mTurtle(H);G3.flipF=mFlipper(8.5,2.5,H);G3.flipR=mFlipper(4.6,1.8,H);G3.perm.push(...G3.turtle,...G3.flipF,...G3.flipR);G3.turtleStage='juv';
-    if(!OCN.tips.juvcol)ocTip('juvcol',B.species==='Green turtle'?'Your shell is turning brown with golden streaks, and your belly is cream now. Juvenile green turtles look like this.':'Your colours are changing as you grow out of the hatchling stage.',4)}
+  if(p.size>=20&&!G3.oceanTurtle.juvenile){
+    buildOceanTurtle(true);
+    ocTip('juvenile', B.species==='Green turtle'?'You are a larger juvenile. Look for seagrass in coastal shallows.':'You are a larger juvenile. Your strokes carry you farther and you can stay down longer.',5);
+  }
   if(tipT>0){tipT-=dt;if(tipT<=0)$('tip').classList.add('hidden')}
   OCN.flash=Math.max(0,OCN.flash-dt);p.inv=Math.max(0,p.inv-dt);OCN.eatCd=Math.max(0,(OCN.eatCd||0)-dt);OCN.lunge=Math.max(0,(OCN.lunge||0)-dt);
-  OCN.fT=(OCN.fT||0)-dt;if(OCN.fT<=0){OCN.fT=.4;const f=ocFood(),near=f&&f.d<p.size*6+260+f.sp.L;$('eatB').classList.toggle('go',!!near);if(f&&f.d<1600&&p.food<75&&$('tip').classList.contains('hidden'))ocTip('near'+f.sp.n,`Food! A ${f.sp.n.toLowerCase()} ahead. Swim close and tap Eat (or press E) to snap it up.`,3.5)}
+  OCN.fT=(OCN.fT||0)-dt;if(OCN.fT<=0){OCN.fT=.4;const f=ocFood(),near=f&&f.d<p.size*3+125+f.sp.L;$('eatB').classList.toggle('go',!!near);if(f&&!f.sp.bad&&f.d<1600&&p.food<75&&$('tip').classList.contains('hidden'))ocTip('near'+f.sp.n,`Food! A ${f.sp.n.toLowerCase()} ahead. Swim close and tap Eat (or press E) to snap it up.`,3.5)}
   let lat=-p.z/UPD,lon=wrapLon(p.x/UPD);
   let ix=0,iy=0;if(keys.ArrowLeft||keys.KeyA)ix-=1;if(keys.ArrowRight||keys.KeyD)ix+=1;if(keys.ArrowUp||keys.KeyW)iy-=1;if(keys.ArrowDown||keys.KeyS)iy+=1;
   if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy);if(d>8){ix=dx/Math.max(d,75);iy=dy/Math.max(d,75)}}
@@ -2078,9 +2184,9 @@ function ocUpdate(dt){
     const steering=Math.abs(ix)+Math.abs(iy)>.1,dash=want&&!p.tired,grow=.8+p.size/25;
     /* real turtles swim in powerful flipper strokes: cruise, then bursts when dashing */
     const base=(steering?150:90)*grow,spd=base*(dash?2.4:1);
-    OCN.stroke=(OCN.stroke||0)+dt*(dash?9:steering?5.5:3.5);p.stroke=OCN.stroke;const surge=1+.38*Math.max(0,Math.sin(OCN.stroke));
+    OCN.stroke=(OCN.stroke||0)+dt*(dash?9:steering?5.5:3.5);p.stroke=OCN.stroke;const surge=.63+.82*Math.pow(Math.max(0,Math.sin(OCN.stroke)),2);
     if(dash)p.en=Math.max(0,p.en-20*dt);else p.en=Math.min(100,p.en+14*dt);
-    const fx=Math.cos(p.pitch)*Math.cos(p.yaw),fy=Math.sin(p.pitch),fz=Math.cos(p.pitch)*Math.sin(p.yaw);let k=Math.min(1,dt*3.2);
+    const fx=Math.cos(p.pitch)*Math.cos(p.yaw),fy=Math.sin(p.pitch),fz=Math.cos(p.pitch)*Math.sin(p.yaw);let k=1-Math.exp(-dt*(surge>1?4.8:1.7));
     if(OCN.lunge>0)k*=.15;p.vx+=(fx*spd*surge-p.vx)*k;p.vy+=(fy*spd*surge-p.vy)*k+(atSurf?0:3*dt);p.vz+=(fz*spd*surge-p.vz)*k;
     p.rest=!steering&&!dash;
   }
@@ -2095,10 +2201,15 @@ function ocUpdate(dt){
   if(atSurf){p.air=Math.min(100,p.air+45*dt);if(p.air<60&&!OCN.breath){OCN.breath=1;blip(340,.2,'sine')}}else{OCN.breath=0;const cap=180+p.size*28,use=(ODRIFT?.3:p.rest?.35:1)*(keys.ShiftLeft||keys.ShiftRight||keys.Space||sprintBtn?1.8:1);p.air=Math.max(0,p.air-dt*use*100/cap);if(!OCN.tips.breathfact&&p.air<85)ocTip('breathfact','Sea turtles can hold their breath for a long time. Resting uses much less air than dashing. Bigger turtles can stay down longer.',5)}
   if(p.air<20&&!atSurf)ocTip('air','You are running out of air! Swim up to the surface to breathe.',3);
   if(p.air<=0)p.hp-=9*dt;
-  p.food=Math.max(0,p.food-.22*dt*ts);if(p.food<20)ocTip('hungry','You are hungry. Look for jellyfish, salps and tiny shrimp, especially in floating seaweed.',4);if(p.food<=0)p.hp-=1.5*dt*ts;
-  if(p.y<-1700){p.hp-=5*dt;ocTip('deep','Too deep for a hatchling! Young turtles live near the surface.',3)}
+  p.food=Math.max(0,p.food-.22*dt*ts);if(p.food<20)ocTip('hungry',B.species==='Leatherback'?'You are hungry. Look for jellyfish and salps in open water.':'You are hungry. Check floating seaweed, shallow feeding grounds, or open water for food.',4);if(p.food<=0)p.hp-=1.5*dt*ts;
+  if(p.y<-(1700+(p.size-5)*110)){p.hp-=5*dt;ocTip('deep','You are diving too deep for your size. Head toward the surface.',3)}
   if(p.food>30&&p.air>15&&p.inv<=0)p.hp=Math.min(100,p.hp+.5*dt*ts);
-  p.age+=dt*ts/180;p.size=5+13*(1-Math.exp(-p.age/120));
+  const days=dt*ts/180;
+  p.age+=days;
+  if(p.food>20&&p.air>0)p.growth+=days*clamp((p.food-20)/50,.15,1);
+  p.size=turtleSize(p.growth);
+  OCN.entry=Math.max(0,OCN.entry-dt);
+  OCN.bite=Math.max(0,OCN.bite-dt);
   p.hidden=false;for(const ch of nearChunks(p.x,p.z)){for(const s of ch.sarg)if(atSurf&&Math.hypot(p.x-s[0],p.z-s[1])<s[2])p.hidden=true;for(const c of ch.cols)if(Math.hypot(p.x-c[0],p.y-c[1],p.z-c[2])<c[3]+p.size*4)p.hidden=true}
   if(p.hidden)ocTip('hide','Hidden! Predators lose track of you in seaweed and reef nooks.',3);
   lat=-p.z/UPD;lon=wrapLon(p.x/UPD);
@@ -2114,7 +2225,11 @@ function ocUpdate(dt){
   if(OCN.vents.length&&Math.random()<dt*20){for(const v of OCN.vents)if(Math.hypot(v[0]-p.x,v[2]-p.z)<3000){OCN.bub=OCN.bub||[];OCN.bub.push([v[0]+(Math.random()-.5)*60,v[1],v[2]+(Math.random()-.5)*60,2+Math.random()*4])}}
   if(OCN.bub){for(const b of OCN.bub)b[1]+=(40+b[3]*8)*dt;OCN.bub=OCN.bub.filter(b=>b[1]<-2).slice(-300)}
   if(p.hp<=0)ocDie();
-  if(surfG&&AC)surfG.gain.setTargetAtTime(atSurf?.18:.05,AC.currentTime,.3);
+  if(surfG&&AC){
+    const swell=.78+.22*Math.sin(OCN.t*1.4);
+    surfG.gain.setTargetAtTime((atSurf?.22:.065)*swell+OCN.entry*.055,AC.currentTime,.18);
+    surfFilter.frequency.setTargetAtTime(atSurf?1250:230,AC.currentTime,.2);
+  }
 }
 function ocDie(){
   if(phase!=='ocean')return;phase='odead';ODRIFT=false;
@@ -2151,8 +2266,12 @@ function ocInitGL(){
 }
 function ocCamera(){
   const p=OP,cp=Math.cos(p.pitch);let f=[cp*Math.cos(p.yaw),Math.sin(p.pitch),cp*Math.sin(p.yaw)],E;
-  if(OCAM==='eye'){const k=p.size/18,bob=Math.sin((p.stroke||0)*2)*k*.25,C=child(node(p.x,p.y,p.z,-p.yaw,0,p.pitch),9.4*k,4.4*k+bob,0);E=C.t.slice();if(p.y>-6)E[1]=Math.max(E[1],p.y+3);const pc=p.pitch-.2;f=[Math.cos(pc)*Math.cos(p.yaw),Math.sin(pc),Math.cos(pc)*Math.sin(p.yaw)]}
+  if(OCAM==='eye'){const k=p.size/18,bob=Math.sin((p.stroke||0)*2)*k*.25,C=child(node(p.x,p.y,p.z,-p.yaw,0,p.pitch),9.4*k,4.4*k+bob,0);E=C.t.slice();if(p.y>-6)E[1]=Math.max(E[1],p.y+3);const pc=p.pitch-.2-Math.sin(OCN.bite/.3*Math.PI)*.08;f=[Math.cos(pc)*Math.cos(p.yaw),Math.sin(pc),Math.cos(pc)*Math.sin(p.yaw)]}
   else{const back=p.size*7+25;E=[p.x-Math.cos(p.yaw)*back,p.y+p.size*2.2+8,p.z-Math.sin(p.yaw)*back];const fl=floorY(E[0],E[2]);if(E[1]<fl+15)E[1]=fl+15}
+  if(OCN.entry>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const swell=OCN.entry/2.8;
+    E[1]+=Math.sin(OCN.t*5)*swell*(OCAM==='eye'?2.5:6);
+  }
   return {E,f}
 }
 function ocRender(){
@@ -2160,10 +2279,11 @@ function ocRender(){
   const {E,f}=ocCamera(),under=E[1]<0,lat=-p.z/UPD,lon=wrapLon(p.x/UPD),al=Math.abs(lat);
   const fwd=OCAM==='eye'?f:[p.x-E[0],p.y-E[1]+p.size,p.z-E[2]],fl=Math.hypot(...fwd),fn=fwd.map(v=>v/fl);
   const fov=OCAM==='eye'?1.35:1.15,as=W/Hh,V=lookAt([0,0,0],fn,[0,1,0]),VP=mat4mul(persp(fov,as,.4,14000),V.m);
+  const dawn=sstep(0,1,Math.min(1,p.age*4)),nightLight=B.night?(.38+.62*dawn):1;
   const warm=al<25?1:al<40?.55:.15,surfC=mixc(lin('#1d7a90'),lin('#2a9fb2'),warm),deepC=lin('#05233a'),depthE=Math.max(0,-E[1]);
   const dReal=depthAt(lat,lon),murk=clamp((dReal<60?(inBox(REEF_BOX,lat,lon)&&Math.abs(lat)<30?.15:.6):dReal<250?.3:0)+(al>32?.45:0),0,1),turb=.85+murk*1.3;
   const waterC=mixc(surfC,lin('#2e6a58'),murk*.55),fogC=under?waterC:lin('#b8d6e6'),L=[.3,.85,.4].map(v=>v/Math.hypot(.3,.85,.4));
-  const LC=under?[1.35,1.35,1.28]:[2.3,2.15,1.9];
+  const LC=(under?[1.35,1.35,1.28]:[2.3,2.15,1.9]).map(v=>v*nightLight);
   const sky=under?mixc(waterC,[.45,.62,.66],.45):[.3,.38,.52],gnd=under?waterC.map(v=>v*.3):[.12,.1,.08],fd=under?.00026+murk*.0009:.00012;
   gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
   gl.clearColor(...fogC.map(v=>Math.pow(Math.min(1,v*1.2),1/2.2)),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);curProg=null;curMesh=null;
@@ -2218,8 +2338,20 @@ function drawEnt(e,x,y,z,ph,R,yw,pt,rl){
   if(m.tail){if(m.flukes)part(m.tail,n,m.tailX*s,0,0,0,0,sw*.3,s,s,s);else part(m.tail,n,m.tailX*s,0,0,sw*.4,0,0,s,s,s)}
 }
 function drawJelly(e,x,y,z,ph,R){const m=speciesMesh(e.id),s=e.sc,pu=1+Math.sin(ph*1.6)*.12;part(m.body,node(...R(x,y,z),e.yaw*.2,0,e.sp.t==='plastic'?Math.sin(ph*.4)*.6:0),0,0,0,0,0,0,s*pu,s/pu,s*pu,null,e.sp.t==='plastic'?.15:.35,e.sp.t==='plastic'?.75:.6)}
-function drawPlayerTurtle(R,eye){const p=OP,k=p.size/18,f=Math.sin(ODRIFT?OCN.t*2:(p.stroke||0)),n=node(...R(p.x,p.y,p.z),-p.yaw,0,p.pitch),ws=eye&&ch>cw?.5:1,fx=eye?5:3,sweep=eye?1.25:.95;if(!eye)part(G3.turtle,n,0,0,0,0,0,0,k,k,k);
-  for(const s of [-1,1]){const a=s*(1.5-f*sweep);part(G3.flipF,n,fx*k,(eye?-1.1:-.3)*k,s*(eye?5.6:4.6)*k*ws,-a,s*f*.85,-.1,k,k,k*ws);if(!eye)part(G3.flipR,n,-6.3*k,-.5*k,s*3.4*k,-s*(2.5+f*.25),0,0,k,k,k)}}
+function drawPlayerTurtle(R,eye){
+  const p=OP,k=p.size/18,stroke=Math.sin(ODRIFT?OCN.t*2:(p.stroke||0)),m=G3.oceanTurtle;
+  const n=node(...R(p.x,p.y,p.z),-p.yaw,0,p.pitch),ws=eye&&ch>cw?.5:1;
+  if(!eye){
+    part(m.body,n,0,0,0,0,0,0,k,k,k);
+    const gape=OCN.lunge>0?.24:Math.sin(OCN.bite/.3*Math.PI)*.28;
+    part(m.jaw,n,10.9*k,-.85*k,0,0,0,-gape,k,k,k);
+  }
+  for(const side of [-1,1]){
+    const sweep=side*(1.5-stroke*(eye?1.25:.95));
+    part(m.front,n,(eye?5:3)*k,(eye?-1.1:-.3)*k,side*(eye?5.6:4.6)*k*ws,-sweep,side*stroke*.85,-.1,k,k,k*ws);
+    if(!eye)part(m.rear,n,-6.3*k,-.5*k,side*3.4*k,-side*(2.5+stroke*.25),0,0,k,k,k);
+  }
+}
 
 /* ---------- HUD ---------- */
 function ocHud(){
