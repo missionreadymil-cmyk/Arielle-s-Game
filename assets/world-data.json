@@ -1,0 +1,91 @@
+{
+  "global": {
+    "file": "global.bin.gz",
+    "w": 1440,
+    "h": 720,
+    "south": -89.99166666666666,
+    "west": 0.008333333333325754,
+    "dx": 0.25,
+    "dy": 0.25,
+    "dtype": "f32",
+    "source": "https://www.ncei.noaa.gov/products/etopo-global-relief-model"
+  },
+  "floridaKeys": {
+    "file": "floridaKeys.bin.gz",
+    "w": 433,
+    "h": 289,
+    "south": 24.25208333333333,
+    "west": 278.2520833333333,
+    "dx": 0.0041666666667197205,
+    "dy": 0.0041666666666699825,
+    "dtype": "f32",
+    "source": "https://www.ncei.noaa.gov/products/etopo-global-relief-model"
+  },
+  "currents": {
+    "file": "currents.bin.gz",
+    "w": 360,
+    "h": 158,
+    "south": -72.875,
+    "west": -179.875,
+    "dx": 1.0,
+    "dy": 1.0,
+    "dtype": "f32x2",
+    "source": "https://www.aoml.noaa.gov/phod/gdp/mean_velocity.php"
+  },
+  "coasts": {
+    "tortuguero": {
+      "offset": 0,
+      "w": 88,
+      "h": 88,
+      "south": 10.439583333333333,
+      "west": 276.4395833333333,
+      "dy": 0.00416666666666643,
+      "dx": 0.0041666666667197205
+    },
+    "archie": {
+      "offset": 7744,
+      "w": 88,
+      "h": 88,
+      "south": 27.66875,
+      "west": 279.61875,
+      "dy": 0.00416666666666643,
+      "dx": 0.0041666666667197205
+    },
+    "raine": {
+      "offset": 15488,
+      "w": 88,
+      "h": 88,
+      "south": -11.78125,
+      "west": 144.11875,
+      "dy": 0.00416666666666643,
+      "dx": 0.004166666666662877
+    },
+    "ostional": {
+      "offset": 23232,
+      "w": 88,
+      "h": 88,
+      "south": 9.739583333333334,
+      "west": 273.91875,
+      "dy": 0.00416666666666643,
+      "dx": 0.004166666666662877
+    },
+    "rancho": {
+      "offset": 30976,
+      "w": 88,
+      "h": 87,
+      "south": 23.00208333333333,
+      "west": 262.36875,
+      "dy": 0.0041666666666699825,
+      "dx": 0.0041666666667197205
+    },
+    "grande": {
+      "offset": 38632,
+      "w": 88,
+      "h": 88,
+      "south": 10.76875,
+      "west": 298.76875,
+      "dy": 0.00416666666666643,
+      "dx": 0.004166666666662877
+    }
+  }
+}

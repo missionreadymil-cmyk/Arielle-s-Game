@@ -83,6 +83,7 @@ dt{color:var(--soft)}dd{margin:0}
 #surfBridge{position:fixed;inset:0;z-index:10;pointer-events:none;background:radial-gradient(ellipse at 52% 28%,#c3e3e6,#528c9d 35%,#123549 83%);opacity:0}
 .savedJourneys{margin-bottom:20px}.savedJourney{display:flex;gap:8px;margin-bottom:8px;max-width:640px}.savedJourney .btn{padding:6px 12px}.savedJourney .hb{margin:auto 0}
 #wmInfo a{pointer-events:auto;color:#a7e2ff}
+.sitePhoto{margin:0 0 6px}.sitePhoto img{max-width:100%;max-height:min(22vh,180px);border-radius:8px;display:block}.sitePhoto figcaption{font-size:11px;color:var(--soft)}
 </style>
 </head>
 <body>
@@ -422,8 +423,8 @@ function crossBreakers(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches||!cover.animate){ocStart(beach,false,entry);return}
   const rise=cover.animate([{opacity:0},{opacity:1}],{duration:340,fill:'forwards'});
   for(const id of ['rOcean','rMenu','rAgain'])$(id).disabled=true;
-  rise.onfinish=()=>{
-    try{ocStart(beach,false,entry)}
+  rise.onfinish=async()=>{
+    try{await ocStart(beach,false,entry)}
     finally{
       cover.animate([{opacity:1},{opacity:0}],{duration:850});
       rise.cancel();
@@ -1502,49 +1503,14 @@ function fbm2(x,y,o){let s=0,a=.5,f=1;for(let i=0;i<(o||4);i++){s+=a*vnoise(x*f+
 function rngS(seed){let s=(seed>>>0)||1;return ()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return (s>>>0)/4294967296}}
 const wrapLon=l=>((l+180)%360+360)%360-180;
 
-/* simplified real coastlines (lon,lat pairs) */
-const LANDP=[
-[-168,66,-163,70,-156,71.3,-141,69.6,-128,70,-110,68,-95,70,-85,69,-80,63,-77,60,-64,60,-61,56,-56,52,-60,47,-64,45,-66,44,-70,43,-70,41.6,-74,40.5,-76,38.5,-76,36.8,-75.5,35.2,-77.5,34.3,-79,33,-81,31.5,-81.2,29.5,-80.1,26.5,-80.4,25.1,-81.2,25.2,-82.7,27.8,-82.8,29.3,-84.3,30,-86.5,30.4,-89.6,30.2,-89.4,29,-91,29.3,-94,29.6,-97.2,27.8,-97.6,25.9,-97.7,22.5,-97.2,20.7,-96.1,19.2,-94.5,18.2,-92,18.6,-90.7,19.4,-90.4,21,-87.6,21.5,-86.8,20.5,-87.5,18.5,-88.3,16,-86.5,15.8,-84,15.8,-83.2,15,-83.6,11.5,-83.7,10.9,-83,10,-81.5,9,-79.5,9.6,-77.4,8.7,-77.9,7.2,-79.8,7.3,-80.5,8.2,-82,8.3,-83.6,9.2,-84.9,9.8,-85.7,10,-85.8,11,-86.9,12.5,-87.6,13.2,-91.4,13.9,-93.8,15.9,-96.5,15.7,-98.5,16.3,-101,17.3,-103.5,18.5,-105.6,20.4,-105.2,21.9,-106.4,23.5,-108.8,25.4,-111,27.9,-112.8,31.4,-114.7,31.8,-114.4,30.2,-112.5,27.5,-110.3,24,-109.5,23.2,-110.3,23.4,-112.1,24.8,-114.3,27.9,-115.4,30,-117.1,32.5,-118.5,34,-120.6,34.6,-122.5,37.5,-123.8,39.5,-124.3,42,-124,46,-124.7,48.4,-123,49,-127,50.5,-130.5,54.5,-133,57.5,-137,59,-141,60,-146,60.8,-151,59.5,-154,57.5,-158,56.6,-164,54.7,-161.5,58.5,-165.4,60.7,-164.8,63,-168,66],
-[-77.4,8.7,-75.5,10.6,-71.6,12.4,-71.8,11,-70,12.2,-67.5,10.6,-64,10.7,-61.9,10.7,-60,8.5,-57,6,-52,5,-50,1.8,-49.5,-.2,-44.5,-2.3,-40,-2.8,-35.2,-5.4,-34.8,-7.5,-35.5,-9.5,-37.2,-11.4,-39,-13.5,-39.2,-17.7,-40.5,-21,-42,-23,-44.5,-23.3,-48.6,-26.5,-48.6,-28.5,-50.8,-31,-53.4,-33.7,-55,-35,-57.2,-35.3,-56.7,-36.5,-58,-38.6,-62.3,-38.8,-62.4,-41,-65,-41.1,-63.8,-42.3,-65.3,-45,-67.5,-46.5,-65.8,-47.8,-69,-51.3,-68.4,-52.4,-70,-53,-72,-54.5,-74.5,-52.5,-75.5,-48,-74,-44,-73.5,-40,-73.4,-37,-71.5,-32.5,-71.5,-28,-70.4,-23.5,-70.2,-18.5,-71.4,-17.6,-75.2,-15.3,-76.4,-13.3,-77.8,-11,-79.5,-7.5,-81.2,-5.9,-81,-4.3,-80,-2.5,-80.9,-1.4,-80,.8,-78.7,1.8,-77.4,4,-77.3,6.5,-77.9,7.2],
-[-61.92,10.05,-61.5,10.07,-60.95,10.15,-61,10.72,-61.6,10.8,-61.9,10.7],
-[-84.9,21.9,-82,23.1,-80,23,-77,21.7,-74.1,20.2,-77.7,19.8,-78.5,21.4,-81,21.7],[-74.4,18.4,-72.8,19.9,-69.9,19.6,-68.3,18.6,-70,18.2,-72.8,18.1],[-78.3,18.4,-76.2,18.2,-76.8,17.8,-78.2,18.2],[-67.2,18.5,-65.6,18.3,-65.8,18,-67.2,18],
-[-73,78,-60,82,-30,83.5,-18,81,-20,75,-22,70,-27,68.5,-34,66,-40,65,-43,60,-48,61,-51,64,-53,67,-55,70.5,-58,75.5,-66,76.5],
-[-24,65.5,-22,66.4,-16,66.5,-13.5,65.2,-15,64.3,-18.8,63.4,-22.5,63.8],
-[-9.5,37,-8.9,38.7,-9.4,39.4,-8.8,42,-9.3,43,-7.7,43.7,-1.5,43.4,-1.2,46,-2.2,47.2,-4.5,48.4,-1.6,48.7,-1.2,49.4,1.5,50.1,1.6,50.9,4.2,51.4,4.7,52.9,7,53.5,8.6,53.9,8.6,55.5,8.1,56.9,10.5,57.6,10.5,59,5.5,58.5,5,61,7,62.8,10.5,64.5,14,67.5,17,69,20,70,25,71,31,70,33,69,41,67,44,68.5,53,68.5,59,69.5,68,73,73,72,80,73,87,75,97,76,104,77.5,113,74,128,73,140,72.5,152,71,160,69.7,170,70,180,68.5,180,65,178,64.5,172,61,163,60,162,57.5,160,53,156.7,51,155,55,156,59,151,59.3,143,59.3,137,54,141,52,140.5,48,135,43.3,130,42.5,129.4,40.5,129.4,35.5,126.4,34.5,126.6,37.5,125,39.6,121.5,39,121,37.6,122.5,37,119,35,120.9,32,121.9,30,120.4,27.1,117.5,23.5,113.5,22.2,110.5,21.2,108.4,21.6,105.8,19,106.7,17.3,108.9,15.3,109.2,11.6,106.8,10.3,104.8,8.7,105,10.5,103.5,10.6,101,12.6,100,13.5,99.2,10.3,100.4,7.3,101.5,6.9,103.4,4.8,104.2,1.4,103.4,1.3,101.3,2.8,100.4,5.3,98.4,7.9,98.6,10,98.2,13.2,97.6,16.5,95.3,15.8,94.3,16,94.2,18.7,92.4,20.7,91.9,22.5,89.8,21.8,86.9,21,85,19.4,82.3,16.6,80.3,15.8,80.2,13.2,79.9,10.3,77.6,8.1,76.4,9.5,75,12.5,73.4,16,72.8,19,72.7,21.1,70,22.4,68.8,23.7,66.7,25.3,61.5,25.2,57.3,25.8,56.3,27.2,56.4,24.9,58.8,23.5,59.8,22.4,57.8,19,55.4,17.6,52.2,15.6,48.7,13.9,45,12.8,43.3,12.7,42.7,15.7,40.9,19.5,38.5,23.6,35.2,28,34.9,29.5,34.2,31.3,35,33,35.9,35.5,36.2,36.6,32,36.2,30,36.2,28,36.7,26.5,38.4,26.3,40,28.9,41,26,40.8,23.8,40.6,22.9,40.3,23.5,38,22.2,36.5,21.1,37.8,20.2,39.6,19.4,41.8,16,43.5,13.6,45.6,12.3,45.3,13.7,43.6,16,41.4,18.5,40.1,16.5,39,15.6,38,15.9,40,14,40.8,12.4,41.8,10.5,42.9,8.7,44.4,6.5,43.1,4.5,43.5,3.1,43,3.2,41.9,.9,41,-.3,39.5,.2,38.7,-.7,37.6,-2.1,36.7,-4.4,36.7,-5.6,36,-6.3,36.8,-7.4,37.2,-8.9,37],
-[-5.7,50,-3,50.6,1.4,51.2,1.7,52.7,.2,53.5,-1.3,54.9,-1.8,57.6,-3.1,58.6,-5,58.6,-6.2,56.8,-5.6,55.3,-3,54.8,-3,53.5,-4.6,52.8,-5.3,51.7,-3.2,51.4],[-10,51.6,-6,52.2,-6,53.9,-5.6,55,-7.6,55.3,-10,54.2],
-[32.5,29.9,33.5,27.5,35.5,24,37.2,21,38.5,18,39.7,15.3,41.7,13.3,43.3,11.9,44.8,10.4,47.5,11.1,51.2,11.8,51.1,10.4,50.8,9.3,49,6,47.9,4.5,46,2,44,-1,41.5,-2,40.1,-3.3,39.2,-5,39.2,-7.6,39.7,-10,40.5,-11,40.6,-15,39,-17,36.8,-18.8,35.3,-21,35.5,-24,32.9,-25.9,32.6,-28.6,31,-29.9,29.3,-31.6,27.5,-33.2,25.6,-33.9,23,-34,20,-34.8,18.4,-34.1,18.3,-32.6,17.2,-29,15.2,-27,14.5,-23,13.5,-20.9,11.8,-17.8,11.7,-16,12.4,-13.2,13.6,-11.5,12.3,-6.1,9.2,-.8,8.8,1.5,9.7,3.8,8.7,4.6,9.4,6.4,9.9,3.8,8.5,4.5,5.9,4.3,4.5,6.3,3,6.3,1.1,5.9,-1.9,4.8,-4,5.2,-7.5,4.4,-9,5,-11,6.8,-12.9,7.8,-13.3,9.5,-15,10.8,-16.7,12.3,-17.2,14.8,-16.5,16.2,-16.3,19.5,-17,21,-16,23.5,-14.6,25.8,-13.2,27.6,-10,29.7,-9.7,31.5,-8.3,33.4,-6.8,34.1,-5.9,35.8,-2.2,35.1,1,36.5,5,36.9,8.6,37,10.3,37.3,11,36.9,10.4,35.7,11.1,35.1,10.1,34.2,11.5,33.1,15.3,32.3,15.7,31.5,19.1,30.3,20.1,31,20,32.4,23,32.5,25,31.6,29,30.9,31.3,31.5,32.3,31.3],
-[44,-25,47.1,-25,49.6,-15.5,49.3,-12,47.9,-13.5,44.3,-16.8,43.3,-22.2],[79.8,6.2,81.9,7.3,80.3,9.8,79.7,8],
-[130,31.2,131.4,31.4,132,33.8,135,33.5,136.9,34.3,138.8,34.6,140.9,35.7,141,38.3,141.5,40.5,141.4,43,145.3,43.3,144.4,44.1,141.9,45.5,141.3,43.2,140,42,140,40.5,139.7,38.5,136.9,37.1,133,35.5,130.9,34.3,129.7,33.2],
-[120.2,22.6,121,22,121.9,25,121.3,25.2,120.1,23.8],[120.6,18.5,122.3,18.4,122,16.9,124.2,13.9,123.5,12.6,125.6,11.2,126.6,7.3,125.4,5.6,123.5,7.8,122,6.9,121.9,7.6,123.3,9.7,122.4,10.8,121.9,13,120.6,14.5,119.8,16.4],
-[109.5,1.8,110.4,-1.6,111.9,-3.5,114.5,-3.6,116.4,-3,116,-1.5,118,1,119,5,117.2,7,115.4,5.1,113.9,4.6,111.4,2.3],[95.3,5.6,97.5,5.2,100.4,2.2,103.6,-1.3,106,-3,105.9,-5.8,104.5,-5.9,102.3,-4,101,-2.5,99,.3,97,2.9],
-[105.2,-6.8,108.3,-6.2,111,-6.4,114.4,-7.7,114.5,-8.7,111,-8.2,106.4,-7.4],[119.5,-5.5,120.5,-2.9,121,-1,123.3,-.9,125,1.5,124.4,.5,120.5,.5,119.6,-1,118.8,-3.1],
-[131,-1.2,135,-3.3,138,-1.6,141,-2.6,145.8,-4.9,147.5,-6,148.5,-8.7,150.6,-10.6,147,-10.1,144,-7.6,143.3,-9.2,141,-9.1,138.9,-8.3,137.7,-5.2,134.2,-3.9,132.5,-2.6],
-[113.4,-22,114,-26,115,-29.5,115,-33.6,117.9,-35.1,123.6,-33.9,129,-31.7,134.2,-32.5,137.8,-35.6,140,-37.4,143.5,-38.8,146.4,-39.1,150,-37.5,150.2,-35.7,153.2,-30.6,153.6,-28.2,153,-25.2,150.8,-22.6,149.2,-21.1,146.3,-19,145.4,-16,145.2,-14.8,143.5,-12.9,142.5,-10.7,141.6,-12.8,141.5,-16.4,140.7,-17.5,139.3,-17.4,135.9,-15,136.8,-12.2,132.6,-11.5,130.1,-12.9,129,-14.9,126.1,-14.2,124.4,-16.4,122.2,-18.2,119,-20,116.7,-20.6],
-[144.6,-40.7,148.3,-40.9,148,-43.2,146,-43.6,145,-42],
-[172.7,-34.4,174.5,-36,175.8,-36.8,178.5,-37.7,177,-39.3,174.6,-41.3,174.9,-39,173.8,-39.2,174.6,-37],[172.7,-40.5,174.3,-41.5,173,-43.8,171.2,-44.5,169,-46.6,166.5,-46,168.3,-44,170.8,-42.7],
-[-180,-78,-160,-78,-130,-74,-100,-73,-75,-71,-65,-66,-57,-63,-58,-64.5,-60,-74,-30,-75,0,-70,30,-69.5,50,-66,70,-68,90,-66.5,110,-66,140,-66.5,165,-71,160,-77,180,-78,180,-90,-180,-90],
-[-155.9,20.2,-155,19.7,-154.8,19.5,-155.6,18.9,-155.9,19.1],[-156.7,21,-156,20.95,-156,20.6,-156.6,20.6],[-158.3,21.6,-157.7,21.5,-157.7,21.25,-158.2,21.3],
-[-91.6,.1,-90.8,-.2,-90.9,-1,-91.4,-.9],[-90.55,-.5,-90.2,-.6,-90.3,-.8,-90.5,-.75],[-64.9,32.4,-64.65,32.38,-64.7,32.25,-64.88,32.27]
-];
-/* shallow banks (capped very shallow) and wide continental shelves */
-const BANKS=[[-79.3,25.8,-77.8,25.5,-76,23.8,-75.3,22,-77.8,22.2,-79.5,23.4,-79.2,24.6],[-79,27.2,-77.2,26.9,-77.6,26.4,-79,26.6],[-82.9,24.4,-80.2,25,-80.6,25.6,-81.8,25.8,-82.9,25.1],
- [142.6,-10.6,144.4,-10.6,145.6,-14,147,-16.6,148.7,-18.5,150.7,-20.2,152.7,-21.5,153.4,-24,151.8,-24.1,149.5,-22.3,147.5,-20.4,146.2,-18.8,145.3,-16.4,145,-14.5,143.4,-12.6],
- [-88.4,15.9,-87.6,16.3,-87.4,18.5,-86.8,21.3,-87.4,21.5,-88.3,18.5],[72.5,7.2,73.8,7.2,73.6,-.8,72.8,-.8],[-83.5,16,-79.5,16,-78,14.5,-82,12.5,-83.5,12.5]];
-const SHELVES=[[99,7,105,10,109,11,111,3,117,-3,114,-5,106,-6,104,-3,103,1],[-65,-38,-56,-38,-58,-46,-60,-52,-66,-55,-68,-52,-66,-46],[-3,56,8,57.5,9,54,4,51.5,1,51,-2,54],[-53,47,-49,44,-50,42.5,-54,44],
- [119,40,126,37,128,32,124,28,121,28,120,32],[130,-9,141,-9,141,-11,136,-12,130,-11],[-92,22,-87,22,-87,20,-90.5,21],[-84.5,30,-83,30,-81.5,26,-83.5,25.5,-85.5,28.5],[-98,26,-94,29,-89,29.5,-91,28,-97,25]];
-const RIDGES=[[[-15,-55],[-13,-40],[-14,-25],[-13,-10],[-17,0],[-25,8],[-37,10],[-45,15],[-45,24],[-40,32],[-31,38],[-28,45],[-29,52],[-33,57],[-25,63]],
- [[-115,-50],[-112,-30],[-110,-15],[-104,0],[-107,10],[-108,20]],[[30,-45],[57,-35],[65,-25],[68,-10],[60,5],[52,13]],[[78,-45],[100,-48],[130,-52],[150,-58],[180,-62]],[[-180,-62],[-150,-60],[-120,-55],[-115,-50]]];
-const TRENCHES=[[[142,11],[145,13],[147,17],[146.5,22]],[[-68,19.7],[-62,19.5]],[[-82,-5],[-78,-10],[-73,-20],[-72,-30],[-74,-40]],[[143,34],[144.5,39],[147,43],[154,47]],[[-180,51],[-170,51.5],[-160,53],[-150,56]],
- [[-174,-15],[-175,-23],[-177,-32]],[[95,2],[102,-7],[110,-10],[118,-11]],[[-105,17],[-92,13.5],[-86,11]]];
-const HOTSPOTS=[[-155.3,19.4,3],[-157,21,2.5],[-161,22.5,2],[-166,24,2],[-170,26,2],[-91,-.5,3],[-28,38.5,2.5],[-16,28.3,2.5],[-24,15.5,2],[-64.8,32.3,1.5],[-149.5,-17.6,2.5],[55.5,-21.1,2],[-130,45.9,1.5],[-61.6,12.3,1],[-18,64,3],[-80,-33.6,1.5],[-109.4,-27.1,1.5]];
 const VERIFIED_SITES=[
   {n:'Benwood wreck',t:'wreck',lat:25+3.158/60,lon:-(80+19.916/60),depth:12,depthText:'7.6–13.7 m',radius:400,length:109.7,beam:15.5,form:'bow',
-    source:'https://floridakeys.noaa.gov/ShipwreckTrail/benwood.html',f:'A 1942 freighter wreck with a crushed bow, steel ribs, sand and low coral.'},
+    photo:'benwood-noaa.jpg',credit:'Matthew Lawrence / NOAA',model:'https://sketchfab.com/3d-models/benwood-shipwreck-fknms-june-2017-3ac9327e60e249e2ada29c4e595be571',source:'https://floridakeys.noaa.gov/ShipwreckTrail/benwood.html',f:'A 1942 freighter wreck with a crushed bow, steel ribs, sand and low coral.'},
   {n:'Molasses Reef',t:'reef',lat:25.015,lon:-80.374,depth:10,radius:270,
     source:'https://floridakeys.noaa.gov/zones/spas/molasses.html',f:'Boulder corals grow on ridges separated by sand channels.'},
   {n:'Looe Key Reef',t:'reef',lat:24.548,lon:-81.405,depth:9,radius:290,
     fauna:'stoplight bluetang barracuda frgrunt queenangel',
-    source:'https://floridakeys.noaa.gov/zones/spas/looekey.html',f:'A spur-and-groove reef with parrotfish, surgeonfish, barracudas, grunts and angelfish.'},
+    photo:'looe-key-noaa.jpg',credit:'Shawn Verne / NOAA',source:'https://floridakeys.noaa.gov/zones/spas/looekey.html',f:'A spur-and-groove reef with parrotfish, surgeonfish, barracudas, grunts and angelfish.'},
   {n:'SS Yongala wreck',t:'wreck',lat:-(19+18/60+16/3600),lon:147+37/60+19/3600,depth:30,depthText:'about 30 m',radius:380,length:100,beam:14,form:'side',
     source:'https://blog.qm.qld.gov.au/2021/05/19/museum-revealed-podcast-ep-14-what-its-like-to-be-a-maritime-archaeologist-with-dr-maddy-mcallister/',
     f:'A steamship lost in 1911. Much of the hull rests on its side and supports coral and marine life.'}
@@ -1569,84 +1535,83 @@ const SARG_BOX=[[-75,-35,20,38,1],[-81,-60,25,40,.6],[-98,-60,10,28,.5],[-60,-15
 const inBox=(L,lat,lon)=>L.some(b=>lon>=b[0]&&lon<=b[1]&&lat>=b[2]&&lat<=b[3]);
 
 const WD={ok:false};
-function worldBuild(){
-  if(WD.ok)return;
-  const W=1440,H=720,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
-  const P=(lon,lat)=>[(lon+180)*4,(90-lat)*4];
-  const fillPolys=(L)=>{for(const poly of L){g.beginPath();for(let i=0;i<poly.length;i+=2){const [x,y]=P(poly[i],poly[i+1]);i?g.lineTo(x,y):g.moveTo(x,y)}g.closePath();g.fill()}};
-  const read=()=>{const d=g.getImageData(0,0,W,H).data,o=new Float32Array(W*H);for(let i=0;i<W*H;i++)o[i]=d[i*4]/255;return o};
-  const clear=()=>{g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,H)};
-  clear();g.fillStyle='#fff';fillPolys(LANDP);const landF=read();
-  const land=new Uint8Array(W*H);for(let i=0;i<W*H;i++)land[i]=landF[i]>.5?1:0;
-  const line=(pts,ws)=>{for(const [w,a] of ws){g.strokeStyle=`rgba(255,255,255,${a})`;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();pts.forEach(([lo,la],i)=>{const [x,y]=P(lo,la);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}};
-  clear();for(const r of RIDGES)line(r,[[48,.08],[32,.12],[18,.2],[8,.35]]);const ridge=read();
-  clear();for(const r of TRENCHES)line(r,[[20,.15],[10,.35],[4,.6]]);const trench=read();
-  clear();for(const [lo,la,r] of HOTSPOTS){const [x,y]=P(lo,la),R=r*5,gr=g.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(x-R,y-R,R*2,R*2)}const hot=read();
-  const soft=(L)=>{clear();g.fillStyle='#fff';fillPolys(L);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=6;for(const poly of L){g.beginPath();for(let i=0;i<poly.length;i+=2){const [x,y]=P(poly[i],poly[i+1]);i?g.lineTo(x,y):g.moveTo(x,y)}g.closePath();g.stroke()}return read()};
-  const banks=soft(BANKS),shelves=soft(SHELVES);
-  const INF=1e6,dO=new Float32Array(W*H),dL=new Float32Array(W*H);
-  for(let i=0;i<W*H;i++){dO[i]=land[i]?0:INF;dL[i]=land[i]?INF:0}
-  const cham=d=>{const S2=1.414;
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;let v=d[i];if(v===0)continue;const xl=(x-1+W)%W;v=Math.min(v,d[y*W+xl]+1);if(y>0)v=Math.min(v,d[i-W]+1,d[(y-1)*W+xl]+S2,d[(y-1)*W+(x+1)%W]+S2);d[i]=v}
-    for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;let v=d[i];if(v===0)continue;const xr=(x+1)%W;v=Math.min(v,d[y*W+xr]+1);if(y<H-1)v=Math.min(v,d[i+W]+1,d[(y+1)*W+xr]+S2,d[(y+1)*W+(x-1+W)%W]+S2);d[i]=v}};
-  cham(dO);cham(dL);
-  const dep=new Float32Array(W*H);
-  for(let y=0;y<H;y++){const lat=90-(y+.5)/4,cl=Math.cos(lat*Math.PI/180);for(let x=0;x<W;x++){const i=y*W+x;
-    if(land[i]){dep[i]=-(3+Math.min(60,dL[i]*7));continue}
-    const km=dO[i]*27.8*(.45+.55*cl);
-    let d=km<55?6+km*1.9:km<240?110+(3790)*sstep(55,240,km):3900+700*vnoise(x*.05,y*.05);
-    if(d>1500)d-=ridge[i]*Math.min(d-1400,2300);
-    d+=trench[i]*Math.min(1,d/3000)*7000;
-    d=d*(1-hot[i]*.93);
-    if(shelves[i]>0)d=d+(Math.min(d,30+50*(1-shelves[i]))-d)*Math.min(1,shelves[i]*1.6);
-    if(banks[i]>0)d=d+(Math.min(d,12+22*(1-banks[i]))-d)*Math.min(1,banks[i]*1.6);
-    dep[i]=Math.max(1.5,d)}}
-  Object.assign(WD,{ok:true,W,H,land,dep,hot,trench,ridge});
-  /* currents on a 2-degree grid: trade-wind and westerly bands, Antarctic circumpolar flow, western boundary currents */
-  const CW=180,CH=90,cu=new Float32Array(CW*CH),cv=new Float32Array(CW*CH);
-  const landAtD=(la,lo)=>{const x=Math.floor((wrapLon(lo)+180)*4),y=clamp(Math.floor((90-la)*4),0,H-1);return land[y*W+((x%W)+W)%W]};
-  for(let j=0;j<CH;j++){const la=89-j*2;for(let i=0;i<CW;i++){const lo=-179+i*2,al=Math.abs(la);
-    let u=0,v=0;
-    if(al<18)u-=.35*Math.cos(al/18*Math.PI/2);
-    if(al>30&&al<55)u+=.3*Math.sin((al-30)/25*Math.PI);
-    if(la<-40&&la>-65)u+=.8*sstep(-40,-52,la)*(1-sstep(-60,-66,la));
-    if(al>5&&al<45){let wl=0,el=0;for(let k=1;k<=4;k++){if(landAtD(la,lo-k*2))wl=wl||k;if(landAtD(la,lo+k*2))el=el||k}
-      if(wl&&!landAtD(la,lo)){const s=(5-wl)/4;v+=Math.sign(la)*.9*s;if(la>30&&la<42&&lo<-60&&lo>-82)u+=.5*s}
-      if(el&&!landAtD(la,lo)){const s=(5-el)/4;v-=Math.sign(la)*.35*s}}
-    cu[j*CW+i]=u;cv[j*CW+i]=v}}
-  WD.cu=cu;WD.cv=cv;WD.CW=CW;WD.CH=CH;
-  /* map base image */
-  const im=g.createImageData(W,H);
-  for(let i=0;i<W*H;i++){const d=dep[i],lat=90-(Math.floor(i/W)+.5)/4;let r,gg,b;
-    if(land[i]){const al=Math.abs(lat);if(al>66||(lat<-60)){r=232;gg=236;b=240}else if(al<23){r=96;gg=128;b=72}else{r=150;gg=146;b=104}const k=Math.min(1,-d/40);r*=1-.25*k;gg*=1-.25*k;b*=1-.25*k}
-    else{const t=Math.min(1,Math.log(1+d/20)/Math.log(1+6000/20));r=110*(1-t)+10*t;gg=200*(1-t)+40*t;b=215*(1-t)+90*t;if(d<30){r=150;gg=222;b=222}}
-    im.data[i*4]=r;im.data[i*4+1]=gg;im.data[i*4+2]=b;im.data[i*4+3]=255}
-  g.putImageData(im,0,0);
-  g.strokeStyle='rgba(30,40,40,.6)';g.lineWidth=1;for(const poly of LANDP){if(poly.length>200)continue;}
-  WD.mapImg=c;
+let worldPending=null;
+async function loadSamples(file){
+  const response=await fetch('assets/'+file);
+  if(!response.ok||!response.body)throw Error('Missing dataset: '+file);
+  return new Float32Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 }
-function sampleGrid(arr,lat,lon){const W=WD.W,H=WD.H,fx=(wrapLon(lon)+180)*4-.5,fy=(90-lat)*4-.5,x0=Math.floor(fx),y0=clamp(Math.floor(fy),0,H-2),tx=fx-x0,ty=clamp(fy-y0,0,1);
-  const xa=((x0%W)+W)%W,xb=(xa+1)%W,a=arr[y0*W+xa],b=arr[y0*W+xb],c=arr[(y0+1)*W+xa],d=arr[(y0+1)*W+xb];return a+(b-a)*tx+(c-a)*ty+(a-b-c+d)*tx*ty}
+async function loadGrid(meta){
+  const values=await loadSamples(meta.file),channels=meta.dtype==='f32x2'?2:1;
+  if(values.length!==meta.w*meta.h*channels)throw Error('Invalid grid dimensions');
+  return {...meta,values,channels};
+}
+function worldLoad(){
+  if(WD.ok)return Promise.resolve();
+  if(!worldPending)worldPending=(async()=>{
+    const response=await fetch('assets/world-data.json');
+    if(!response.ok)throw Error('Missing world data manifest');
+    const meta=await response.json();
+    const [global,floridaKeys,currents,coastalSamples]=await Promise.all([
+      loadGrid(meta.global),loadGrid(meta.floridaKeys),loadGrid(meta.currents),loadSamples('coasts.bin.gz')
+    ]);
+    const localGrids=[floridaKeys,...Object.values(meta.coasts).map(grid=>{
+      const end=grid.offset+grid.w*grid.h;
+      if(end>coastalSamples.length)throw Error('Incomplete coastal dataset');
+      return {...grid,channels:1,values:coastalSamples.subarray(grid.offset,end)};
+    })];
+    Object.assign(WD,{global,localGrids,currents});
+    buildReliefMap();
+    WD.ok=true;
+  })().catch(error=>{worldPending=null;throw error});
+  return worldPending;
+}
+function gridValue(grid,lat,lon,channel=0,wrap=false){
+  const fx=(lon-grid.west)/grid.dx,fy=(lat-grid.south)/grid.dy;
+  if(!wrap&&(fx<0||fx>grid.w-1||fy<0||fy>grid.h-1))return null;
+  const gx=wrap?((fx%grid.w)+grid.w)%grid.w:fx;
+  const gy=clamp(fy,0,grid.h-1),x=Math.floor(gx),y=Math.floor(gy),u=gx-x,v=gy-y;
+  const x1=wrap?(x+1)%grid.w:Math.min(x+1,grid.w-1),y1=Math.min(y+1,grid.h-1);
+  const read=(i,j)=>grid.values[(j*grid.w+i)*grid.channels+channel];
+  const a=read(x,y),b=read(x1,y),c=read(x,y1),d=read(x1,y1);
+  if(!Number.isFinite(a+b+c+d))return null;
+  return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v;
+}
 const siteDistance=(site,lat,lon)=>Math.hypot((site.lat-lat)*UPD,wrapLon(site.lon-lon)*UPD);
 const reefSite=(lat,lon)=>VERIFIED_SITES.find(site=>site.t==='reef'&&siteDistance(site,lat,lon)<site.radius);
 function depthAt(lat,lon){
-  const base=sampleGrid(WD.dep,lat,lon);
-  let chosen=null,range=Infinity;
-  for(const site of VERIFIED_SITES){
-    const d=siteDistance(site,lat,lon)/site.radius;
-    if(d<1.7&&d<range){range=d;chosen=site}
+  const east=((lon%360)+360)%360;
+  for(const grid of WD.localGrids){
+    const local=gridValue(grid,lat,east);
+    if(local!==null)return -local;
   }
-  return chosen?base+(chosen.depth-base)*(1-sstep(.72,1.7,range)):base;
+  return -gridValue(WD.global,lat,east,0,true);
 }
-function currentAt(lat,lon){const fx=(wrapLon(lon)+179)/2,fy=(89-lat)/2,x0=Math.floor(fx),y0=clamp(Math.floor(fy),0,WD.CH-2),tx=fx-x0,ty=clamp(fy-y0,0,1),CW=WD.CW;
-  const s=(A)=>{const xa=((x0%CW)+CW)%CW,xb=(xa+1)%CW,a=A[y0*CW+xa],b=A[y0*CW+xb],c=A[(y0+1)*CW+xa],d=A[(y0+1)*CW+xb];return a+(b-a)*tx+(c-a)*ty+(a-b-c+d)*tx*ty};return [s(WD.cu),s(WD.cv)]}
-const realToLocal=m=>m>=0?-100*(3.2+6.6*Math.log(1+m/12)):100*(.3+Math.min(6,-m*.12));
-function floorY(x,z){
-  const lat=-z/UPD,lon=x/UPD,d=depthAt(lat,lon);let h=realToLocal(d);
-  h+=(fbm2(x*.0012,z*.0012,3)-.5)*150+(vnoise(x*.012,z*.012)-.5)*22;
-  if(d>150&&d<3200){const c=1-Math.abs(fbm2(x*.0004+7,z*.0004,3)*2-1);h-=Math.pow(c,6)*1100}
-  const ro=fbm2(x*.0018+3,z*.0018,3);if(ro>.58)h+=sstep(.58,.8,ro)*(d<60?320:260);
-  return h;
+function currentAt(lat,lon){
+  const grid=WD.currents;
+  if(lat<grid.south||lat>grid.south+(grid.h-1)*grid.dy)return [0,0];
+  const u=gridValue(grid,lat,wrapLon(lon),0,true),v=gridValue(grid,lat,wrapLon(lon),1,true);
+  return u===null||v===null?[0,0]:[u,v];
+}
+function floorY(x,z){return -100*depthAt(-z/UPD,x/UPD)}
+function reliefImage(W,H,depth){
+  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d'),im=ctx.createImageData(W,H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const d=depth(x,y),east=depth(Math.min(W-1,x+1),y),north=depth(x,Math.max(0,y-1));
+    const shade=clamp(1+(east-north)/3000,.58,1.35);
+    const t=clamp(Math.log1p(Math.abs(d)/20)/Math.log1p(6000/20),0,1);
+    const color=d<=0?[70+120*t,105+72*t,66+96*t]:[94-84*t,185-145*t,199-109*t];
+    const i=(y*W+x)*4;
+    for(let j=0;j<3;j++)im.data[i+j]=color[j]*shade;
+    im.data[i+3]=255;
+  }
+  ctx.putImageData(im,0,0);return canvas;
+}
+function buildReliefMap(){
+  const g=WD.global;
+  WD.mapImg=reliefImage(g.w,g.h,(x,y)=>-g.values[(g.h-1-y)*g.w+(x+g.w/2)%g.w]);
+  for(const grid of WD.localGrids)grid.image=reliefImage(grid.w,grid.h,(x,y)=>-grid.values[(grid.h-1-y)*grid.w+x]);
 }
 function biomeAt(lat,lon,d){const al=Math.abs(lat);
   if(d<=.5)return 'land';
@@ -1962,10 +1927,9 @@ function chunkBuild(ci,cj){
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
     const x=x0+i*st,z=z0+j*st,h=H(i,j),hx=H(i+1,j)-H(i-1,j),hz=H(i,j+1)-H(i,j-1),l=Math.hypot(hx,2*st,hz),ny=2*st/l;
     P.push(i*st,h,j*st);N.push(-hx/l,ny,-hz/l);
-    const lat=-z/UPD,lon=wrapLon(x/UPD),d=depthAt(lat,lon),al=Math.abs(lat),hot=sampleGrid(WD.hot,lat,lon);
+    const lat=-z/UPD,lon=wrapLon(x/UPD),d=depthAt(lat,lon),al=Math.abs(lat);
     let c=d<=.5||h>0?(h>250?grassL:landS):d>300?mud:al<30?tropS:al<45?tempS:cold;
-    if(d>.5&&d<60&&al<30&&inBox(REEF_BOX,lat,lon))c=mixc(c,reefS,.5);
-    if(hot>.35&&d>.5)c=mixc(c,volc,Math.min(1,(hot-.35)*2));
+    if(d>.5&&reefSite(lat,lon))c=mixc(c,reefS,.5);
     if(ny<.82&&h<0)c=mixc(c,rock,Math.min(1,(.82-ny)*4));
     const v=vnoise(x*.004,z*.004);C.push(...c.map(q=>q*(.85+.3*v)));M.push(16);
   }
@@ -1973,88 +1937,14 @@ function chunkBuild(ci,cj){
   const ch={ci,cj,x0,z0,terr:G3.mk(P,N,I,C,M),feat:null,cols:[],pois:[],sarg:[],anem:[]};
   G3.owned.pop();return ch;
 }
-function rock(bt,R,x,y,z,r,cols,col){const s=R()*99,c0=col||lin(['#7a7060','#8a7e68','#6a6458'][Math.floor(R()*3)]);addTo(bt,deform(SPHQ(),(px,py,pz)=>{const k=1+.45*(vnoise(px*1.6+s,pz*1.6+py*1.3)-.5)+.22*(vnoise(px*4+s,py*4+pz*3)-.5)+.08*(vnoise(px*9,pz*9+s)-.5);return [px*k,Math.max(py,-.4)*k*.7,pz*k]}),{t:[x,y+r*.2,z],R:rot3(R()*TAU,(R()-.5)*.3,(R()-.5)*.3),s:[r,r*(.6+R()*.6),r*(.7+R()*.5)],col:(px,py)=>py>r*.2?mixc(c0,lin('#5a6a3a'),.35):c0,mat:20});if(cols)cols.push([x,y+r*.35,z,r*.85])}
-function branch(bt,R,x,y,z,yaw,pitch,len,rad,depth,col){
-  const ex=x+Math.cos(pitch)*Math.cos(yaw)*len,ey=y+Math.sin(pitch)*len,ez=z+Math.cos(pitch)*Math.sin(yaw)*len;
-  addTo(bt,loft([ring(x,y,z,rad),ring((x+ex)/2,(y+ey)/2,(z+ez)/2,rad*.85),ring(ex,ey,ez,rad*.7)],6,false),{col,mat:25});
-  if(depth<=0){addTo(bt,SPHL,{t:[ex,ey,ez],s:[rad*.75,rad*.75,rad*.75],col:mixc(col,[1,1,1],.35),mat:25});return}
-  const nb=2+(R()<.4?1:0);for(let i=0;i<nb;i++)branch(bt,R,ex,ey,ez,yaw+(R()-.5)*2.2,Math.max(.25,pitch+(R()-.5)*1.1),len*(.65+R()*.2),rad*.72,depth-1,col);
-}
-const CORAL_COLS=['#e85a9a','#9a5ad8','#f2c23a','#3ac08a','#e8702a','#4aa8e8','#d84848','#f0e0b0','#8a9a3a','#b86ad0','#c98a5a','#e0b070','#5ad0c0','#f28ab0','#7a5ae0'];
-function coral(bt,R,x,y,z,atl,cols,ch){
-  const k=R(),c0=lin(CORAL_COLS[Math.floor(R()*CORAL_COLS.length)]),col=mixc(c0,R()<.5?lin('#f4ead8'):lin('#8a6a4a'),R()*.3);
-  if(k<.22){const r=40+R()*120;addTo(bt,deform(SPHQ(),(px,py,pz)=>[px,Math.max(py,-.35)*.72,pz]),{t:[x,y+r*.22,z],s:[r,r,r],col:atl?mixc(col,lin('#b8a070'),.5):col,mat:17});cols.push([x,y+r*.35,z,r*.9])}
-  else if(k<.42){const c=atl&&R()<.5?lin('#c8a26a'):col;for(let i=0;i<3;i++)branch(bt,R,x+(R()-.5)*30,y,z+(R()-.5)*30,R()*TAU,.9+R()*.5,40+R()*40,7+R()*4,2+(R()<.5?1:0),c);cols.push([x,y+50,z,45])}
-  else if(k<.55&&!atl){const r=60+R()*100,hh=25+R()*35;addTo(bt,loft([ring(x,y,z,10),ring(x,y+hh,z,7)],8,false),{col,mat:25});addTo(bt,deform(SPHQ(),(px,py,pz)=>[px,py*.1+Math.hypot(px,pz)*.12,pz]),{t:[x,y+hh,z],s:[r,r,r],col,mat:25});cols.push([x,y+hh,z,r*.85])}
-  else if(k<.55&&atl){for(let i=0;i<6;i++){const a=R()*TAU,dd=R()*30,h=60+R()*140;addTo(bt,loft([ring(x+Math.cos(a)*dd,y,z+Math.sin(a)*dd,11),ring(x+Math.cos(a)*dd,y+h,z+Math.sin(a)*dd,8),ring(x+Math.cos(a)*dd,y+h+6,z+Math.sin(a)*dd,3)],8,false),{col:lin('#c4b088'),mat:25})}cols.push([x,y+70,z,40])}
-  else if(k<.68){const h=60+R()*110,w=h*.9,a=R()*TAU;addTo(bt,deform(SPHQ(),(px,py,pz)=>[px*w*.5,(py+1)*h*.5,pz*1.5]),{t:[x,y,z],R:rot3(a,0,0),col:atl?lin(['#8a4aa8','#c8a03a','#a83a5a'][Math.floor(R()*3)]):lin(['#d8a830','#c83a3a','#e86a2a'][Math.floor(R()*3)]),mat:18})}
-  else if(k<.8){if(atl&&R()<.6){const h=40+R()*80,r=20+R()*32;addTo(bt,loft([ring(x,y,z,r*.7),ring(x,y+h*.5,z,r),ring(x,y+h,z,r*1.15),ring(x,y+h,z,r*.85),ring(x,y+h*.3,z,r*.55)],14,false),{col:lin('#a8603a'),mat:20});cols.push([x,y+h*.5,z,r])}
-    else for(let i=0;i<5;i++){const a=R()*TAU,dd=R()*15,h=30+R()*60;addTo(bt,loft([ring(x+Math.cos(a)*dd,y,z+Math.sin(a)*dd,5),ring(x+Math.cos(a)*dd*1.3,y+h,z+Math.sin(a)*dd*1.3,6.5),ring(x+Math.cos(a)*dd*1.3,y+h,z+Math.sin(a)*dd*1.3,4.5)],8,false),{col:lin(['#7a4aa8','#d8c040','#d86a3a','#3a8ac8'][i%4]),mat:20})}}
-  else if(k<.9){for(let i=0;i<12;i++)addTo(bt,SPHL,{t:[x+R()*36-18,y+6+R()*30,z+R()*36-18],s:[6+R()*7,9+R()*9,6+R()*7],col:lin(['#e88aa8','#c8a0e0','#f0a060','#f2e0a0'][i%4]),mat:25})}
-  else if(!atl&&R()<.6){const c=lin(['#c8e070','#e0a0c0','#a0d0e0'][Math.floor(R()*3)]);addTo(bt,loft([ring(x,y,z,14),ring(x,y+12,z,12)],10,true),{col:lin('#a85a4a'),mat:2});
-    for(let i=0;i<34;i++){const a=R()*TAU,rr=R()*11,len=14+R()*12;addTo(bt,loft([ring(x+Math.cos(a)*rr,y+12,z+Math.sin(a)*rr,1.4),ring(x+Math.cos(a)*(rr+len*.5),y+12+len*.8,z+Math.sin(a)*(rr+len*.5),.8)],4,false),{col:c,mat:(px,py)=>19+clamp((py-y-12)/30,0,1)*.25})}ch.anem.push([ch.x0+x,y+30,ch.z0+z])}
-  else{addTo(bt,SPHL,{t:[x,y+5,z],s:[7,6,7],col:lin('#1a1418'),mat:0});for(let i=0;i<14;i++){const a=R()*TAU,e=R()*1.3;addTo(bt,loft([ring(x,y+5,z,.8),ring(x+Math.cos(a)*Math.cos(e)*22,y+5+Math.sin(e)*22,z+Math.sin(a)*Math.cos(e)*22,.15)],4,false),{col:lin('#1a1418'),mat:0})}}
-}
-function hullGeo(L,W,Hh,s0,s1){const P=[],I=[],ns=10,nt=9;
-  for(let i=0;i<=ns;i++){const s=s0+(s1-s0)*i/ns,w=W*(s<.85?1:1-(s-.85)/.15*.92)*(s<.08?.75+3*s:1),h=Hh*(s>.9?.8:1);
-    for(let j=0;j<=nt;j++){const th=j/nt*Math.PI;P.push(s*L-L/2,-h*Math.pow(Math.sin(th),.7),w*Math.cos(th))}}
-  for(let i=0;i<ns;i++)for(let j=0;j<nt;j++){const a=i*(nt+1)+j,b=a+nt+1;I.push(a,b,a+1,b,b+1,a+1)}
-  return {P,I,N:normals(P,I)}}
-function chartedWreck(bt,R,site,x,y,z,cols){
-  const L=site.length*2.6,W=site.beam*1.55,side=site.form==='side',H=side?26:34;
-  const rotation=rot3(side?-.6:.43,side?1.03:.08,0),steel=lin('#564b3f'),rust=lin('#87543a');
-  addTo(bt,hullGeo(L,W,H,side?.02:.63,1),{t:[x,y+H*.38,z],R:rotation,
-    col:(px,py)=>mixc(steel,rust,clamp((py/H+.5)*.8,0,1)),mat:21});
-  const count=side?3:12;
-  for(let i=0;i<count;i++){
-    const u=(i/count-.45)*L,[rx,ry,rz]=ap3(rotation,[u,side?11:0,0]);
-    addTo(bt,BOXR,{t:[x+rx,y+5+ry,z+rz],R:rotation,s:[side?L*.085:2.8,side?10:2.1,W*(.58+R()*.28)],col:steel,mat:21});
-  }
-  for(const u of [-.31,0,.31]){
-    const [rx,ry,rz]=ap3(rotation,[u*L,0,0]);cols.push([x+rx,y+H*.25+ry,z+rz,W*.68]);
-  }
-}
-function arch(bt,R,x,y,z,cols){const span=380+R()*300,hgt=260+R()*220,a=R()*TAU,r=70+R()*50,rs=[];
-  for(let i=0;i<=12;i++){const t=i/12,th=t*Math.PI,px=x+Math.cos(a)*(Math.cos(th)*span/2),pz=z+Math.sin(a)*(Math.cos(th)*span/2),py=floorY(px,pz)*(1-Math.sin(th))+(y+hgt)*Math.sin(th);rs.push(ring(px,py,pz,r*(1+.25*Math.sin(i*2.3)),r*(1.1+.2*Math.cos(i*1.7))));cols.push([px,py,pz,r])}
-  addTo(bt,loft(rs,12,true,(ri,u)=>1+.18*(vnoise(ri*1.3,u*2)-.5)),{col:lin('#6a6256'),mat:20});
-  for(let i=0;i<6;i++){const t=R(),th=t*Math.PI,px=x+Math.cos(a)*(Math.cos(th)*span/2)+(R()-.5)*60,pz=z+Math.sin(a)*(Math.cos(th)*span/2)+(R()-.5)*60;branch(bt,R,px,floorY(px,pz)*(1-Math.sin(th))+(y+hgt)*Math.sin(th)+r*.8,pz,R()*TAU,1.2,25,5,1,lin(CORAL_COLS[i%9]))}}
-function vent(bt,R,x,y,z,cols,big){const rb=big?900:450,h=big?600:280,rs=[];for(const [t,rr] of [[0,1],[.4,.62],[.85,.3],[1,.24],[.9,.16],[.7,.1]])rs.push(ring(x,y+h*t,z,rb*rr));
-  addTo(bt,loft(rs,18,false,(ri,u)=>1+.12*(vnoise(ri*3,u*3)-.5)),{col:lin('#2e2a28'),mat:20});for(let i=0;i<6;i++){const t=i/6;cols.push([x,y+h*t*.9,z,rb*(1-t*.75)*.9])}
-  for(let i=0;i<8;i++){const a=R()*TAU,d=rb*(.6+R()*.6);rock(bt,R,x+Math.cos(a)*d,floorY(x+Math.cos(a)*d,z+Math.sin(a)*d),z+Math.sin(a)*d,60+R()*80,cols,lin('#2a2624'))}
-  return [x,y+h*.75,z]}
 function chunkFeatures(ch){
-  const R=rngS(Math.floor(ihash(ch.ci,ch.cj)*4294967295)),bt=batch(),cols=ch.cols;
-  const cx=ch.x0+CS/2,cz=ch.z0+CS/2,lat=-cz/UPD,lon=wrapLon(cx/UPD),d=depthAt(lat,lon),bio=biomeAt(lat,lon,d),atl=lon>-100&&lon<30,hot=sampleGrid(WD.hot,lat,lon);
-  const fy=(lx,lz)=>floorY(ch.x0+lx,ch.z0+lz);
-  const place=(n,fn,minD)=>{for(let i=0;i<n;i++){const lx=R()*CS,lz=R()*CS,y=fy(lx,lz);if(y>-(minD||80))continue;fn(lx,y,lz)}};
-  if(bio==='reef'){place(70,(x,y,z)=>coral(bt,R,x,y,z,atl,cols,ch));place(5,(x,y,z)=>rock(bt,R,x,y,z,50+R()*90,cols))}
-  else if(bio==='kelp'){place(30,(x,y,z)=>{const H=-40-R()*50-y;if(H<250)return;const segs=Math.ceil(H/110),rs=[],ph=R()*9;
-      for(let i=0;i<=segs;i++){const t=i/segs;rs.push(ring(x+Math.sin(t*3+ph)*40*t,y+H*t,z+Math.cos(t*2+ph)*40*t,3.5-1.5*t))}
-      addTo(bt,loft(rs,5,false),{col:lin('#6a5a26'),mat:(px,py)=>19+clamp((py-y)/H,0,1)*.9});
-      for(let i=1;i<=segs;i++){const t=i/segs,c=rs[i].c;for(const s of [0,1]){const a=R()*TAU,len=70+R()*50;addTo(bt,deform(LEAF,(px,py,pz)=>[px,py+Math.sin(px*2)*.3,pz]),{t:[c[0]+Math.cos(a)*len*.5,c[1]+10,c[2]+Math.sin(a)*len*.5],R:rot3(-a,0,.5+R()*.6),s:[len*.5,1,10+R()*5],col:lin(s?'#8a7a2a':'#9a8432'),mat:19+t*.9});addTo(bt,SPHL,{t:[c[0],c[1]+6,c[2]],s:[4,5,4],col:lin('#7a6a24'),mat:19+t*.9})}}
-      for(let i=0;i<5;i++)addTo(bt,SPHL,{t:[x+(R()-.5)*14,y+3,z+(R()-.5)*14],s:[6,4,6],col:lin('#4a3e1e'),mat:20})},120);place(6,(x,y,z)=>rock(bt,R,x,y,z,60+R()*100,cols))}
-  else if(bio==='grass'){const g1=lin('#4f7a2e'),g2=lin('#7a9a3a');place(950,(x,y,z)=>{const H=22+R()*45,w=1.6+R()*1.2,bend=(R()-.5)*12,P=[],I=[0,1,2,1,3,2,2,3,4];for(const [t,s] of [[0,-1],[0,1],[.55,-1],[.55,1],[1,0]])P.push(s*w*(1-t*.6),H*t,bend*t*t);addTo(bt,{P,I,N:normals(P,I,false)},{t:[x,y-1,z],R:rot3(R()*TAU,0,0),col:(px,py)=>mixc(g1,g2,py/H),mat:(px,py)=>19+clamp(py/H,0,1)*.35})},40);
-    place(5,(x,y,z)=>{const c=lin(['#d86a3a','#e0a040','#c84a5a'][Math.floor(R()*3)]),a0=R()*TAU;for(let k=0;k<5;k++){const a=a0+k/5*TAU;addTo(bt,loft([ring(x,y+3,z,6,4),ring(x+Math.cos(a)*22,y+2,z+Math.sin(a)*22,2.5,2)],6,true),{col:c,mat:25})}});place(3,(x,y,z)=>rock(bt,R,x,y,z,40+R()*60,cols))}
-  else if(bio==='sand'||bio==='coldshelf'){place(10,(x,y,z)=>rock(bt,R,x,y,z,40+R()*110,cols));if(bio==='sand')place(25,(x,y,z)=>coral(bt,R,x,y,z,atl,cols,ch));
-    place(6,(x,y,z)=>addTo(bt,deform(SPHQ(),(px,py,pz)=>[px,py*.1,pz]),{t:[x,y+1,z],s:[9,9,9],col:lin('#e8dcc0'),mat:0}))}
-  else if(bio==='deep'){place(6,(x,y,z)=>rock(bt,R,x,y,z,80+R()*160,cols,lin('#3e3c38')),-200)}
-
-  if((bio==='reef'||bio==='sand'||bio==='coldshelf'||bio==='kelp')&&R()<.09)place(1,(x,y,z)=>{arch(bt,R,x,y,z,cols);ch.pois.push({n:'Rock arch',t:'cave',x:ch.x0+x,y,z:ch.z0+z,f:'A natural swim-through carved by waves and time.'})});
-  if(hot>.3&&d>6)place(1,(x,y,z)=>{const v=vent(bt,R,x,y,z,cols,hot>.6);OCN.vents.push([ch.x0+v[0],v[1],ch.z0+v[2]]);ch.pois.push({n:'Volcanic vent',t:'volcano',x:ch.x0+x,y,z:ch.z0+z,f:'Hot gas bubbles out of the young volcanic rock.'})});
-  for(const nm of NAMED){const nx=nm.lon*UPD,nz=-nm.lat*UPD;if(nx>=ch.x0&&nx<ch.x0+CS&&nz>=ch.z0&&nz<ch.z0+CS){const lx=nx-ch.x0,lz=nz-ch.z0,y=fy(lx,lz);
-    if(nm.form)chartedWreck(bt,R,nm,lx,y,lz,cols);
-    if(nm.t==='reef')for(let ridge=-2;ridge<=2;ridge++)for(let k=0;k<7;k++){
-      const x=lx+ridge*43+(R()-.5)*18,z=lz+(k-3)*24+(R()-.5)*12;
-      coral(bt,R,x,fy(x,z),z,true,cols,ch);
-    }
-    if(nm.t==='volcano'&&y<-150){const v=vent(bt,R,lx,y,lz,cols,true);OCN.vents.push([ch.x0+v[0],v[1],ch.z0+v[2]])}
-    ch.pois.push({n:nm.n,t:nm.t,x:nx,y,z:nz,f:nm.f})}}
-  const sd=sargDensity(lat,lon);
-  if(sd>0){const cols2=[lin('#b8892e'),lin('#9c7426'),lin('#cfa043'),lin('#7d6020')];const nm=Math.round(sd*7*(.5+R()));for(let m=0;m<nm;m++){const mx=R()*CS,mz=R()*CS,r=80+R()*180;
-    for(let i=0;i<Math.round(r*.6);i++){const a=R()*TAU,dd=Math.sqrt(R())*r,px=mx+Math.cos(a)*dd,pz=mz+Math.sin(a)*dd*.7;if(i%3)addTo(bt,SPHL,{t:[px,-4-R()*6,pz],s:[3+R()*3,3+R()*3,3+R()*3],col:cols2[i%4],mat:10});else addTo(bt,LEAF,{t:[px,-3-R()*8,pz],R:rot3(R()*TAU,R()*.6,R()*.6),s:[9+R()*6,1,3],col:cols2[(i+1)%4],mat:10})}
-    ch.sarg.push([ch.x0+mx,ch.z0+mz,r])}}
-  ch.feat=bake(bt);for(const m of ch.feat)G3.owned.pop();
-  ch.cols=cols.map(c=>[ch.x0+c[0],c[1],ch.z0+c[2],c[3]]);
+  // Survey positions are map records. Do not generate unmeasured reef, bottom or wreck geometry.
+  for(const site of VERIFIED_SITES){
+    const x=site.lon*UPD,z=-site.lat*UPD;
+    if(x>=ch.x0&&x<ch.x0+CS&&z>=ch.z0&&z<ch.z0+CS)
+      ch.pois.push({n:site.n,t:site.t,x,y:floorY(x,z),z,f:site.f,source:site.source});
+  }
+  ch.feat=[];
 }
 function chunksUpdate(){
   const ci=Math.floor(OP.x/CS),cj=Math.floor(OP.z/CS);let built=0,fb=0;
@@ -2235,20 +2125,45 @@ function ocSave(ended=false){
     if(!OCN.tips.storage)ocTip('storage','This browser could not save your turtle. Keep this tab open to continue.',6);
   }
 }
-function ocStart(beachId,saveId,entry){
+function nearestLaunchWater(lat,lon){
+  for(let r=.025;r<=1.5;r+=.025)for(let a=0;a<32;a++){
+    const angle=a*TAU/32,la=lat+Math.sin(angle)*r,lo=wrapLon(lon+Math.cos(angle)*r);
+    if(depthAt(la,lo)>=8)return [la,lo];
+  }
+  return null;
+}
+let startingOcean=false;
+async function ocStart(beachId,saveId,entry){
+  if(startingOcean)return;
   const slots=journeys(),slot=saveId?slots.find(v=>v.id===saveId&&!v.ended):null;
   if(saveId&&!slot){alertMsg('This saved turtle could not be found.');return}
   const sv=slot?.state;
   if(!G3.ok){alertMsg('Your device does not support the 3D view needed for the open ocean.');return}
-  worldBuild();ocInitGL();
+  startingOcean=true;
+  const startPhase=phase;
+  try{
+    if(!WD.ok){alertMsg('Loading NOAA ocean terrain and currents…');await worldLoad()}
+    if(phase!==startPhase)return;
+  }catch(error){console.error(error);alertMsg('Ocean data could not load. Open over HTTP or HTTPS and try again.');return}
+  finally{startingOcean=false}
+  ocInitGL();
   for(const [k,ch] of OCN.chunks){delMesh(ch.terr);if(ch.feat)ch.feat.forEach(delMesh)}OCN.chunks.clear();OCN.ents=[];OCN.vents=[];OCN.tips={};
   if(OCN.meshes)for(const id in OCN.meshes){const m=OCN.meshes[id];for(const key of ['body','tail','wing','ff','fr'])if(m[key])m[key].forEach(delMesh)}OCN.meshes={};
   activeJourney=slot||newJourney(slots);
   const b=BEACHES.find(x=>x.id===(sv?sv.beach:beachId))||BEACHES[0];B=withTime(b,entry?.night??sv?.night??b.night);
   if(!TUBE)prims();
   let [lat,lon]=BEACH_GEO[b.id];
-  if(!sv){for(let r=0;r<40&&depthAt(lat,lon)<8;r++){let best=null,bd=0;for(let a=0;a<16;a++){const la=lat+Math.sin(a/16*TAU)*.1,lo=lon+Math.cos(a/16*TAU)*.1,dd=depthAt(la,lo);if(dd>bd){bd=dd;best=[la,lo]}}[lat,lon]=best}}
+  if(depthAt(lat,lon)<8&&(!sv||depthAt(-sv.z/UPD,sv.x/UPD)<1)){
+    const water=nearestLaunchWater(lat,lon);
+    if(!water){alertMsg('No wet launch point was found in the source grid.');return}
+    [lat,lon]=water;
+  }
   OP=sv?{...sv}:{x:lon*UPD,y:-40,z:-lat*UPD,yaw:0,hp:100,food:80,air:100,en:100,age:0,dist:0,beach:b.id};
+  if(sv&&depthAt(-OP.z/UPD,OP.x/UPD)<1){
+    const water=nearestLaunchWater(-OP.z/UPD,OP.x/UPD)||[lat,lon];
+    OP.x=water[1]*UPD;OP.z=-water[0]*UPD;
+  }
+  OP.y=clamp(OP.y,floorY(OP.x,OP.z)+20,-3);
   Object.assign(OP,{vx:0,vy:0,vz:0,pitch:entry?-.22:0,inv:entry?2:0,hidden:false,size:5,beach:b.id});
   // Convert earlier growth progress to the new curve without shrinking a saved turtle.
   const growth=OP.growth??OP.age;
@@ -2513,7 +2428,7 @@ function ocHud(){
   const p=OP,set=(id,v,low)=>{const el=$(id);el.style.width=clamp(v,0,100)+'%';el.parentNode.classList.toggle('tired',v<(low||25))};
   set('oFood',p.food);set('oAir',p.air,30);set('oHp',p.hp,35);set('oEn',p.en,15);
   const lat=-p.z/UPD,lon=wrapLon(p.x/UPD),dReal=depthAt(lat,lon);
-  const txt=`${OCN.place||''} · ${fmtLL(lat,lon)} · ${Math.max(0,Math.round(-p.y/100))} m down · estimated seafloor ${dReal>.5?Math.round(dReal).toLocaleString()+' m':'shore'} · day ${Math.floor(p.age)+1} · ${p.size.toFixed(1)} cm shell${ODRIFT?' · drifting':''}`;
+  const txt=`${OCN.place||''} · ${fmtLL(lat,lon)} · ${Math.max(0,Math.round(-p.y/100))} m down · survey-grid seafloor ${dReal>.5?Math.round(dReal).toLocaleString()+' m':'shore'} · day ${Math.floor(p.age)+1} · ${p.size.toFixed(1)} cm shell${ODRIFT?' · drifting':''}`;
   if(txt!==OCN.lastHud){OCN.lastHud=txt;$('oInfo').textContent=txt}
 }
 
@@ -2525,7 +2440,11 @@ function wmDraw(){
   const c=$('wmc'),r=c.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);c.width=r.width*d;c.height=r.height*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);
   const Wc=r.width,Hc=r.height,ppd=WM.z*Wc/360,X=lo=>Wc/2+(lo-WM.lon)*ppd,Y=la=>Hc/2-(la-WM.lat)*ppd;
   g.fillStyle='#0a2a44';g.fillRect(0,0,Wc,Hc);g.imageSmoothingEnabled=WM.z<6;
-  for(const k of [-360,0,360]){const x0=X(-180+k),y0=Y(90);g.drawImage(WD.mapImg,x0,y0,360*ppd,180*ppd)}
+  for(const k of [-360,0,360]){const g0=WD.global,x0=X(-180+g0.west-g0.dx*.5+k),y0=Y(g0.south+(g0.h-.5)*g0.dy);g.drawImage(WD.mapImg,x0,y0,360*ppd,180*ppd)}
+  if(WM.z>8)for(const k of WD.localGrids)for(const wrap of [-360,0,360]){
+    const west=k.west-360-k.dx*.5+wrap,north=k.south+(k.h-.5)*k.dy;
+    g.drawImage(k.image,X(west),Y(north),k.w*k.dx*ppd,k.h*k.dy*ppd);
+  }
   g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;const step=WM.z>8?5:WM.z>3?10:30;
   for(let lo=-180;lo<=180;lo+=step){g.beginPath();g.moveTo(X(lo),0);g.lineTo(X(lo),Hc);g.stroke()}for(let la=-90;la<=90;la+=step){g.beginPath();g.moveTo(0,Y(la));g.lineTo(Wc,Y(la));g.stroke()}
   g.strokeStyle='rgba(255,255,255,.45)';g.fillStyle='rgba(255,255,255,.45)';const cs=WM.z>6?2:WM.z>2.5?4:8;
@@ -2541,7 +2460,7 @@ function wmDraw(){
   for(const dd of OCN.disc){if(NAMED.find(n=>n.n===dd.n))continue;const x=X(dd.lon),y=Y(dd.lat);g.fillStyle='#7dffb0';g.beginPath();g.arc(x,y,3,0,TAU);g.fill()}
   const pl=-OP.z/UPD,plo=wrapLon(OP.x/UPD),px=X(plo),py=Y(pl);g.save();g.translate(px,py);g.rotate(OP.yaw);g.fillStyle='#fff';g.strokeStyle='#0b2440';g.lineWidth=2;g.beginPath();g.moveTo(11,0);g.lineTo(-7,-7);g.lineTo(-3,0);g.lineTo(-7,7);g.closePath();g.fill();g.stroke();g.restore();
   g.strokeStyle='rgba(255,255,255,.7)';g.beginPath();g.arc(px,py,14+3*Math.sin(performance.now()/300),0,TAU);g.stroke();
-  const reg=regionAt(pl,plo);$('wmInfo').innerHTML=WM.sel?WM.sel:`<b>You are here:</b> ${esc(placeName(pl,plo,reg))}<br>${fmtLL(pl,plo)} · day ${Math.floor(OP.age)+1} · ${Math.round(OP.dist).toLocaleString()} km travelled · ${OCN.disc.length} discoveries<br><span class="dim2">Arrows show surface currents. Orange: nesting beaches. Diamonds: tap to inspect a site. Terrain and currents are simplified for play.</span>`;
+  const reg=regionAt(pl,plo);$('wmInfo').innerHTML=WM.sel?WM.sel:`<b>You are here:</b> ${esc(placeName(pl,plo,reg))}<br>${fmtLL(pl,plo)} · day ${Math.floor(OP.age)+1} · ${Math.round(OP.dist).toLocaleString()} km travelled · ${OCN.disc.length} discoveries<br><span class="dim2">Arrows show surface currents. Orange: nesting beaches. Diamonds: tap to inspect a site. NOAA ETOPO relief and NOAA drifter annual means. Zero flow where observations are unavailable. Wildlife encounters are simulated.</span>`;
 }
 function wmPick(cx,cy){const c=$('wmc'),r=c.getBoundingClientRect(),ppd=WM.z*r.width/360,lo=wrapLon(WM.lon+(cx-r.left-r.width/2)/ppd),la=clamp(WM.lat-(cy-r.top-r.height/2)/ppd,-89,89);
   const pin=NAMED.reduce((best,site)=>{
@@ -2550,7 +2469,9 @@ function wmPick(cx,cy){const c=$('wmc'),r=c.getBoundingClientRect(),ppd=WM.z*r.w
   },{site:null,d:13}).site;
   if(pin){
     const source=pin.source?`<br><a href="${esc(pin.source)}" target="_blank" rel="noopener noreferrer">Official site reference</a>`:'<br><span class="dim2">Approximate map marker</span>';
-    WM.sel=`<b>${esc(pin.n)}</b> · ${fmtLL(pin.lat,pin.lon)}${pin.depthText?' · '+esc(pin.depthText):''}<br>${esc(pin.f)}${source}`;
+    const photo=pin.photo?`<figure class="sitePhoto"><img src="assets/${esc(pin.photo)}" alt="${esc(pin.n)} photographed underwater"><figcaption>${esc(pin.credit)}</figcaption></figure>`:'';
+    const model=pin.model?` · <a href="${esc(pin.model)}" target="_blank" rel="noopener noreferrer">Survey 3D model</a>`:'';
+    WM.sel=`${photo}<b>${esc(pin.n)}</b> · ${fmtLL(pin.lat,pin.lon)}${pin.depthText?' · '+esc(pin.depthText):''}<br>${esc(pin.f)}${source}${model}`;
     wmDraw();return;
   }
   const d=depthAt(la,lo),reg=regionAt(la,lo),[u,v]=currentAt(la,lo),sp=Math.hypot(u,v);
@@ -2582,3 +2503,4 @@ window.__ft=()=>({S,phase,view,g3:G3.ok});
 </script>
 </body>
 </html>
+
