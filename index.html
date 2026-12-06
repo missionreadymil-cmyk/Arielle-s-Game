@@ -207,11 +207,16 @@ $('grid').innerHTML=BEACHES.map((b,i)=>`<button class="card" data-i="${i}"><div 
 
 let B=BEACHES[0],S=null,L=null,sandPat=null,phase='menu';
 let view='eye';try{view=localStorage.getItem('firsttide-view')||'eye'}catch(e){}
-let dpr=1,cw=0,ch=0,scale=1,offX=0;
+let dpr=1,cw=0,ch=0,scale=1,offX=0,oceanResolution=1;
+function resizeGL(){
+  const gd=Math.min(1.5,dpr,Math.sqrt(2500000/Math.max(1,cw*ch)))*oceanResolution;
+  const w=Math.round(cw*gd),h=Math.round(ch*gd);
+  if(glc.width!==w||glc.height!==h){glc.width=w;glc.height=h;}
+}
 function resize(){
   dpr=Math.min(2,window.devicePixelRatio||1);cw=innerWidth;ch=innerHeight;
   cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);
-  const gd=Math.min(1.5,dpr,Math.sqrt(2500000/Math.max(1,cw*ch)));glc.width=Math.round(cw*gd);glc.height=Math.round(ch*gd);
+  resizeGL();
   scale=cw<ch?cw/WW:Math.min(cw/WW,ch/540);offX=(cw-WW*scale)/2;
 }
 addEventListener('resize',resize);resize();
@@ -1860,7 +1865,7 @@ function speciesMesh(id){
 }
 
 /* ---------- streaming world: chunks appear as you approach ---------- */
-const OCN={active:false,chunks:new Map(),ents:[],meshes:null,tips:{},vents:[],t:0};
+const OCN={active:false,chunks:new Map(),ents:[],meshes:null,tips:{},t:0};
 const CS=2400,CG=32;
 let OP=null,OCAM='eye',ODRIFT=false;
 function delMesh(m){if(!m)return;for(const b of ['vb','nb','cb','mb','ib'])if(m[b])gl.deleteBuffer(m[b]);const i=G3.owned.indexOf(m);if(i>=0)G3.owned.splice(i,1)}
@@ -1881,7 +1886,7 @@ function chunkBuild(ci,cj){
     const v=vnoise(x*.004,z*.004);C.push(...c.map(q=>q*(.85+.3*v)));M.push(16);
   }
   for(let j=0;j<CG;j++)for(let i=0;i<CG;i++){const a=j*n+i,b=a+n;I.push(a,b,a+1,b,b+1,a+1)}
-  const ch={ci,cj,x0,z0,terr:G3.mk(P,N,I,C,M),heights:hs,feat:null,cols:[],pois:[],sarg:[],anem:[]};
+  const ch={ci,cj,x0,z0,terr:G3.mk(P,N,I,C,M),heights:hs,feat:null,cols:[],pois:[],sarg:[],anem:[],vents:[]};
   G3.owned.pop();return ch;
 }
 function rock(bt,R,x,y,z,r,cols,col){const s=R()*99,c0=col||lin(['#7a7060','#8a7e68','#6a6458'][Math.floor(R()*3)]);addTo(bt,deform(SPHQ(),(px,py,pz)=>{const k=1+.45*(vnoise(px*1.6+s,pz*1.6+py*1.3)-.5)+.22*(vnoise(px*4+s,py*4+pz*3)-.5)+.08*(vnoise(px*9,pz*9+s)-.5);return [px*k,Math.max(py,-.4)*k*.7,pz*k]}),{t:[x,y+r*.2,z],R:rot3(R()*TAU,(R()-.5)*.3,(R()-.5)*.3),s:[r,r*(.6+R()*.6),r*(.7+R()*.5)],col:(px,py)=>py>r*.2?mixc(c0,lin('#5a6a3a'),.35):c0,mat:20});if(cols)cols.push([x,y+r*.35,z,r*.85])}
@@ -1933,43 +1938,73 @@ function vent(bt,R,x,y,z,cols,fy,big){const rb=big?900:450,h=big?600:280,rs=[];f
   addTo(bt,loft(rs,18,false,(ri,u)=>1+.12*(vnoise(ri*3,u*3)-.5)),{col:lin('#2e2a28'),mat:20});for(let i=0;i<6;i++){const t=i/6;cols.push([x,y+h*t*.9,z,rb*(1-t*.75)*.9])}
   for(let i=0;i<8;i++){const a=R()*TAU,d=rb*(.6+R()*.6);rock(bt,R,x+Math.cos(a)*d,fy(x+Math.cos(a)*d,z+Math.sin(a)*d),z+Math.sin(a)*d,60+R()*80,cols,lin('#2a2624'))}
   return [x,y+h*.75,z]}
-function chunkFeatures(ch){
-  const R=rngS(Math.floor(ihash(ch.ci,ch.cj)*4294967295)),bt=batch(),cols=ch.cols;
+function* chunkFeatures(ch){
+  const R=rngS(Math.floor(ihash(ch.ci,ch.cj)*4294967295)),bt=batch(),cols=[];
   const cx=ch.x0+CS/2,cz=ch.z0+CS/2,lat=-cz/UPD,lon=wrapLon(cx/UPD),d=depthAt(lat,lon),bio=biomeAt(lat,lon,d),atl=lon>-100&&lon<30,hot=sampleGrid(WD.hot,lat,lon);
   const fy=(lx,lz)=>floorY(ch.x0+lx,ch.z0+lz);
-  const place=(n,fn,minD)=>{for(let i=0;i<n;i++){const lx=R()*CS,lz=R()*CS,y=fy(lx,lz);if(y>-(minD||80))continue;fn(lx,y,lz)}};
-  if(bio==='reef'){place(70,(x,y,z)=>coral(bt,R,x,y,z,atl,cols,ch));place(5,(x,y,z)=>rock(bt,R,x,y,z,50+R()*90,cols))}
-  else if(bio==='kelp'){place(30,(x,y,z)=>{const H=-40-R()*50-y;if(H<250)return;const segs=Math.ceil(H/110),rs=[],ph=R()*9;
+  function* place(n,fn,minD=80){for(let i=0;i<n;i++){const lx=R()*CS,lz=R()*CS,y=fy(lx,lz);if(y<=-minD)fn(lx,y,lz);yield;}}
+  if(bio==='reef'){yield* place(70,(x,y,z)=>coral(bt,R,x,y,z,atl,cols,ch));yield* place(5,(x,y,z)=>rock(bt,R,x,y,z,50+R()*90,cols))}
+  else if(bio==='kelp'){yield* place(30,(x,y,z)=>{const H=-40-R()*50-y;if(H<250)return;const segs=Math.ceil(H/110),rs=[],ph=R()*9;
       for(let i=0;i<=segs;i++){const t=i/segs;rs.push(ring(x+Math.sin(t*3+ph)*40*t,y+H*t,z+Math.cos(t*2+ph)*40*t,3.5-1.5*t))}
       addTo(bt,loft(rs,5,false),{col:lin('#6a5a26'),mat:(px,py)=>19+clamp((py-y)/H,0,1)*.9});
       for(let i=1;i<=segs;i++){const t=i/segs,c=rs[i].c;for(const s of [0,1]){const a=R()*TAU,len=70+R()*50;addTo(bt,deform(LEAF,(px,py,pz)=>[px,py+Math.sin(px*2)*.3,pz]),{t:[c[0]+Math.cos(a)*len*.5,c[1]+10,c[2]+Math.sin(a)*len*.5],R:rot3(-a,0,.5+R()*.6),s:[len*.5,1,10+R()*5],col:lin(s?'#8a7a2a':'#9a8432'),mat:19+t*.9});addTo(bt,SPHL,{t:[c[0],c[1]+6,c[2]],s:[4,5,4],col:lin('#7a6a24'),mat:19+t*.9})}}
-      for(let i=0;i<5;i++)addTo(bt,SPHL,{t:[x+(R()-.5)*14,y+3,z+(R()-.5)*14],s:[6,4,6],col:lin('#4a3e1e'),mat:20})},120);place(6,(x,y,z)=>rock(bt,R,x,y,z,60+R()*100,cols))}
-  else if(bio==='grass'){const g1=lin('#4f7a2e'),g2=lin('#7a9a3a');place(950,(x,y,z)=>{const H=22+R()*45,w=1.6+R()*1.2,bend=(R()-.5)*12,P=[],I=[0,1,2,1,3,2,2,3,4];for(const [t,s] of [[0,-1],[0,1],[.55,-1],[.55,1],[1,0]])P.push(s*w*(1-t*.6),H*t,bend*t*t);addTo(bt,{P,I,N:normals(P,I,false)},{t:[x,y-1,z],R:rot3(R()*TAU,0,0),col:(px,py)=>mixc(g1,g2,py/H),mat:(px,py)=>19+clamp(py/H,0,1)*.35})},40);
-    place(5,(x,y,z)=>{const c=lin(['#d86a3a','#e0a040','#c84a5a'][Math.floor(R()*3)]),a0=R()*TAU;for(let k=0;k<5;k++){const a=a0+k/5*TAU;addTo(bt,loft([ring(x,y+3,z,6,4),ring(x+Math.cos(a)*22,y+2,z+Math.sin(a)*22,2.5,2)],6,true),{col:c,mat:25})}});place(3,(x,y,z)=>rock(bt,R,x,y,z,40+R()*60,cols))}
+      for(let i=0;i<5;i++)addTo(bt,SPHL,{t:[x+(R()-.5)*14,y+3,z+(R()-.5)*14],s:[6,4,6],col:lin('#4a3e1e'),mat:20})},120);yield* place(6,(x,y,z)=>rock(bt,R,x,y,z,60+R()*100,cols))}
+  else if(bio==='grass'){const g1=lin('#4f7a2e'),g2=lin('#7a9a3a');yield* place(950,(x,y,z)=>{const H=22+R()*45,w=1.6+R()*1.2,bend=(R()-.5)*12,P=[],I=[0,1,2,1,3,2,2,3,4];for(const [t,s] of [[0,-1],[0,1],[.55,-1],[.55,1],[1,0]])P.push(s*w*(1-t*.6),H*t,bend*t*t);addTo(bt,{P,I,N:normals(P,I,false)},{t:[x,y-1,z],R:rot3(R()*TAU,0,0),col:(px,py)=>mixc(g1,g2,py/H),mat:(px,py)=>19+clamp(py/H,0,1)*.35})},40);
+    yield* place(5,(x,y,z)=>{const c=lin(['#d86a3a','#e0a040','#c84a5a'][Math.floor(R()*3)]),a0=R()*TAU;for(let k=0;k<5;k++){const a=a0+k/5*TAU;addTo(bt,loft([ring(x,y+3,z,6,4),ring(x+Math.cos(a)*22,y+2,z+Math.sin(a)*22,2.5,2)],6,true),{col:c,mat:25})}});yield* place(3,(x,y,z)=>rock(bt,R,x,y,z,40+R()*60,cols))}
   else if(bio==='sand'||bio==='coldshelf'||bio==='rockyshelf'){
-    const coast=coastShelf(lat,lon);place(bio==='rockyshelf'?27:coast?.rock===.05?3:8,(x,y,z)=>rock(bt,R,x,y,z,40+R()*(bio==='rockyshelf'?155:80),cols));
-    if(bio==='sand'&&(!coast||coast.reef>0))place(coast?Math.round(coast.reef*27):12,(x,y,z)=>coral(bt,R,x,y,z,atl,cols,ch));
-    place(6,(x,y,z)=>addTo(bt,deform(SPHQ(),(px,py,pz)=>[px,py*.1,pz]),{t:[x,y+1,z],s:[9,9,9],col:lin('#e8dcc0'),mat:0}))}
-  else if(bio==='deep'){place(6,(x,y,z)=>rock(bt,R,x,y,z,80+R()*160,cols,lin('#3e3c38')),-200)}
-  if(d<160&&d>4&&R()<.035)place(1,(x,y,z)=>{wreck(bt,R,x,y,z,cols,fy);ch.pois.push({n:'Shipwreck',t:'wreck',x:ch.x0+x,y,z:ch.z0+z,f:'An unnamed wreck, slowly turning into a reef.'})});
-  if((bio==='reef'||bio==='sand'||bio==='coldshelf'||bio==='kelp')&&R()<.09)place(1,(x,y,z)=>{arch(bt,R,x,y,z,cols,fy);ch.pois.push({n:'Rock arch',t:'cave',x:ch.x0+x,y,z:ch.z0+z,f:'A natural swim-through carved by waves and time.'})});
-  if(hot>.3&&d>6)place(1,(x,y,z)=>{const v=vent(bt,R,x,y,z,cols,fy,hot>.6);OCN.vents.push([ch.x0+v[0],v[1],ch.z0+v[2]]);ch.pois.push({n:'Volcanic vent',t:'volcano',x:ch.x0+x,y,z:ch.z0+z,f:'Hot gas bubbles out of the young volcanic rock.'})});
+    const coast=coastShelf(lat,lon);yield* place(bio==='rockyshelf'?27:coast?.rock===.05?3:8,(x,y,z)=>rock(bt,R,x,y,z,40+R()*(bio==='rockyshelf'?155:80),cols));
+    if(bio==='sand'&&(!coast||coast.reef>0))yield* place(coast?Math.round(coast.reef*27):12,(x,y,z)=>coral(bt,R,x,y,z,atl,cols,ch));
+    yield* place(6,(x,y,z)=>addTo(bt,deform(SPHQ(),(px,py,pz)=>[px,py*.1,pz]),{t:[x,y+1,z],s:[9,9,9],col:lin('#e8dcc0'),mat:0}))}
+  else if(bio==='deep'){yield* place(6,(x,y,z)=>rock(bt,R,x,y,z,80+R()*160,cols,lin('#3e3c38')),-200)}
+  if(d<160&&d>4&&R()<.035)yield* place(1,(x,y,z)=>{wreck(bt,R,x,y,z,cols,fy);ch.pois.push({n:'Shipwreck',t:'wreck',x:ch.x0+x,y,z:ch.z0+z,f:'An unnamed wreck, slowly turning into a reef.'})});
+  if((bio==='reef'||bio==='sand'||bio==='coldshelf'||bio==='kelp')&&R()<.09)yield* place(1,(x,y,z)=>{arch(bt,R,x,y,z,cols,fy);ch.pois.push({n:'Rock arch',t:'cave',x:ch.x0+x,y,z:ch.z0+z,f:'A natural swim-through carved by waves and time.'})});
+  if(hot>.3&&d>6)yield* place(1,(x,y,z)=>{const v=vent(bt,R,x,y,z,cols,fy,hot>.6);ch.vents.push([ch.x0+v[0],v[1],ch.z0+v[2]]);ch.pois.push({n:'Volcanic vent',t:'volcano',x:ch.x0+x,y,z:ch.z0+z,f:'Hot gas bubbles out of the young volcanic rock.'})});
   for(const nm of NAMED){const nx=nm.lon*UPD,nz=-nm.lat*UPD;if(nx>=ch.x0&&nx<ch.x0+CS&&nz>=ch.z0&&nz<ch.z0+CS){const lx=nx-ch.x0,lz=nz-ch.z0,y=fy(lx,lz);
-    if(nm.t==='wreck'&&y<-150)wreck(bt,R,lx,y,lz,cols,fy);if(nm.t==='volcano'&&y<-150){const v=vent(bt,R,lx,y,lz,cols,fy,true);OCN.vents.push([ch.x0+v[0],v[1],ch.z0+v[2]])}
-    ch.pois.push({n:nm.n,t:nm.t,x:nx,y,z:nz,f:nm.f})}}
+    if(nm.t==='wreck'&&y<-150)wreck(bt,R,lx,y,lz,cols,fy);if(nm.t==='volcano'&&y<-150){const v=vent(bt,R,lx,y,lz,cols,fy,true);ch.vents.push([ch.x0+v[0],v[1],ch.z0+v[2]])}
+    ch.pois.push({n:nm.n,t:nm.t,x:nx,y,z:nz,f:nm.f});yield;}}
   const sd=sargDensity(lat,lon);
   if(sd>0){const cols2=[lin('#b8892e'),lin('#9c7426'),lin('#cfa043'),lin('#7d6020')];const nm=Math.round(sd*7*(.5+R()));for(let m=0;m<nm;m++){const mx=R()*CS,mz=R()*CS,r=80+R()*180;
-    for(let i=0;i<Math.round(r*.6);i++){const a=R()*TAU,dd=Math.sqrt(R())*r,px=mx+Math.cos(a)*dd,pz=mz+Math.sin(a)*dd*.7;if(i%3)addTo(bt,SPHL,{t:[px,-4-R()*6,pz],s:[3+R()*3,3+R()*3,3+R()*3],col:cols2[i%4],mat:10});else addTo(bt,LEAF,{t:[px,-3-R()*8,pz],R:rot3(R()*TAU,R()*.6,R()*.6),s:[9+R()*6,1,3],col:cols2[(i+1)%4],mat:10})}
+    for(let i=0;i<Math.round(r*.6);i++){const a=R()*TAU,dd=Math.sqrt(R())*r,px=mx+Math.cos(a)*dd,pz=mz+Math.sin(a)*dd*.7;if(i%3)addTo(bt,SPHL,{t:[px,-4-R()*6,pz],s:[3+R()*3,3+R()*3,3+R()*3],col:cols2[i%4],mat:10});else addTo(bt,LEAF,{t:[px,-3-R()*8,pz],R:rot3(R()*TAU,R()*.6,R()*.6),s:[9+R()*6,1,3],col:cols2[(i+1)%4],mat:10});if(i%8===7)yield;}
     ch.sarg.push([ch.x0+mx,ch.z0+mz,r])}}
-  ch.feat=bake(bt);for(const m of ch.feat)G3.owned.pop();
+  // Upload one buffer batch per work step and own it on the chunk for eviction.
+  const meshes=ch.pendingMeshes=[];
+  for(const batch of bt.gs)if(batch.I.length){
+    meshes.push(G3.mk(batch.P,batch.N,batch.I,batch.C,batch.M));G3.owned.pop();yield;
+  }
+  ch.feat=meshes;ch.pendingMeshes=null;
   ch.cols=cols.map(c=>[ch.x0+c[0],c[1],ch.z0+c[2],c[3]]);
 }
+function freeOceanChunk(ch){
+  delMesh(ch.terr);
+  (ch.feat||ch.pendingMeshes||[]).forEach(delMesh);
+}
+function clearOceanChunks(){
+  for(const ch of OCN.chunks.values())freeOceanChunk(ch);
+  OCN.chunks.clear();OCN.featureWork=null;
+}
 function chunksUpdate(){
-  const ci=Math.floor(OP.x/CS),cj=Math.floor(OP.z/CS);let built=0,fb=0;
-  for(let r=0;r<=2;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;const k=(ci+di)+','+(cj+dj);
-    let ch=OCN.chunks.get(k);if(!ch){if(built<1){ch=chunkBuild(ci+di,cj+dj);OCN.chunks.set(k,ch);built++}else continue}
-    if(r<=1&&!ch.feat&&!ODRIFT&&fb<1){chunkFeatures(ch);fb++}}
-  for(const [k,ch] of OCN.chunks)if(Math.max(Math.abs(ch.ci-ci),Math.abs(ch.cj-cj))>3){delMesh(ch.terr);if(ch.feat)ch.feat.forEach(delMesh);OCN.chunks.delete(k)}
+  const ci=Math.floor(OP.x/CS),cj=Math.floor(OP.z/CS);
+  const end=performance.now()+3;
+  let terrainBuilt=false,feature=null;
+  for(let r=0;r<=2;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){
+    if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;
+    const k=(ci+di)+','+(cj+dj);
+    let ch=OCN.chunks.get(k);
+    if(!ch&&!terrainBuilt){ch=chunkBuild(ci+di,cj+dj);OCN.chunks.set(k,ch);terrainBuilt=true;}
+    if(ch&&r<=1&&!ch.feat&&!feature)feature=ch;
+  }
+  if(!ODRIFT&&feature&&performance.now()<end){
+    let work=OCN.featureWork;
+    if(!work)work=OCN.featureWork={chunk:feature,steps:chunkFeatures(feature)};
+    do{
+      if(work.steps.next().done){OCN.featureWork=null;break;}
+    }while(performance.now()<end);
+  }
+  for(const [k,ch] of OCN.chunks){
+    if(Math.max(Math.abs(ch.ci-ci),Math.abs(ch.cj-cj))<=3)continue;
+    if(OCN.featureWork?.chunk===ch)OCN.featureWork=null;
+    freeOceanChunk(ch);OCN.chunks.delete(k);
+  }
 }
 const nearChunks=(x,z)=>{const ci=Math.floor(x/CS),cj=Math.floor(z/CS),o=[];for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const c=OCN.chunks.get((ci+di)+','+(cj+dj));if(c)o.push(c)}return o};
 
@@ -1994,7 +2029,7 @@ function spawnLife(){
   if(sp.bad&&Math.random()<.6)return;
   if((sp.t==='whale'||id==='whaleshark'||id==='basking')&&Math.random()<.7)return;
   const ang=p.yaw+(Math.random()-.5)*2.1,dist=sp.d?2200+Math.random()*1400:clamp(sp.L*3+140,260,1100)+Math.random()*420;let x=p.x+Math.cos(ang)*dist,z=p.z+Math.sin(ang)*dist;
-  if(id==='clown'||id==='redclown'){const an=nearChunks(p.x,p.z).flatMap(c=>c.anem).filter(a=>Math.hypot(a[0]-p.x,a[2]-p.z)<1500);if(!an.length)return;const a=an[Math.floor(Math.random()*an.length)];x=a[0];z=a[2]}
+  if(id==='clown'||id==='redclown'){const an=nearChunks(p.x,p.z).filter(c=>c.feat).flatMap(c=>c.anem).filter(a=>Math.hypot(a[0]-p.x,a[2]-p.z)<1500);if(!an.length)return;const a=an[Math.floor(Math.random()*an.length)];x=a[0];z=a[2]}
   const f=floorY(x,z);if(f>-90)return;
   if(sp.h==='reef'){const la=-z/UPD,lo=wrapLon(x/UPD),hab=biomeAt(la,lo,depthAt(la,lo));if(hab!=='reef'&&!(hab==='rockyshelf'&&(id==='kingangel'||id==='ytsurg')))return;}
   const openWater=sp.h==='pel'||sp.h==='cold';
@@ -2099,7 +2134,7 @@ function ocLoad(){try{return JSON.parse(localStorage.getItem(OCSAVE))}catch(e){r
 function ocStart(beachId,cont){
   if(!G3.ok){alertMsg('Your device does not support the 3D view needed for the open ocean.');return}
   worldBuild();ocInitGL();
-  for(const [k,ch] of OCN.chunks){delMesh(ch.terr);if(ch.feat)ch.feat.forEach(delMesh)}OCN.chunks.clear();OCN.ents=[];OCN.vents=[];OCN.tips={};
+  clearOceanChunks();OCN.ents=[];OCN.bub=[];OCN.tips={};
   if(OCN.meshes)for(const id in OCN.meshes){const m=OCN.meshes[id];for(const key of ['body','tail','wing','ff','fr'])if(m[key])m[key].forEach(delMesh)}OCN.meshes={};
   const sv=cont?ocLoad():null;
   const b=BEACHES.find(x=>x.id===(sv?sv.beach:beachId))||BEACHES[0];B=b;
@@ -2110,7 +2145,7 @@ function ocStart(beachId,cont){
   Object.assign(OP,{vx:0,vy:0,vz:0,pitch:0,inv:0,hidden:false,size:5,beach:b.id});
   OCN.trail=sv&&sv.trail?sv.trail:[[lat,lon]];OCN.disc=sv&&sv.disc?sv.disc:[];OCN.eaten=sv?sv.eaten||0:0;OCN.region=null;OCN.place=null;OCN.saveT=10;OCN.spawnT=0;OCN.trT=0;OCN.flash=0;
   {const dir=[0,0];for(let a=0;a<16;a++){const t=a/16*TAU;const dd=depthAt(lat+Math.sin(t)*.3,lon+Math.cos(t)*.3);if(dd>dir[1]){dir[0]=t;dir[1]=dd}}if(!sv)OP.yaw=Math.atan2(-Math.sin(dir[0]),Math.cos(dir[0]))}
-  for(let i=0;i<9;i++)chunksUpdate();
+  chunksUpdate();
   OCN.active=true;phase='ocean';S=S||{tips:{}};
   for(const id of ['menu','brief','result','pause','hud','sprint','hint','wmap'])$(id).classList.add('hidden');
   for(const id of ['ohud','sprint','driftB','eatB','hint'])$(id).classList.remove('hidden');
@@ -2118,7 +2153,7 @@ function ocStart(beachId,cont){
   ocTip('start',sv?`Welcome back. Day ${Math.floor(OP.age)+1} of your journey.`:`You made it to the open ocean off ${b.name}. Find food, surface to breathe, and ride the currents.`,4.5);
   last=performance.now();
 }
-window.__oc={tp(lat,lon,y){OP.x=lon*UPD;OP.z=-lat*UPD;OP.y=y||-300;for(const [k,ch] of OCN.chunks){delMesh(ch.terr);if(ch.feat)ch.feat.forEach(delMesh)}OCN.chunks.clear();OCN.ents=[];for(let i=0;i<40;i++)chunksUpdate();for(let i=0;i<60;i++)spawnLife()},op:()=>OP,ents:()=>OCN.ents,ocn:()=>OCN,eat:()=>ocEat(),bio:()=>{const la=-OP.z/UPD,lo=wrapLon(OP.x/UPD),d=depthAt(la,lo);return [biomeAt(la,lo,d),d,floorY(OP.x,OP.z),OP.y]}};
+window.__oc={tp(lat,lon,y){OP.x=lon*UPD;OP.z=-lat*UPD;OP.y=y||-300;clearOceanChunks();OCN.ents=[];OCN.bub=[];chunksUpdate();for(let i=0;i<60;i++)spawnLife()},op:()=>OP,ents:()=>OCN.ents,ocn:()=>OCN,eat:()=>ocEat(),bio:()=>{const la=-OP.z/UPD,lo=wrapLon(OP.x/UPD),d=depthAt(la,lo);return [biomeAt(la,lo,d),d,floorY(OP.x,OP.z),OP.y]}};
 function alertMsg(t){ocTip(null,t,4)}
 function ocUpdate(dt){
   const p=OP,ts=ODRIFT?14:1;OCN.t+=dt;
@@ -2173,7 +2208,7 @@ function ocUpdate(dt){
   chunksUpdate();
   if(!ODRIFT){OCN.spawnT-=dt;if(OCN.spawnT<=0){OCN.spawnT=.35;spawnLife()}}else OCN.ents=OCN.ents.filter(e=>e.dist<2500);
   updateLife(dt);
-  if(OCN.vents.length&&Math.random()<dt*20){for(const v of OCN.vents)if(Math.hypot(v[0]-p.x,v[2]-p.z)<3000){OCN.bub=OCN.bub||[];OCN.bub.push([v[0]+(Math.random()-.5)*60,v[1],v[2]+(Math.random()-.5)*60,2+Math.random()*4])}}
+  if(Math.random()<dt*20){for(const ch of nearChunks(p.x,p.z))if(ch.feat)for(const v of ch.vents)if(Math.hypot(v[0]-p.x,v[2]-p.z)<3000){OCN.bub=OCN.bub||[];OCN.bub.push([v[0]+(Math.random()-.5)*60,v[1],v[2]+(Math.random()-.5)*60,2+Math.random()*4])}}
   if(OCN.bub){for(const b of OCN.bub)b[1]+=(40+b[3]*8)*dt;OCN.bub=OCN.bub.filter(b=>b[1]<-2).slice(-300)}
   if(p.hp<=0)ocDie();
   if(surfG&&AC)surfG.gain.setTargetAtTime(atSurf?.18:.05,AC.currentTime,.3);
@@ -2241,13 +2276,20 @@ function ocRender(){
   const R=(x,y,z)=>[x-E[0],y-E[1],z-E[2]];
   const vis=(x,z,r)=>{const dx=x-E[0],dz=z-E[2],d=Math.hypot(dx,dz);return d<(under?5200:9000)+r&&(dx*fn[0]+dz*fn[2])>-r-d*.55};
   for(const ch of OCN.chunks.values()){const cx=ch.x0+CS/2,cz=ch.z0+CS/2;if(!vis(cx,cz,CS*.75))continue;const n=node(...R(ch.x0,0,ch.z0));part(ch.terr,n,0,0,0,0,0,0,1,1,1);if(ch.feat)part(ch.feat,n,0,0,0,0,0,0,1,1,1)}
-  const jel=[];
+  const jel=[],tanY=Math.tan(fov/2);
+  const visibleAnimal=(x,y,z,size)=>{
+    const dx=x-E[0],dy=y-E[1],dz=z-E[2],ahead=dx*fn[0]+dy*fn[1]+dz*fn[2];
+    if(ahead < -size||ahead > (under?5200:9000)+size)return false;
+    const side=dx*V.x[0]+dy*V.x[1]+dz*V.x[2],up=dx*V.y[0]+dy*V.y[1]+dz*V.y[2];
+    const span=Math.max(0,ahead)*tanY;
+    return Math.abs(side)<=span*as+size&&Math.abs(up)<=span+size&&size*Hh>=ahead*.85;
+  };
   for(const e of OCN.ents){if(!vis(e.cx??e.x,e.cz??e.z,e.sp.L*(e.mem?8:4)))continue;if(e.sp.t==='jelly'||e.sp.t==='plastic'){jel.push(e);continue}
-    if(e.mem)for(const m of e.mem)drawEnt(e,m.x,m.y,m.z,m.ph,R,m.drawYaw??m.yaw,m.pitch,m.roll);else drawEnt(e,e.x,e.y,e.z,e.ph,R,e.drawYaw??e.yaw,e.pitch,e.roll)}
+    const members=e.mem||[e];for(const m of members)if(visibleAnimal(m.x,m.y,m.z,e.sp.L*e.sc))drawEnt(e,m.x,m.y,m.z,m.ph,R,m.drawYaw??m.yaw,m.pitch,m.roll)}
   if(OCAM!=='eye')drawPlayerTurtle(R);
-  if(OCN.bub)for(const b of OCN.bub)part(G3.bubM,node(...R(b[0],b[1],b[2])),0,0,0,0,0,0,b[3],b[3],b[3],[.8,.95,1],.7,1);
+  if(OCN.bub)for(const b of OCN.bub)if(visibleAnimal(b[0],b[1],b[2],b[3]))part(G3.bubM,node(...R(b[0],b[1],b[2])),0,0,0,0,0,0,b[3],b[3],b[3],[.8,.95,1],.7,1);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
-  for(const e of jel){if(e.mem){for(const m of e.mem)drawJelly(e,m.x,m.y,m.z,m.ph,R)}else drawJelly(e,e.x,e.y,e.z,e.ph,R)}
+  for(const e of jel)for(const m of e.mem||[e])if(visibleAnimal(m.x,m.y,m.z,e.sp.L*(e.sp.k==='mow'?4:2)))drawJelly(e,m.x,m.y,m.z,m.ph,R);
   /* sea surface */
   useProg(G3.osurf);const ou=G3.osurf.u;gl.uniformMatrix4fv(ou.uVP,false,VP);gl.uniform2fv(ou.uOffv,off);gl.uniform2fv(ou.uOff,off);gl.uniform1f(ou.uTv,t);gl.uniform1f(ou.uTf,t);gl.uniform1f(ou.uY,-E[1]);
   gl.uniform1f(ou.uUnder,under?1:0);gl.uniform1f(ou.uFogD,fd);gl.uniform3fv(ou.uFog,fogC.map(v=>v*Math.exp(-depthE*.00025)));gl.uniform3fv(ou.uSkyC,lin('#9cc8ea'));gl.uniform3fv(ou.uSun,[2.2,2.1,1.8]);gl.uniform3fv(ou.uWater,mixc(surfC,deepC,.4));gl.uniform3fv(ou.uL,L);gl.uniform1f(ou.uExp,1);
@@ -2334,13 +2376,23 @@ function hud(){
   $('pr').style.left=(clamp((S.p.y-NEST)/(FIN-NEST),0,1)*100)+'%';
   const alive=S.sibs.filter(s=>s.alive).length;$('sibs').textContent=`Siblings ${alive}/${B.sib}`;
 }
-let last=performance.now();
+let last=performance.now(),frameAverage=16.7,resolutionWait=0,hudNext=0;
+function tuneOceanResolution(ms){
+  // Ignore tab suspension and use hysteresis so transient spikes do not resize the canvas.
+  if(ms>250)return;
+  frameAverage+=(ms-frameAverage)*.06;
+  resolutionWait-=ms;
+  if(resolutionWait>0)return;
+  const next=frameAverage>23?Math.max(.6,oceanResolution-.12):frameAverage<18?Math.min(1,oceanResolution+.08):oceanResolution;
+  if(next!==oceanResolution){oceanResolution=next;resizeGL();resolutionWait=1800;}
+}
 function loop(now){
-  const dt=clamp((now-last)/1000,0,.033);last=now;
-  if(phase==='ocean'){ocUpdate(dt);ocRender();ocHud()}
+  const ms=now-last,dt=clamp(ms/1000,0,.033);last=now;
+  if(phase==='ocean'){tuneOceanResolution(ms);ocUpdate(dt);ocRender();if(now>=hudNext){ocHud();hudNext=now+100;}}
   else if(phase==='opause'||phase==='odead')ocRender();
   else if(phase==='omap'){}
   else if(S&&phase!=='menu'){
+    if(oceanResolution!==1){oceanResolution=1;resizeGL();frameAverage=16.7;resolutionWait=0;}
     if(phase==='play'||phase==='intro'||phase==='won'||phase==='lost')update(phase==='won'||phase==='lost'?dt*.5:dt);
     if(view==='eye'&&G3.ok)render3D();else draw2D();
     if(phase!=='won'&&phase!=='lost')hud();
