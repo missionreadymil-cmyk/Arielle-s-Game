@@ -943,10 +943,13 @@ function glInit(){
       c=mix(c,col,em);
       vec3 oc;
       if(uUnder>.5){float dp=max(uSurf-vW.y,0.)*.01,ds=length(vW-uEye)*.01;
-        vec3 T=exp(-uBeam*ds),vd=normalize(vW-uEye);
+        vec3 T=exp(-uBeam*ds*.58),vd=normalize(vW-uEye);
         float midDepth=(dp+max(uSurf,0.)*.01)*.5;
         vec3 F=uFog*exp(-uKd*midDepth)*mix(.24,1.1,smoothstep(-.85,.7,vd.y));
-        oc=c*exp(-uKd*dp)*T+F*(1.-T);}
+        vec3 lit=c*exp(-uKd*dp*.70);
+        // A short-range visibility lift keeps silhouette detail at turtle scale.
+        vec3 nearby=col*vec3(.045,.095,.115)*exp(-ds*.28)*exp(-dp*.035);
+        oc=(lit+nearby)*T+F*(1.-T);}
       else oc=fogIt(c);
       gl_FragColor=vec4(tonemap(oc),uA);}`);
   G3.dep=prog(`attribute vec3 aP;uniform mat4 uLVP,uM;void main(){gl_Position=uLVP*uM*vec4(aP,1.);}`,
@@ -2025,7 +2028,35 @@ function chunkFeatures(ch){
       for(const _ of ch.feat)G3.owned.pop();
     }
   }
-  ch.feat??=[];
+  const habitat=batch(),rand=rngS(Math.floor(ihash(ch.ci,ch.cj)*4294967295));
+  // Habitat dressing is simulated. It does not alter survey relief or add mapped landmarks.
+  for(let j=0;j<10;j++)for(let i=0;i<10;i++){
+    const x=(i+.24+rand()*.52)*CS/10,z=(j+.24+rand()*.52)*CS/10;
+    const wx=ch.x0+x,wz=ch.z0+z,y=floorY(wx,wz),depth=-y/100,lat=-wz/UPD,lon=wrapLon(wx/UPD);
+    if(depth<.8||depth>42)continue;
+    const kind=biomeAt(lat,lon,depth);
+    if(kind==='reef'){
+      const size=19+rand()*29,coral=lin(['#c5a77d','#b2816b','#c59f67','#997da3'][Math.floor(rand()*4)]);
+      addTo(habitat,SPHL,{t:[x,y+size*.27,z],s:[size,size*.55,size*.8],col:coral,mat:17});
+      for(let k=0;k<4;k++){
+        const a=k*1.57+rand()*.5,dx=Math.cos(a)*size*.69,dz=Math.sin(a)*size*.69,h=size*(.55+rand()*.65);
+        addTo(habitat,loft([ring(x+dx,y,z+dz,4),ring(x+dx*1.12,y+h,z+dz*1.12,2.2)],6,true),{col:coral,mat:25});
+      }
+    }else if(kind==='grass'||kind==='kelp'){
+      for(let k=0;k<11;k++){
+        const a=rand()*TAU,h=kind==='kelp'?45+rand()*80:16+rand()*30,w=1.5+rand()*2.2;
+        const P=[-w,0,0,w,0,0,-w*.6,h*.55,6,w*.6,h*.55,6,0,h,15],I=[0,1,2,2,1,3,2,3,4];
+        addTo(habitat,{P,I,N:normals(P,I,false)},{t:[x+rand()*55-27,y,z+rand()*55-27],R:rot3(a,0,0),
+          col:lin(k%3?'#617746':'#829748'),mat:(px,py)=>19.06+.42*py/h});
+      }
+    }else if(rand()<.48){
+      const size=9+rand()*24;
+      addTo(habitat,SPHL,{t:[x,y+size*.14,z],s:[size,size*.42,size*.78],col:lin('#918777'),mat:0});
+    }
+  }
+  const scenery=bake(habitat);
+  for(const _ of scenery)G3.owned.pop();
+  ch.feat=[...(ch.feat||[]),...scenery];
 }
 function chunksUpdate(){
   const ci=Math.floor(OP.x/CS),cj=Math.floor(OP.z/CS);let built=0,fb=0;
@@ -2047,17 +2078,26 @@ function habY(sp,x,z,f){const h=sp.h;
 function spawnLife(){
   const p=OP,lat=-p.z/UPD,lon=wrapLon(p.x/UPD),reg=regionAt(lat,lon),site=reefSite(lat,lon),list=(site?.fauna||LIFE[reg]).split(' '),d=depthAt(lat,lon),bio=biomeAt(lat,lon,d),sd=sargDensity(lat,lon);
   let n=0;for(const e of OCN.ents)if(Math.hypot(e.x-p.x,e.z-p.z)<4200)n++;
-  const cap=bio==='reef'?16:bio==='kelp'||bio==='grass'?12:10;if(n>=cap)return;
+  const cap=bio==='reef'?16:bio==='kelp'||bio==='grass'?12:10;if(n>=cap){const far=OCN.ents.findIndex(e=>Math.hypot(e.x-p.x,e.y-p.y,e.z-p.z)>1400);if(far<0)return;OCN.ents.splice(far,1)}
   const ok=id=>{const s=SPECIES[id],h=s.h;if(h==='reef')return bio==='reef';if(h==='kelp')return bio==='kelp';if(h==='floor')return d<120&&bio!=='deep';if(h==='sarg')return sd>0;if(h==='cold')return Math.abs(lat)>35;if(h==='deep')return d>800;return true};
   let pool=list.filter(ok);if(d>800&&Math.random()<.25)pool=DEEP_LIFE.slice();if(!pool.length)return;
+  const visibleFish=pool.filter(id=>SPECIES[id].t==='fish'&&SPECIES[id].h!=='deep');
   const food=pool.filter(id=>preyNutrition(B.species,p.size,SPECIES[id])>0);
-  const id=food.length&&Math.random()<.45?food[Math.floor(Math.random()*food.length)]:pool[Math.floor(Math.random()*pool.length)],sp=SPECIES[id];
+  const choices=!OCN.ents.length&&visibleFish.length?visibleFish:food.length&&Math.random()<.40?food:pool;
+  const id=choices[Math.floor(Math.random()*choices.length)],sp=SPECIES[id];
   if(sp.bad&&Math.random()<.6)return;
   if((sp.t==='whale'||id==='whaleshark'||id==='basking')&&Math.random()<.7)return;
-  const ang=p.yaw+(Math.random()-.5)*2.6,dist=site?65+Math.random()*125:(sp.e?1200:2200)+Math.random()*1400;let x=p.x+Math.cos(ang)*dist,z=p.z+Math.sin(ang)*dist;
+  const near=!OCN.ents.some(e=>Math.hypot(e.x-p.x,e.y-p.y,e.z-p.z)<640);
+  const ang=p.yaw+(Math.random()-.5)*(near?1.45:3.1);
+  const dist=site?75+Math.random()*115:near?190+Math.random()*250:360+Math.random()*510;
+  let x=p.x+Math.cos(ang)*dist,z=p.z+Math.sin(ang)*dist;
   if(id==='clown'){const an=nearChunks(p.x,p.z).flatMap(c=>c.anem);if(an.length){const a=an[Math.floor(Math.random()*an.length)];x=a[0];z=a[2]}}
   if(site&&siteDistance(site,-z/UPD,x/UPD)>site.radius)return;
-  const f=floorY(x,z);if(f>-90)return;const y=habY(sp,x,z,f);if(y<f+5)return;
+  const f=floorY(x,z);if(f>-65)return;
+  const movable=['fish','shark','ray','turtle','dolphin','whale','jelly','shrimp'].includes(sp.t);
+  let y=habY(sp,x,z,f);
+  if(movable&&near&&sp.h!=='deep'&&sp.h!=='floor')y=clamp(p.y-35-Math.random()*105,f+16,-22);
+  if(y<f+5)return;
   const e={id,sp,x,y,z,hx:x,hy:y,hz:z,range:homeRange(sp),bored:0,nCh:0,vx:0,vy:0,vz:0,yaw:Math.random()*TAU,pitch:0,ph:Math.random()*9,tt:0,cool:0,ty:y,mem:null,sc:.85+Math.random()*.3};
   if(sp.s){e.mem=[];const k=sp.s,R=sp.L*(1+Math.sqrt(k)*.5),a=e.yaw,v0=spSpeed(sp);for(let i=0;i<k;i++)e.mem.push({x:x+(Math.random()-.5)*R*1.6,y:y+(Math.random()-.5)*R*.5,z:z+(Math.random()-.5)*R,vx:Math.cos(a)*v0,vy:0,vz:Math.sin(a)*v0,ph:Math.random()*9,roll:0,yaw:a,pitch:0})}
   OCN.ents.push(e);
@@ -2365,6 +2405,7 @@ async function ocStart(beachId,saveId,entry){
   for(const id of ['ohud','sprint','driftB','eatB','hint'])$(id).classList.remove('hidden');
   glc.classList.remove('hidden');$('hint').textContent='Drag to steer: up to rise, down to dive';
   ocTip('start',sv?`Welcome back. Day ${Math.floor(OP.age)+1} of your journey.`:`You made it to the open ocean off ${b.name}. Find food, surface to breathe, and ride the currents.`,4.5);
+  for(let i=0;i<14&&OCN.ents.length<5;i++)spawnLife();
   ocSave();last=performance.now();
 }
 window.__oc={tp(lat,lon,y){OP.x=lon*UPD;OP.z=-lat*UPD;OP.y=y||-300;for(const [k,ch] of OCN.chunks){delMesh(ch.terr);if(ch.feat)ch.feat.forEach(delMesh)}OCN.chunks.clear();OCN.ents=[];for(let i=0;i<40;i++)chunksUpdate();for(let i=0;i<60;i++)spawnLife()},op:()=>OP,ents:()=>OCN.ents,ocn:()=>OCN,eat:()=>ocEat(),bio:()=>{const la=-OP.z/UPD,lo=wrapLon(OP.x/UPD),d=depthAt(la,lo);return [biomeAt(la,lo,d),d,floorY(OP.x,OP.z),OP.y]}};
@@ -2435,7 +2476,7 @@ function ocUpdate(dt){
   p.food=Math.max(0,p.food-dt*(ODRIFT?.65:p.rest?.13:.22));
   if(ODRIFT&&p.food<25){ODRIFT=false;$('driftB').classList.remove('on');ocTip('driftHungry','Your turtle stopped drifting to look for food.',4)}
   if(p.food<20)ocTip('hungry',B.species==='Leatherback'?'You are hungry. Look for jellyfish and salps in open water.':'You are hungry. Check floating seaweed, shallow feeding grounds, or open water for food.',4);if(p.food<=0)p.hp-=1.5*dt;
-  if(p.y<-(1700+(p.size-5)*110)){p.hp-=5*dt;ocTip('deep','You are diving too deep for your size. Head toward the surface.',3)}
+  if(p.y<-(2900+(p.size-5)*110)){p.hp-=5*dt;ocTip('deep','You are diving too deep for your size. Head toward the surface.',3)}
   if(p.food>30&&p.air>15&&p.inv<=0)p.hp=Math.min(100,p.hp+.5*dt);
   const days=dt*ts/180;
   p.age+=days;
@@ -2525,7 +2566,7 @@ function ocRender(){
   const {E,f}=ocCamera(),under=E[1]<0,lat=-p.z/UPD,lon=wrapLon(p.x/UPD),al=Math.abs(lat);
   const fwd=OCAM==='eye'?f:[p.x-E[0],p.y-E[1]+p.size,p.z-E[2]],fl=Math.hypot(...fwd),fn=fwd.map(v=>v/fl);
   const fov=OCAM==='eye'?1.35:1.15,as=W/Hh,V=lookAt([0,0,0],fn,[0,1,0]),VP=mat4mul(persp(fov,as,.4,14000),V.m);
-  const dawn=sstep(0,1,Math.min(1,p.age*4)),nightLight=B.night?(.38+.62*dawn):1;
+  const dawn=sstep(0,1,Math.min(1,p.age*4)),nightLight=B.night?(.62+.38*dawn):1;
   const warm=al<25?1:al<40?.55:.15,surfC=mixc(lin('#1d7a90'),lin('#2a9fb2'),warm),deepC=lin('#05233a'),depthE=Math.max(0,-E[1]);
   const dReal=depthAt(lat,lon),murk=clamp((dReal<60?(inBox(REEF_BOX,lat,lon)&&Math.abs(lat)<30?.15:.6):dReal<250?.3:0)+(al>32?.22:0),0,1),optics=waterOptics(murk);
   const waterC=mixc(surfC,lin('#2e6a58'),murk*.55),fogC=under?waterC:lin('#b8d6e6'),L=[.3,.85,.4].map(v=>v/Math.hypot(.3,.85,.4));
@@ -2540,7 +2581,7 @@ function ocRender(){
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,G3.stex);gl.activeTexture(gl.TEXTURE0);
   const off=[((E[0]%10000)+10000)%10000,((E[2]%10000)+10000)%10000];
   const setO=P=>{const u=P.u;gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uL,L);gl.uniform3fv(u.uLC,LC);gl.uniform3fv(u.uSky,sky);gl.uniform3fv(u.uGnd,gnd);gl.uniform3fv(u.uFog,fogC);gl.uniform1f(u.uFogD,fd);gl.uniform3fv(u.uEye,[0,0,0]);
-    gl.uniform1i(u.uShadow,1);gl.uniform1f(u.uShOn,0);gl.uniform1f(u.uExp,under?1.3:1.05);gl.uniform1f(u.uNight,0);gl.uniform1f(u.uSpecies,B.big?1:0);gl.uniform1f(u.uUnder,under?1:0);gl.uniform3fv(u.uKd,optics.kd);gl.uniform3fv(u.uBeam,optics.beam);gl.uniform1f(u.uSurf,-E[1]);gl.uniform2fv(u.uOff,off);gl.uniform2fv(u.uOffv,off);gl.uniform1f(u.uTf,t);gl.uniform1f(u.uTv,t)};
+    gl.uniform1i(u.uShadow,1);gl.uniform1f(u.uShOn,0);gl.uniform1f(u.uExp,under?1.7:1.05);gl.uniform1f(u.uNight,0);gl.uniform1f(u.uSpecies,B.big?1:0);gl.uniform1f(u.uUnder,under?1:0);gl.uniform3fv(u.uKd,optics.kd);gl.uniform3fv(u.uBeam,optics.beam);gl.uniform1f(u.uSurf,-E[1]);gl.uniform2fv(u.uOff,off);gl.uniform2fv(u.uOffv,off);gl.uniform1f(u.uTf,t);gl.uniform1f(u.uTv,t)};
   useProg(G3.obj);setO(G3.obj);
   const R=(x,y,z)=>[x-E[0],y-E[1],z-E[2]];
   const vis=(x,z,r)=>{const dx=x-E[0],dz=z-E[2],d=Math.hypot(dx,dz);return d<(under?5200:9000)+r&&(dx*fn[0]+dz*fn[2])>-r-d*.55};
@@ -2644,7 +2685,7 @@ function wmDraw(){
   for(const dd of OCN.disc){if(NAMED.find(n=>n.n===dd.n))continue;const x=X(dd.lon),y=Y(dd.lat);g.fillStyle='#7dffb0';g.beginPath();g.arc(x,y,3,0,TAU);g.fill()}
   const pl=-OP.z/UPD,plo=wrapLon(OP.x/UPD),px=X(plo),py=Y(pl);g.save();g.translate(px,py);g.rotate(OP.yaw);g.fillStyle='#fff';g.strokeStyle='#0b2440';g.lineWidth=2;g.beginPath();g.moveTo(11,0);g.lineTo(-7,-7);g.lineTo(-3,0);g.lineTo(-7,7);g.closePath();g.fill();g.stroke();g.restore();
   g.strokeStyle='rgba(255,255,255,.7)';g.beginPath();g.arc(px,py,14+3*Math.sin(performance.now()/300),0,TAU);g.stroke();
-  const reg=regionAt(pl,plo);$('wmInfo').innerHTML=WM.sel?WM.sel:`<b>You are here:</b> ${esc(placeName(pl,plo,reg))}<br>${fmtLL(pl,plo)} · day ${Math.floor(OP.age)+1} · ${Math.round(OP.dist).toLocaleString()} km travelled · ${OCN.disc.length} discoveries<br><span class="dim2">Arrows show surface currents. Orange: nesting beaches. Diamonds: tap to inspect a site. NOAA ETOPO relief and NOAA drifter annual means. Zero flow where observations are unavailable. Wildlife encounters, the dashed shipping route and the response exercise are simulated.</span>`;
+  const reg=regionAt(pl,plo);$('wmInfo').innerHTML=WM.sel?WM.sel:`<b>You are here:</b> ${esc(placeName(pl,plo,reg))}<br>${fmtLL(pl,plo)} · day ${Math.floor(OP.age)+1} · ${Math.round(OP.dist).toLocaleString()} km travelled · ${OCN.disc.length} discoveries<br><span class="dim2">Arrows show surface currents. Orange: nesting beaches. Diamonds: tap to inspect a site. NOAA ETOPO relief and NOAA drifter annual means. Zero flow where observations are unavailable. Habitat details, wildlife, the dashed shipping route and the response exercise are simulated.</span>`;
 }
 function wmPick(cx,cy){const c=$('wmc'),r=c.getBoundingClientRect(),ppd=WM.z*r.width/360,lo=wrapLon(WM.lon+(cx-r.left-r.width/2)/ppd),la=clamp(WM.lat-(cy-r.top-r.height/2)/ppd,-89,89);
   const pin=NAMED.reduce((best,site)=>{
