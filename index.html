@@ -1534,14 +1534,15 @@ function floorY(x,z){
 }
 function biomeAt(lat,lon,d){const al=Math.abs(lat);
   if(d<=.5)return 'land';
-  const coast=coastShelf(lat,lon);if(coast&&d<50){const patch=fbm2(lon*8,lat*8,3);if(coast.reef>.4&&patch>.37)return 'reef';if(coast.rock&&patch>1-coast.rock*.7)return 'rockyshelf';if(coast.reef<.2)return 'sand';}
+  const coast=coastShelf(lat,lon);if(coast&&d<180){const patch=fbm2(lon*8,lat*8,3);if(d<50&&coast.reef>.4&&patch>.37)return 'reef';if(d<70&&coast.rock>.5&&patch>1-coast.rock*.7)return 'rockyshelf';if(coast.reef<.2)return 'sand';}
   if(d<50&&al<30&&(inBox(REEF_BOX,lat,lon)&&fbm2(lon*2.2,lat*2.2,3)>.42))return 'reef';
   if(d<42&&inBox(KELP_BOX,lat,lon))return 'kelp';
   if(d<16&&al<35)return 'grass';
   if(d<220)return al>38?'coldshelf':'sand';
   return 'deep'}
 function sargDensity(lat,lon){let m=0;for(const b of SARG_BOX)if(lon>=b[0]&&lon<=b[1]&&lat>=b[2]&&lat<=b[3])m=Math.max(m,b[4]);return m}
-function regionAt(lat,lon){const Bx=(a,b,c,d)=>lon>=a&&lon<=b&&lat>=c&&lat<=d;
+function regionAt(lat,lon){const coast=coastShelf(lat,lon);if(coast)return coast.region;
+  const Bx=(a,b,c,d)=>lon>=a&&lon<=b&&lat>=c&&lat<=d;
   if(lat>66)return 'arctic';if(lat<-56)return 'south';
   if(Bx(-98,-81,18,31))return 'gulfmex';
   if(Bx(-89,-59,8,23.5)||Bx(-82,-74,23.5,27))return 'carib';
@@ -1708,12 +1709,12 @@ const LIFE={
  open:'flyingfish ytuna oceanicwt moonjelly salp mahi combjelly plastic'};
 // Shelf habitats are illustrative zones around the six starting coasts.
 const COAST_SHELF={
- tortuguero:{bed:'#a89573',reef:.08,life:'stingray moonjelly dolphin'},
- archie:{bed:'#c4b698',reef:.12,life:'adultlogger stingray yellowtail'},
- raine:{bed:'#d6c7a1',reef:.68,life:'adultgreen palettetang idol bluespot'},
- ostional:{bed:'#777267',reef:0,rock:.75,life:'kingangel ytsurg coastolive'},
- rancho:{bed:'#9f947c',reef:0,rock:.05,life:'coastkemp stingray moonjelly'},
- grande:{bed:'#9e8c73',reef:.04,life:'coastleather moonjelly dolphin'}
+ tortuguero:{region:'carib',bed:'#a89573',reef:.08,life:'stingray moonjelly dolphin'},
+ archie:{region:'carib',bed:'#c4b698',reef:.12,life:'adultlogger stingray yellowtail'},
+ raine:{region:'gbr',bed:'#d6c7a1',reef:.68,life:'adultgreen palettetang idol bluespot'},
+ ostional:{region:'etpac',bed:'#777267',reef:0,rock:.75,life:'kingangel ytsurg coastolive'},
+ rancho:{region:'gulfmex',bed:'#9f947c',reef:0,rock:.05,life:'coastkemp stingray moonjelly'},
+ grande:{region:'carib',bed:'#9e8c73',reef:.04,life:'coastleather moonjelly dolphin'}
 };
 function coastShelf(lat,lon){
   for(const id in COAST_SHELF){const [a,b]=BEACH_GEO[id];if(Math.hypot(lat-a,wrapLon(lon-b)*Math.cos(a*Math.PI/180))<.62)return COAST_SHELF[id]}
@@ -1874,7 +1875,7 @@ function chunkBuild(ci,cj){
     const lat=-z/UPD,lon=wrapLon(x/UPD),d=depthAt(lat,lon),al=Math.abs(lat),hot=sampleGrid(WD.hot,lat,lon);
     let c=d<=.5||h>0?(h>250?grassL:landS):d>300?mud:al<30?tropS:al<45?tempS:cold;
     if(d>.5&&d<60&&al<30&&inBox(REEF_BOX,lat,lon))c=mixc(c,reefS,.5);
-    const coast=coastShelf(lat,lon);if(coast&&d>.5&&d<60)c=mixc(c,lin(coast.bed),.68);
+    const coast=coastShelf(lat,lon);if(coast&&d>.5&&d<180)c=mixc(c,lin(coast.bed),.68);
     if(hot>.35&&d>.5)c=mixc(c,volc,Math.min(1,(hot-.35)*2));
     if(ny<.82&&h<0)c=mixc(c,rock,Math.min(1,(.82-ny)*4));
     const v=vnoise(x*.004,z*.004);C.push(...c.map(q=>q*(.85+.3*v)));M.push(16);
