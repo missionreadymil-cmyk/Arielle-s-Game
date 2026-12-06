@@ -125,7 +125,7 @@ dt{color:var(--soft)}dd{margin:0}
     <div class="ob"><span class="lab">Health</span><div class="bar hp"><i id="oHp"></i></div></div>
     <div class="ob"><span class="lab">Energy</span><div class="bar"><i id="oEn"></i></div></div>
     <span class="sp"></span>
-    <button class="hb" id="oMapB">Map</button><button class="hb" id="oCamB">Behind</button><button class="hb" id="oPauseB" aria-label="Pause">II</button>
+    <button class="hb" id="oMapB">Map</button><button class="hb hidden" id="rescueB">Alert rescue crew</button><button class="hb" id="oCamB">Behind</button><button class="hb" id="oPauseB" aria-label="Pause">II</button>
   </div>
   <div id="oInfo"></div>
 </div>
@@ -339,7 +339,7 @@ addEventListener('keydown',e=>{
   keys[e.code]=true;
   if(phase==='play'||phase==='intro'){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='Escape'||e.code==='KeyP')pause(true);if(e.code==='KeyV')setView(view==='eye'?'map':'eye')}
   else if(phase==='pause'&&(e.code==='Escape'||e.code==='KeyP'))pause(false);
-  else if(phase==='ocean'){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyM')wmOpen();if(e.code==='KeyV')ocCam();if(e.code==='KeyF')ocDrift();if(e.code==='KeyE')ocEat();if(e.code==='Escape'||e.code==='KeyP')ocPause(true)}
+  else if(phase==='ocean'){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyM')wmOpen();if(e.code==='KeyV')ocCam();if(e.code==='KeyF')ocDrift();if(e.code==='KeyE')ocEat();if(e.code==='KeyR')alertCrew();if(e.code==='Escape'||e.code==='KeyP')ocPause(true)}
   else if(phase==='omap'&&(e.code==='KeyM'||e.code==='Escape'))wmClose();
   else if(phase==='opause'&&(e.code==='Escape'||e.code==='KeyP'))ocPause(false);
 });
@@ -365,7 +365,7 @@ $('viewB').onclick=()=>setView(view==='eye'?'map':'eye');
 function ocPause(on){if(on&&phase==='ocean'){phase='opause';ocSave();$('pause').classList.remove('hidden');$('resume').focus()}else if(!on&&phase==='opause'){phase='ocean';$('pause').classList.add('hidden');last=performance.now()}}
 function ocCam(){OCAM=OCAM==='eye'?'chase':'eye';$('oCamB').textContent=OCAM==='eye'?'Behind':'Eyes'}
 function ocDrift(){if(!OP)return;if(OP.y<-14){ocTip(null,'Swim up to the surface to drift with the current.',2.5);return}ODRIFT=!ODRIFT;$('driftB').classList.toggle('on',ODRIFT);if(ODRIFT)ocTip('drift','Drifting with the current. Days pass quickly; you still get hungry. Steer to stop.',4)}
-$('oMapB').onclick=wmOpen;$('oCamB').onclick=ocCam;$('oPauseB').onclick=()=>ocPause(true);$('driftB').onclick=ocDrift;$('eatB').onclick=()=>ocEat();$('wmClose').onclick=wmClose;
+$('rescueB').onclick=alertCrew;$('oMapB').onclick=wmOpen;$('oCamB').onclick=ocCam;$('oPauseB').onclick=()=>ocPause(true);$('driftB').onclick=ocDrift;$('eatB').onclick=()=>ocEat();$('wmClose').onclick=wmClose;
 $('wmZin').onclick=()=>{WM.z=Math.min(720,WM.z*1.6);wmDraw()};$('wmZout').onclick=()=>{WM.z=Math.max(1,WM.z/1.6);wmDraw()};$('wmMe').onclick=()=>{WM.lat=-OP.z/UPD;WM.lon=wrapLon(OP.x/UPD);WM.sel=null;wmDraw()};
 {const c=$('wmc');let dr=null;c.addEventListener('pointerdown',e=>{dr={x:e.clientX,y:e.clientY,lat:WM.lat,lon:WM.lon,m:0};try{c.setPointerCapture(e.pointerId)}catch(_){}});
  c.addEventListener('pointermove',e=>{if(!dr)return;const ppd=WM.z*c.getBoundingClientRect().width/360,dx=e.clientX-dr.x,dy=e.clientY-dr.y;dr.m=Math.max(dr.m,Math.hypot(dx,dy));WM.lon=wrapLon(dr.lon-dx/ppd);WM.lat=clamp(dr.lat+dy/ppd,-85,85);wmDraw()});
@@ -1538,7 +1538,14 @@ const VERIFIED_SITES=[
     source:'https://blog.qm.qld.gov.au/2021/05/19/museum-revealed-podcast-ep-14-what-its-like-to-be-a-maritime-archaeologist-with-dr-maddy-mcallister/',
     f:'A steamship lost in 1911. Much of the hull rests on its side and supports coral and marine life.'}
 ];
-const NAMED=[
+const M13={n:'Winch Hole · M13',t:'wreck',lat:25+.624/60,lon:-(80+22.432/60),
+  source:'https://floridakeys.noaa.gov/shipwrecks/winch-hole.html',
+  f:'Modeled windlass, chain and hull remnants near the documented M13 buoy. The wreck’s identity is unconfirmed.'};
+const RESCUE={n:'Wildlife response exercise',t:'care',lat:24.54,lon:-81.381,
+  source:'https://www.fisheries.noaa.gov/topic/marine-life-distress/what-you-can-do',
+  f:'A simulated rescue near Looe Key. Approach the entangled turtle and alert the response crew.'};
+const SHIPPING=[[24.12,-82.45],[24.18,-81.82],[24.35,-81.2],[24.65,-80.61],[25.08,-80.09],[25.57,-79.88]];
+const NAMED=[M13,RESCUE,
  ...VERIFIED_SITES,
  {n:'Atocha wreck site',t:'wreck',lat:24.53,lon:-82.33,f:'A Spanish treasure galleon lost in a 1622 hurricane near the Florida Keys.'},
  {n:'RMS Rhone wreck',t:'wreck',lat:18.37,lon:-64.54,f:'A mail ship wrecked in an 1867 hurricane in the British Virgin Islands.'},
@@ -1998,12 +2005,27 @@ function chunkBuild(ci,cj){
 }
 function chunkFeatures(ch){
   // Survey positions are map records. Do not generate unmeasured reef, bottom or wreck geometry.
-  for(const site of VERIFIED_SITES){
+  for(const site of [...VERIFIED_SITES,M13]){
     const x=site.lon*UPD,z=-site.lat*UPD;
-    if(x>=ch.x0&&x<ch.x0+CS&&z>=ch.z0&&z<ch.z0+CS)
-      ch.pois.push({n:site.n,t:site.t,x,y:floorY(x,z),z,f:site.f,source:site.source});
+    if(x<ch.x0||x>=ch.x0+CS||z<ch.z0||z>=ch.z0+CS)continue;
+    const y=floorY(x,z);
+    ch.pois.push({n:site.n,t:site.t,x,y,z,f:site.f,source:site.source});
+    if(site===M13&&y<0){
+      const b=batch(),lx=x-ch.x0,lz=z-ch.z0,iron=lin('#704939'),wood=lin('#493d33');
+      const cylinder=(t,a,w,h)=>addTo(b,loft([ring(-w,0,0,h),ring(w,0,0,h)],14,true),{t,R:rot3(a,0,0),col:iron,mat:0});
+      cylinder([lx,y+17,lz],0,32,8);
+      for(const side of [-1,1]){
+        cylinder([lx+side*20,y+17,lz],0,4,17);
+        addTo(b,BOXR,{t:[lx+side*22,y+6,lz],s:[5,8,23],col:wood,mat:0});
+      }
+      for(let i=0;i<9;i++)cylinder([lx+30+i*4,floorY(x+30+i*4,z+i*2)+2,lz+i*2],i%2?1:.35,3,1.2);
+      for(let i=0;i<6;i++)addTo(b,BOXR,{t:[lx-33+i*12,floorY(x-33+i*12,z+34)+2,lz+34],
+        R:rot3(.27*i,0,0),s:[12,2,3],col:wood,mat:0});
+      ch.feat=bake(b);
+      for(const _ of ch.feat)G3.owned.pop();
+    }
   }
-  ch.feat=[];
+  ch.feat??=[];
 }
 function chunksUpdate(){
   const ci=Math.floor(OP.x/CS),cj=Math.floor(OP.z/CS);let built=0,fb=0;
@@ -2175,10 +2197,104 @@ function newJourney(slots){
   return {id:globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),
     number:Math.max(0,...slots.map(slot=>slot.number))+1,ended:false};
 }
+function routeBoat(route,fraction){
+  const t=clamp(fraction,0,1)*(route.length-1),i=Math.min(Math.floor(t),route.length-2),q=t-i,a=route[i],b=route[i+1];
+  return {x:(a[1]+(b[1]-a[1])*q)*UPD,z:-(a[0]+(b[0]-a[0])*q)*UPD,y:0,yaw:Math.atan2(a[0]-b[0],b[1]-a[1])};
+}
+function boatMeshes(){
+  if(G3.boatMeshes)return G3.boatMeshes;
+  const meshes={};
+  for(const kind of ['cargo','fishing','rescue']){
+    const b=batch(),cargo=kind==='cargo',rescue=kind==='rescue',L=cargo?480:140,W=cargo?47:25;
+    const hull=lin(cargo?'#304756':rescue?'#d9dfd8':'#486778');
+    addTo(b,loft([[-.5,.35],[-.4,.86],[-.14,1],[.25,.92],[.44,.46],[.5,.06]].map(([x,w])=>ring(x*L,3,0,(cargo?25:12)*w,W*w)),16,true),{col:(x,y)=>y<0?lin('#58372f'):hull,mat:0});
+    const box=(x,y,z,a,h,w,col)=>addTo(b,BOXR,{t:[x,y,z],s:[a,h,w],col:lin(col),mat:0});
+    box(cargo?-145:8,cargo?37:18,0,cargo?42:26,cargo?22:13,W*.79,'#e1e4d8');
+    box(cargo?-109:30,cargo?41:20,0,5,4,W*.74,'#284653');
+    if(cargo)for(let i=0;i<6;i++)for(const side of [-1,1])box(-78+i*42,33,side*19,18,10+i%2*6,14,['#a15548','#607b77','#adad82'][i%3]);
+    else{box(-42,14,0,18,2,20,rescue?'#e89442':'#95ac9d');box(-35,30,-18,2,17,2,'#d6dcd3')}
+    meshes[kind]=bake(b);
+  }
+  const gear=batch(),crew=batch();
+  addTo(gear,TUBE,{col:lin('#c4a077'),mat:0});
+  addTo(crew,SPHQ(),{t:[0,4,0],s:[3.4,5.8,2.5],col:lin('#ed9c48'),mat:0});
+  addTo(crew,SPHQ(),{t:[0,11,0],s:[2.4,2.7,2.4],col:lin('#273843'),mat:0});
+  meshes.line=bake(gear);meshes.crew=bake(crew);
+  G3.perm.push(...Object.values(meshes).flat());
+  return G3.boatMeshes=meshes;
+}
+function rescueTarget(){
+  const x=RESCUE.lon*UPD,z=-RESCUE.lat*UPD;
+  return {x,z,y:Math.max(floorY(x,z)+45,-88)};
+}
+function alertCrew(){
+  if(phase!=='ocean'||!OCN.response||OCN.response.stage!==0||OP.hp<=0)return;
+  const spot=rescueTarget();
+  if(Math.hypot(OP.x-spot.x,OP.y-spot.y,OP.z-spot.z)>190)return;
+  OCN.response.stage=1;ocSave();
+  ocTip(null,'Crew alerted. Give the entangled turtle space.',5);
+}
+const RESPONSE_STEPS=[
+  null,[7,'The response boat has arrived. The crew assesses the turtle.'],
+  [5,'A trained responder frees the turtle and recovers the line.'],
+  [6,'The crew checks the turtle before releasing it.'],
+  [4,'The turtle swims free. The recovered gear is aboard.']
+];
+function updateBoats(dt){
+  const p=OP,lat=-p.z/UPD,lon=wrapLon(p.x/UPD),r=OCN.response;
+  if(lat<23.8||lat>25.85||lon<-82.8||lon>-79.55){OCN.boats=[];$('rescueB').classList.add('hidden');return}
+  const boats=[];
+  for(const dir of [1,-1]){
+    const f=(OCN.t*.004+(dir>0?.14:.51))%1,boat=routeBoat(SHIPPING,dir>0?f:1-f);
+    boat.x+=Math.sin(boat.yaw)*dir*110;boat.z-=Math.cos(boat.yaw)*dir*110;
+    if(depthAt(-boat.z/UPD,boat.x/UPD)>20)boats.push({...boat,yaw:boat.yaw+(dir<0?Math.PI:0),kind:'cargo'});
+  }
+  const fishing={x:-80.283*UPD,z:-24.973*UPD,y:0,yaw:-.36,kind:'fishing'};
+  if(depthAt(-fishing.z/UPD,fishing.x/UPD)>8)boats.push(fishing);
+  const spot=rescueTarget(),range=Math.hypot(p.x-spot.x,p.z-spot.z),step=RESPONSE_STEPS[r.stage];
+  if(r.stage>0)r.time=Math.min(20,r.time+dt);
+  if(step&&r.time>=step[0]){r.stage++;r.time=0;ocSave();if(range<1300)ocTip(null,step[1],5)}
+  const arrival=r.stage===1?r.time/7:r.stage===5?Math.max(0,1-r.time/8):1;
+  if(r.stage>0&&arrival>0)boats.push({kind:'rescue',x:spot.x-35+(1-arrival)*580,z:spot.z+28+(1-arrival)*200,y:0,yaw:-2.81});
+  OCN.boats=boats;
+  const close=r.stage===0&&Math.hypot(range,p.y-spot.y)<=190;
+  $('rescueB').classList.toggle('hidden',!close);
+  if(close)ocTip('rescueNear','Turtle entangled. Select Alert rescue crew or press R.',6);
+  for(const boat of boats){
+    if(boat.kind==='rescue')continue;
+    const dx=p.x-boat.x,dz=p.z-boat.z,c=Math.cos(boat.yaw),q=Math.sin(boat.yaw),along=dx*c+dz*q,side=-dx*q+dz*c,cargo=boat.kind==='cargo';
+    if(p.y>-(cargo?35:22)&&Math.abs(along)<(cargo?225:65)&&Math.abs(side)<(cargo?44:24))ocHurt(cargo?16:10,'A hull passed too close near the surface.',boat);
+    else if(cargo&&p.y>-62&&Math.abs(along)<500&&Math.abs(side)<110)ocTip('ship','A cargo ship is passing overhead. Swim clear before surfacing.',4);
+    if(!cargo&&p.y<0&&p.y>-130&&Math.abs(along+36)<11&&Math.abs(side-32)<11)ocHurt(7,'You brushed a fishing line. Swim clear of the gear.',boat);
+  }
+}
+function drawBoats(R,vis){
+  const spot=rescueTarget(),r=OCN.response,boats=OCN.boats||[],near=r&&vis(spot.x,spot.z,160);
+  if(!near&&!boats.length)return;
+  const m=boatMeshes();
+  for(const boat of boats){
+    if(!vis(boat.x,boat.z,380))continue;
+    const o=node(...R(boat.x,Math.sin(OCN.t*1.4+boat.x*.01)*2,boat.z),-boat.yaw,Math.sin(OCN.t*.9)*.035);
+    part(m[boat.kind],o,0,0,0,0,0,0,1,1,1);
+    if(boat.kind==='fishing')limb2(o,[-36,18,28],[-36,-130,32],.8,.8,null,m.line);
+    if(boat.kind==='rescue')part(m.crew,o,-28,17,6,0,0,0,1,1,1);
+  }
+  if(!near||r.stage===5&&r.time>=8)return;
+  const out=r.stage===5?r.time:0;
+  drawEnt({id:'adultgreen',sp:SPECIES.adultgreen,sc:1,yaw:.6,pitch:0},spot.x+out*31,spot.y,spot.z+out*21,OCN.t*(out?2:.7),R);
+  if(r.stage<3||r.stage===3&&r.time<4){
+    const o=node(...R(spot.x,spot.y,spot.z)),rope=[[-35,-4,-11],[-16,15,8],[3,3,28],[20,-11,1],[5,8,-25],[-22,1,-14],[-35,-4,-11]];
+    for(let i=1;i<rope.length;i++)limb2(o,rope[i-1],rope[i],1.3,1.3,null,m.line);
+  }
+  if(r.stage>=2&&r.stage<=4){
+    const down=r.stage===2?sstep(0,5,r.time):r.stage===4?1-sstep(0,4,r.time):1;
+    part(m.crew,node(...R(spot.x+22,(spot.y+5)*down,spot.z+14)),0,0,0,0,0,1.2,1,1,1);
+  }
+}
 function ocSave(ended=false){
   if(!OP||!activeJourney)return;
   const {x,y,z,yaw,hp,food,air,en,age,growth,night,dist,beach}=OP;
-  const state={x,y,z,yaw,hp,food,air,en,age,growth,night,dist,beach,careVersion:1,trail:OCN.trail.slice(-600),disc:OCN.disc,eaten:OCN.eaten||0};
+  const state={x,y,z,yaw,hp,food,air,en,age,growth,night,dist,beach,careVersion:1,response:OCN.response?{...OCN.response}:null,trail:OCN.trail.slice(-600),disc:OCN.disc,eaten:OCN.eaten||0};
   const slot={...activeJourney,state,ended};
   if(!writeJourneys([...journeys().filter(v=>v.id!==slot.id),slot])){
     if(!OCN.tips.storage)ocTip('storage','This browser could not save your turtle. Keep this tab open to continue.',6);
@@ -2240,6 +2356,7 @@ async function ocStart(beachId,saveId,entry){
   if(entry){OP.y=-6;OP.en=entry.en;OP.hp=55+15*entry.hp;OCAM=entry.eye?'eye':'chase'}
   ODRIFT=false;$('driftB').classList.remove('on');$('oCamB').textContent=OCAM==='eye'?'Behind':'Eyes';
   OCN.lunge=0;OCN.eatCd=0;OCN.bite=0;OCN.stroke=0;OCN.breath=0;OCN.entry=entry?2.8:0;OCN.t=0;
+  OCN.response=sv?.response||{stage:0,time:0};OCN.boats=[];$('rescueB').classList.add('hidden');
   OCN.trail=sv&&sv.trail?sv.trail:[[lat,lon]];OCN.disc=sv&&sv.disc?sv.disc:[];OCN.eaten=sv?sv.eaten||0:0;OCN.region=null;OCN.place=null;OCN.saveT=10;OCN.spawnT=0;OCN.trT=0;OCN.flash=0;
   {const dir=[0,0];for(let a=0;a<16;a++){const t=a/16*TAU;const dd=depthAt(lat+Math.sin(t)*.3,lon+Math.cos(t)*.3);if(dd>dir[1]){dir[0]=t;dir[1]=dd}}if(!sv)OP.yaw=Math.atan2(-Math.sin(dir[0]),Math.cos(dir[0]))}
   for(let i=0;i<9;i++)chunksUpdate();
@@ -2340,6 +2457,7 @@ function ocUpdate(dt){
   updateLife(dt);
   if(OCN.vents.length&&Math.random()<dt*20){for(const v of OCN.vents)if(Math.hypot(v[0]-p.x,v[2]-p.z)<3000){OCN.bub=OCN.bub||[];OCN.bub.push([v[0]+(Math.random()-.5)*60,v[1],v[2]+(Math.random()-.5)*60,2+Math.random()*4])}}
   if(OCN.bub){for(const b of OCN.bub)b[1]+=(40+b[3]*8)*dt;OCN.bub=OCN.bub.filter(b=>b[1]<-2).slice(-300)}
+  if(p.hp>0)updateBoats(dt);
   if(p.hp<=0){ocDie();return}
   if(surfG&&AC){
     const swell=.78+.22*Math.sin(OCN.t*1.4);
@@ -2427,6 +2545,7 @@ function ocRender(){
   const R=(x,y,z)=>[x-E[0],y-E[1],z-E[2]];
   const vis=(x,z,r)=>{const dx=x-E[0],dz=z-E[2],d=Math.hypot(dx,dz);return d<(under?5200:9000)+r&&(dx*fn[0]+dz*fn[2])>-r-d*.55};
   for(const ch of OCN.chunks.values()){const cx=ch.x0+CS/2,cz=ch.z0+CS/2;if(!vis(cx,cz,CS*.75))continue;const n=node(...R(ch.x0,0,ch.z0));part(ch.terr,n,0,0,0,0,0,0,1,1,1);if(ch.feat)part(ch.feat,n,0,0,0,0,0,0,1,1,1)}
+  drawBoats(R,vis);
   const jel=[];
   for(const e of OCN.ents){if(!vis(e.cx??e.x,e.cz??e.z,e.sp.L*4))continue;if(e.sp.t==='jelly'||e.sp.t==='plastic'){jel.push(e);continue}
     if(e.mem)for(const m of e.mem)drawEnt(e,m.x,m.y,m.z,m.ph,R,m.yaw,m.pitch,m.roll);else drawEnt(e,e.x,e.y,e.z,e.ph,R)}
@@ -2520,11 +2639,12 @@ function wmDraw(){
   g.fillStyle='rgba(220,240,255,.55)';for(const [n,la,lo] of OCL){if(WM.z<1.5&&n.length>14&&!n.includes('Ocean'))continue;g.fillText(n,X(lo),Y(la))}
   const trail=OCN.trail;g.strokeStyle='#ffd27a';g.lineWidth=2;g.beginPath();trail.forEach(([la,lo],i)=>{const x=X(lo),y=Y(la);if(i&&Math.abs(lo-trail[i-1][1])>180)g.moveTo(x,y);else i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
   for(const b of BEACHES){const [la,lo]=BEACH_GEO[b.id];const x=X(lo),y=Y(la);g.fillStyle='#ffb070';g.beginPath();g.arc(x,y,4,0,TAU);g.fill();if(WM.z>3){g.fillStyle='#fff';g.fillText(b.name,x+7,y+4)}}
+  if(WM.z>5){g.beginPath();g.strokeStyle='#e7b888';g.setLineDash([6,5]);SHIPPING.forEach(([la,lo],i)=>i?g.lineTo(X(lo),Y(la)):g.moveTo(X(lo),Y(la)));g.stroke();g.setLineDash([])}
   for(const nm of NAMED){const x=X(nm.lon),y=Y(nm.lat),found=OCN.disc.find(d=>d.n===nm.n);g.fillStyle=found?'#7dffb0':'rgba(255,255,255,.6)';g.save();g.translate(x,y);g.rotate(Math.PI/4);g.fillRect(-3.5,-3.5,7,7);g.restore();if(WM.z>12){g.fillStyle='rgba(255,255,255,.85)';g.fillText(nm.n,x+7,y+4)}}
   for(const dd of OCN.disc){if(NAMED.find(n=>n.n===dd.n))continue;const x=X(dd.lon),y=Y(dd.lat);g.fillStyle='#7dffb0';g.beginPath();g.arc(x,y,3,0,TAU);g.fill()}
   const pl=-OP.z/UPD,plo=wrapLon(OP.x/UPD),px=X(plo),py=Y(pl);g.save();g.translate(px,py);g.rotate(OP.yaw);g.fillStyle='#fff';g.strokeStyle='#0b2440';g.lineWidth=2;g.beginPath();g.moveTo(11,0);g.lineTo(-7,-7);g.lineTo(-3,0);g.lineTo(-7,7);g.closePath();g.fill();g.stroke();g.restore();
   g.strokeStyle='rgba(255,255,255,.7)';g.beginPath();g.arc(px,py,14+3*Math.sin(performance.now()/300),0,TAU);g.stroke();
-  const reg=regionAt(pl,plo);$('wmInfo').innerHTML=WM.sel?WM.sel:`<b>You are here:</b> ${esc(placeName(pl,plo,reg))}<br>${fmtLL(pl,plo)} · day ${Math.floor(OP.age)+1} · ${Math.round(OP.dist).toLocaleString()} km travelled · ${OCN.disc.length} discoveries<br><span class="dim2">Arrows show surface currents. Orange: nesting beaches. Diamonds: tap to inspect a site. NOAA ETOPO relief and NOAA drifter annual means. Zero flow where observations are unavailable. Wildlife encounters are simulated.</span>`;
+  const reg=regionAt(pl,plo);$('wmInfo').innerHTML=WM.sel?WM.sel:`<b>You are here:</b> ${esc(placeName(pl,plo,reg))}<br>${fmtLL(pl,plo)} · day ${Math.floor(OP.age)+1} · ${Math.round(OP.dist).toLocaleString()} km travelled · ${OCN.disc.length} discoveries<br><span class="dim2">Arrows show surface currents. Orange: nesting beaches. Diamonds: tap to inspect a site. NOAA ETOPO relief and NOAA drifter annual means. Zero flow where observations are unavailable. Wildlife encounters, the dashed shipping route and the response exercise are simulated.</span>`;
 }
 function wmPick(cx,cy){const c=$('wmc'),r=c.getBoundingClientRect(),ppd=WM.z*r.width/360,lo=wrapLon(WM.lon+(cx-r.left-r.width/2)/ppd),la=clamp(WM.lat-(cy-r.top-r.height/2)/ppd,-89,89);
   const pin=NAMED.reduce((best,site)=>{
