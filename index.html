@@ -841,8 +841,19 @@ function glInit(){
   function prog(vs,fs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,0,'aP');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
     const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name.replace('[0]','')]=gl.getUniformLocation(p,a.name)}
     return {p,u,aP:gl.getAttribLocation(p,'aP'),aN:gl.getAttribLocation(p,'aN'),aC:gl.getAttribLocation(p,'aC'),aM:gl.getAttribLocation(p,'aM')}}
-  G3.obj=prog(`attribute vec3 aP,aN,aC;attribute float aM;uniform mat4 uVP,uM;uniform mat3 uNM;uniform float uTv;uniform vec2 uOffv;uniform vec3 uSwim;varying vec3 vW,vN,vO,vC;varying float vM;
-    void main(){vec3 p=aP,n=aN;if(uSwim.x>0.){float q=clamp(.5-aP.x/uSwim.x,0.,1.),ph=uSwim.y-q*3.2;float a=uSwim.z;p.z+=uSwim.x*a*q*q*sin(ph);float slope=-a*(2.*q*sin(ph)-3.2*q*q*cos(ph));n.x-=slope*n.z;}vec4 w=uM*vec4(p,1.);if(aM>18.5&&aM<19.95){float sw=(aM-19.)*1.1;vec2 q=w.xz+uOffv;w.x+=sin(uTv*1.1+q.x*.004+q.y*.003)*sw*60.;w.z+=cos(uTv*.9+q.y*.004)*sw*40.;}vW=w.xyz;vN=uNM*n;vO=aP;vC=aC;vM=aM;gl_Position=uVP*w;}`,
+  G3.obj=prog(`attribute vec3 aP,aN,aC;attribute float aM;uniform mat4 uVP,uM;uniform mat3 uNM;uniform float uTv;uniform vec2 uOffv;uniform vec4 uSwim;uniform vec3 uSwimShape;varying vec3 vW,vN,vO,vC;varying float vM;
+    void main(){vec3 p=aP,n=aN;if(uSwim.x>0.){
+      float along=.5-(aP.x+uSwimShape.z)/uSwim.x;
+      float q=max(0.,(along-uSwimShape.x)/(1.-uSwimShape.x));
+      float ph=uSwim.y-q*uSwimShape.y, wave=sin(ph);
+      p.z+=uSwim.x*q*q*(uSwim.z*wave+uSwim.w);
+      float slope=-(2.*q*(uSwim.z*wave+uSwim.w)-q*q*uSwim.z*uSwimShape.y*cos(ph))/(1.-uSwimShape.x);
+      n.x-=slope*n.z;
+    }else if(uSwim.x<0.){
+      float span=-uSwim.x,q=max(aP.z/span,0.),ph=uSwim.y-q*uSwimShape.y;
+      p.y+=span*uSwim.z*q*q*sin(ph);
+      n.z-=uSwim.z*(2.*q*sin(ph)-q*q*uSwimShape.y*cos(ph))*n.y;
+    }vec4 w=uM*vec4(p,1.);if(aM>18.5&&aM<19.95){float sw=(aM-19.)*1.1;vec2 q=w.xz+uOffv;w.x+=sin(uTv*1.1+q.x*.004+q.y*.003)*sw*60.;w.z+=cos(uTv*.9+q.y*.004)*sw*40.;}vW=w.xyz;vN=uNM*n;vO=aP;vC=aC;vM=aM;gl_Position=uVP*w;}`,
     HP+`varying vec3 vW,vN,vO,vC;varying float vM;uniform vec3 uTint;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb;uniform vec2 uOff;${COMMON}${LIGHT}
     float scute(vec3 o,out float cid){float ax=o.x/9.,az=o.z/7.4,r=length(vec2(ax,az*1.04)),d;
       if(r>.83){float a=atan(az,ax)/6.2832*24.,fa=fract(a);d=min(r-.83,min(fa,1.-fa)*6.2832*r/24.);cid=floor(a)+40.;}
@@ -1828,7 +1839,7 @@ function mJellySp(sp){
   if(k!=='box'&&k!=='comb')for(let i=0;i<4;i++){const a=i/4*TAU;addTo(bt,loft(Array.from({length:4},(_,j)=>ring(Math.cos(a)*L*.08,-j*L*.3,Math.sin(a)*L*.08,L*.04*(1-j*.2))),5,false),{col:c,mat:0})}
   return {body:bake(bt)};
 }
-function mEelSp(sp){const L=sp.L,c=lin(sp.c[0]),c2=lin(sp.c[1]),bt=batch();const rs=[];for(let i=0;i<=16;i++){const t=i/16;rs.push(ring((t-.5)*L,0,Math.sin(t*TAU*1.2)*L*.06,L*.035*(t>.9?(1-t)*8+.2:Math.min(1,t*6+.2)),L*.03*(t>.9?(1-t)*8+.2:Math.min(1,t*6+.2))))}
+function mEelSp(sp){const L=sp.L,c=lin(sp.c[0]),c2=lin(sp.c[1]),bt=batch();const rs=[];for(let i=0;i<=16;i++){const t=i/16;rs.push(ring((t-.5)*L,0,0,L*.035*(t>.9?(1-t)*8+.2:Math.min(1,t*6+.2)),L*.03*(t>.9?(1-t)*8+.2:Math.min(1,t*6+.2))))}
   addTo(bt,loft(rs,10,true),{col:(x)=>sp.k==='krait'?((x/L+.5)*18%1<.5?c:c2):mixc(c,c2,ihash(Math.floor(x*.3),3)),mat:sp.k==='krait'?24:2});
   for(const s of [-1,1])addTo(bt,SPHL,{t:[L*.46,L*.02,s*L*.025],s:[L*.006,L*.006,L*.006],col:[.01,.01,.01],mat:8});
   return {body:bake(bt)}}
@@ -2053,11 +2064,15 @@ function swimCadence(sp,speed){
   return 3.6+Math.min(6,speed/sp.L*2.5);
 }
 function swimOrientation(m,dt,sp){
-  const speed=Math.hypot(m.vx,m.vz);if(speed<1)return;
+  const speed=Math.hypot(m.vx,m.vz);
+  const effort=clamp(Math.hypot(speed,m.vy)/spSpeed(sp),0,1.6);
+  m.effort=(m.effort||0)+(effort-(m.effort||0))*(1-Math.exp(-dt*4));
+  if(speed<1){m.bend=(m.bend||0)*Math.exp(-dt*5);return;}
   // Keep the steering heading separate from the eased model pose.
   const yaw=Math.atan2(m.vz,m.vx),prior=m.drawYaw??m.yaw,k=1-Math.exp(-dt*(sp.L>150?3:6));
   const dyaw=angDiff(yaw,prior);m.yaw=yaw;m.drawYaw=prior+dyaw*k;
   const targetPitch=Math.atan2(m.vy,speed)*.7,bank=clamp(-dyaw*.65,-.48,.48);
+  m.bend=(m.bend||0)+(clamp(dyaw*.95,-1,1)-(m.bend||0))*(1-Math.exp(-dt*6));
   m.pitch+=(targetPitch-m.pitch)*k;m.roll=(m.roll||0)+(bank-(m.roll||0))*k;
 }
 function schoolUpdate(e,dt){
@@ -2104,8 +2119,9 @@ function updateLife(dt){
     else e.chasing=0;
     if(sp.t==='jelly'||sp.t==='plastic'||sp.t==='conch'){e.vx*=.98;e.vz*=.98;e.vy=Math.sin(e.ph*.5)*3;const [cu,cv]=currentAt(-e.z/UPD,e.x/UPD);e.x+=cu*10*dt;e.z-=cv*10*dt}
     else{
-      if(e.tt<=0){e.tt=2+Math.random()*4;e.yaw+=(Math.random()-.5)*1.8;e.ty=e.sp.h==='surf'?-6:clamp(e.ty+(Math.random()-.5)*120,-2500,-30)}
-      let ux=Math.cos(e.yaw),uz=Math.sin(e.yaw),uy=clamp((e.ty-e.y)*.01,-.6,.6),s=spd;
+      if(e.tt<=0){e.tt=2+Math.random()*4;e.course=e.yaw+(Math.random()-.5)*1.8;e.ty=e.sp.h==='surf'?-6:clamp(e.ty+(Math.random()-.5)*120,-2500,-30)}
+      const course=e.course??e.yaw;
+      let ux=Math.cos(course),uz=Math.sin(course),uy=clamp((e.ty-e.y)*.01,-.6,.6),s=spd;
       if(isHunter(e)&&!tv){e.hT=(e.hT||0)-dt;if(e.hT<=0){e.hT=2;e.prey=null;let bd=3500;for(const o of OCN.ents)if(o.mem&&o.mem.length&&o.cx!==undefined&&o.sp.L<sp.L*.33&&o.sp.t!=='jelly'){const d=Math.hypot(o.cx-e.x,o.cy-e.y,o.cz-e.z);if(d<bd){bd=d;e.prey=o}}}
         const pr=e.prey;if(pr&&!pr.dead&&pr.mem.length&&fromHome<=e.range){const dx=pr.cx-e.x,dy=pr.cy-e.y,dz=pr.cz-e.z,d=Math.hypot(dx,dy,dz)||1;ux=dx/d;uy=dy/d;uz=dz/d;s=Math.min(spd*1.5,300);
           e.eatT=(e.eatT||0)-dt;if(e.eatT<=0)for(let i=0;i<pr.mem.length;i++){const m=pr.mem[i];if(Math.hypot(m.x-e.x,m.y-e.y,m.z-e.z)<sp.L*.45+pr.sp.L){pr.mem.splice(i,1);e.eatT=1.6;break}}}}
@@ -2113,7 +2129,8 @@ function updateLife(dt){
       else{e.chT=0;if(fromHome>e.range){ux=hdx/fromHome;uy=hdy/fromHome;uz=hdz/fromHome;s=Math.max(spd,60)*1.3;if(sp.t==='eel'&&fromHome<e.range*3)s=120}else if(sp.t==='eel'){s=0;uy=0}else if(e.cool>0){ux=-dx/dist;uz=-dz/dist}}
       const f=floorY(e.x,e.z);if(e.y<f+30+sp.L*.2)uy=Math.max(uy,.5);if(e.y>-sp.L*.3-8&&sp.h!=='surf')uy=Math.min(uy,-.3);
       const k=Math.min(1,dt*1.5);e.vx+=(ux*s-e.vx)*k;e.vy+=(uy*s-e.vy)*k;e.vz+=(uz*s-e.vz)*k;
-      if(f>-60){e.yaw+=Math.PI;e.vx*=-1;e.vz*=-1}
+      if(f>-60&&e.shoreTurn===undefined){e.shoreTurn=1;e.course=e.yaw+Math.PI;e.vx*=-1;e.vz*=-1}
+      if(f<=-60)e.shoreTurn=undefined;
     }
     e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;
     swimOrientation(e,dt,sp);
@@ -2285,7 +2302,7 @@ function ocRender(){
     return Math.abs(side)<=span*as+size&&Math.abs(up)<=span+size&&size*Hh>=ahead*.85;
   };
   for(const e of OCN.ents){if(!vis(e.cx??e.x,e.cz??e.z,e.sp.L*(e.mem?8:4)))continue;if(e.sp.t==='jelly'||e.sp.t==='plastic'){jel.push(e);continue}
-    const members=e.mem||[e];for(const m of members)if(visibleAnimal(m.x,m.y,m.z,e.sp.L*e.sc))drawEnt(e,m.x,m.y,m.z,m.ph,R,m.drawYaw??m.yaw,m.pitch,m.roll)}
+    const members=e.mem||[e];for(const m of members)if(visibleAnimal(m.x,m.y,m.z,e.sp.L*e.sc))drawEnt(e,m,R)}
   if(OCAM!=='eye')drawPlayerTurtle(R);
   if(OCN.bub)for(const b of OCN.bub)if(visibleAnimal(b[0],b[1],b[2],b[3]))part(G3.bubM,node(...R(b[0],b[1],b[2])),0,0,0,0,0,0,b[3],b[3],b[3],[.8,.95,1],.7,1);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
@@ -2314,15 +2331,37 @@ function ocRender(){
   if(ODRIFT){ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(0,0,cw,ch)}
   if(joy){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(joy.ox,joy.oy,45,0,TAU);ctx.stroke();const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy),k=d>45?45/d:1;ctx.fillStyle='rgba(255,255,255,.4)';ctx.beginPath();ctx.arc(joy.ox+dx*k,joy.oy+dy*k,18,0,TAU);ctx.fill()}
 }
-function drawEnt(e,x,y,z,ph,R,yw,pt,rl){
-  const sp=e.sp,m=speciesMesh(e.id),s=e.sc,sw=Math.sin(ph*(e.chasing?2:1)),n=node(...R(x,y,z),-(yw===undefined?e.yaw:yw),rl||0,pt===undefined?e.pitch:pt);
+function drawEnt(e,pose,R){
+  const sp=e.sp,m=speciesMesh(e.id),s=e.sc,ph=pose.ph,sw=Math.sin(ph),n=node(...R(pose.x,pose.y,pose.z),-(pose.drawYaw??pose.yaw),pose.roll||0,pose.pitch);
   if(m.turtle){const k=sp.L/18,U=G3.obj.u;gl.uniform1f(U.uSpecies,sp.H.big?1:0);gl.uniform1f(U.uCost,e.id==='coastolive'?6:sp.H.ridged||sp.H.round?5:4);part(m.body,n,0,0,0,0,0,0,k,k,k);for(const sd of [-1,1]){const a=sd*(1.65-.32*Math.cos(ph));part(m.ff,n,3*k,-.3*k,sd*4.6*k,-a,sd*.57*sw,-.12*Math.cos(ph),k,k,k);part(m.fr,n,-6.3*k,-.5*k,sd*3.4*k,-sd*(2.55+.12*Math.sin(ph-.6)),0,0,k,k,k)}gl.uniform1f(U.uSpecies,B.big?1:0);gl.uniform1f(U.uCost,{'Loggerhead':5,'Green turtle':4,"Kemp's ridley":5,'Olive ridley':6}[B.species]||5);return}
-  if(sp.t==='ray'){part(m.body,n,0,0,0,0,0,0,s,s,s);const fl=Math.sin(ph*.8)*.35;part(m.wing,n,0,0,sp.L*.12*s,0,-fl,0,s,s,s);part(m.wing,n,0,0,-sp.L*.12*s,0,fl,0,s,s,-s);return}
-  if(sp.t==='fish'){
-    const phase=ph,amplitude=sp.sh==='disc'||sp.sh==='idol'?.024:sp.p==='tuna'?.034:.056;
-    gl.uniform3f(G3.obj.u.uSwim,sp.L,phase,amplitude);part(m.body,n,0,0,0,0,0,0,s,s,s);gl.uniform3f(G3.obj.u.uSwim,0,0,0);
-    const q=phase-3.2,bend=-amplitude*(2*Math.sin(q)-3.2*Math.cos(q));
-    part(m.tail,n,m.tailX*s,0,sp.L*s*amplitude*Math.sin(q),-Math.atan(bend)+.2*Math.sin(q-.55),0,0,s,s,s);return;
+  if(sp.t==='ray'){
+    part(m.body,n,0,0,0,0,0,0,s,s,s);
+    const u=G3.obj.u,sting=sp.k==='sting'||sp.k==='bluespot';
+    gl.uniform3f(u.uSwimShape,0,sting?4.6:1.6,0);
+    for(const side of [-1,1]){
+      gl.uniform4f(u.uSwim,-sp.L*.4,ph*.8, (sting?.22:.42)*(1+side*(pose.bend||0)*.25),0);
+      part(m.wing,n,0,0,side*sp.L*.12*s,0,0,0,s,s,side*s);
+    }
+    gl.uniform4f(u.uSwim,0,0,0,0);
+    return;
+  }
+  if(sp.t==='fish'||sp.t==='eel'||sp.t==='shark'){
+    const eel=sp.t==='eel',shark=sp.t==='shark',finDriven=sp.sh==='disc'||sp.sh==='idol',tuna=sp.p==='tuna';
+    const bend=pose.bend||0,effort=pose.effort||0,turn=Math.abs(bend);
+    const onset=(eel?.03:shark?.29:tuna?.46:finDriven?.34:.27)*(1-turn*.8);
+    const phaseSpan=eel?7.1:shark?3.55:tuna?2.65:3.45;
+    const amplitude=(eel?.085:shark?.041:tuna?.025:finDriven?.031:.046)*(.22+.78*effort);
+    const u=G3.obj.u;
+    gl.uniform4f(u.uSwim,sp.L,ph,amplitude,bend*(eel?.12:.086));
+    gl.uniform3f(u.uSwimShape,onset,phaseSpan,0);
+    part(m.body,n,0,0,0,0,0,0,s,s,s);
+    if(m.tail){
+      // The tail samples the same wave in body coordinates, so its root stays attached.
+      gl.uniform3f(u.uSwimShape,onset,phaseSpan,m.tailX);
+      part(m.tail,n,m.tailX*s,0,0,0,0,0,s,s,s);
+    }
+    gl.uniform4f(u.uSwim,0,0,0,0);
+    return;
   }
   part(m.body,n,0,0,0,sw*.022,0,0,s,s,s);
   if(m.tail){if(m.flukes)part(m.tail,n,m.tailX*s,0,0,0,0,sw*.3,s,s,s);else part(m.tail,n,m.tailX*s,0,0,sw*.4,0,0,s,s,s)}
