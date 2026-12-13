@@ -184,7 +184,7 @@ export function glInit(){
       else if(m>33.5&&m<34.5){col*=.82+.28*noise(o.xz*3.5);spec=.12;rough=10.;}
       else if(m>34.5&&m<35.5){vec2 tq=abs(fract(vec2(o.x+o.z,o.y)/15.)-.5);float gr=smoothstep(.46,.49,max(tq.x,tq.y));col*=mix(.94+.08*noise(floor(vec2(o.x+o.z,o.y)/15.)*3.1),.62,gr);spec=mix(1.4,.1,gr);rough=mix(90.,8.,gr);}
       else if(m>35.5&&m<36.5){col*=.9+.12*noise(o.xz*.03)+.05*noise(o.xz*.4);spec=1.5;rough=120.;}
-      else if(m>36.5&&m<37.5){col*=.72+.45*noise(vec2((o.x+o.z)*.9,o.y*5.));spec=.7;rough=45.;}
+      else if(m>36.5&&m<37.5){col*=(.7+.42*noise(vec2(o.z*2.6+o.y*1.6,o.x*.35)))*(.92+.1*noise(vec2(o.z*9.+o.y*6.,o.x*.8)));spec=.32;rough=34.;}
       else if(m>37.5&&m<38.5){spec=3.2;rough=220.;}
       else if(m>38.5&&m<39.5){em=1.;}
       else{em=uNight*.9;col=mix(col,vec3(.8,1.,.45)*3.,uNight);spec=2.;rough=120.;}
