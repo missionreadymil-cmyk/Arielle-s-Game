@@ -306,7 +306,7 @@ const AERIAL={
  adultgreen:{k:'breathe',ev:[16,36]},hawksbill:{k:'breathe',ev:[16,36]},adultlogger:{k:'breathe',ev:[16,36]},blackturtle:{k:'breathe',ev:[16,36]},dugong:{k:'breathe',ev:[14,30]},
  whaleshark:{k:'skim',ev:[18,40],tip:'A whale shark is feeding at the surface, filtering plankton with its huge mouth.'},basking:{k:'skim',ev:[18,40],tip:'A basking shark is cruising at the surface with its mouth wide open to filter plankton.'}};
 const MEMJUMP={flyingfish:'glide',ytuna:'jump',bftuna:'jump',sardine:'skitter',herring:'skitter',mackerel:'skitter'};
-function fxPush(f){(OCN.fx=OCN.fx||[]).push(f);if(OCN.fx.length>520)OCN.fx.splice(0,OCN.fx.length-520)}
+export function fxPush(f){(OCN.fx=OCN.fx||[]).push(f);if(OCN.fx.length>520)OCN.fx.splice(0,OCN.fx.length-520)}
 export function fxSplash(x,z,size,vx,vz){
   const n=clamp(Math.round(size/7),5,40),near=Math.hypot(x-$s.OP.x,z-$s.OP.z);if(near>6000)return;
   fxPush({k:'foam',x,y:0,z,t:0,T:1.2+size/220,s0:size*.25,s1:size*.95});

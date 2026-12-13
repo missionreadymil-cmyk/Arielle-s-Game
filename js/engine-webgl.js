@@ -176,6 +176,17 @@ export function glInit(){
       else if(m>28.5&&m<29.5){float g=smoothstep(uSurf+30.,uSurf-160.,vW.y);vec3 v=voronoi(vec2(o.x+o.z,o.y)*.06);
         vec3 grow=mix(vec3(.07,.08,.11),vec3(.86,.78,.66),step(.72,v.z))*(.55+.7*smoothstep(0.,.35,v.x));grow=mix(grow,vec3(.92,.46,.24),step(.9,v.z)*.85);grow=mix(grow,vec3(.55,.3,.6),step(.82,v.z)*step(v.z,.86));
         col=mix(col*(.85+.2*noise(o.xz*.05)),grow,g);n=normalize(n+vec3(.0,.25,.0)*g*smoothstep(.3,0.,v.x));spec=mix(.6,.15,g);rough=mix(40.,10.,g);}
+      /* people and facilities: 30 skin, 31 woven fabric, 32 brushed stainless, 33 rubber / inflatable, 34 non-skid deck, 35 glazed tile, 36 wet epoxy floor, 37 hair, 38 glass, 39 light panel */
+      else if(m>29.5&&m<30.5){col*=.93+.12*noise(o.xz*.9+o.y*.7)+.04*noise(o.xy*4.);sss=.9;spec=.28;rough=16.;}
+      else if(m>30.5&&m<31.5){float wv=.5+.5*sin(o.x*9.+o.z*9.)*sin(o.y*9.);col*=(.88+.1*wv)*(.9+.16*noise(o.xz*.35+o.y*.35));spec=.05;rough=5.;sss=.25;}
+      else if(m>31.5&&m<32.5){col*=.88+.14*noise(vec2((o.x+o.z)*.08,o.y*3.));spec=2.4;rough=95.;}
+      else if(m>32.5&&m<33.5){col*=.92+.1*noise(o.xz*.25+o.y*.25);spec=.7;rough=38.;}
+      else if(m>33.5&&m<34.5){col*=.82+.28*noise(o.xz*3.5);spec=.12;rough=10.;}
+      else if(m>34.5&&m<35.5){vec2 tq=abs(fract(vec2(o.x+o.z,o.y)/15.)-.5);float gr=smoothstep(.46,.49,max(tq.x,tq.y));col*=mix(.94+.08*noise(floor(vec2(o.x+o.z,o.y)/15.)*3.1),.62,gr);spec=mix(1.4,.1,gr);rough=mix(90.,8.,gr);}
+      else if(m>35.5&&m<36.5){col*=.9+.12*noise(o.xz*.03)+.05*noise(o.xz*.4);spec=1.5;rough=120.;}
+      else if(m>36.5&&m<37.5){col*=.72+.45*noise(vec2((o.x+o.z)*.9,o.y*5.));spec=.7;rough=45.;}
+      else if(m>37.5&&m<38.5){spec=3.2;rough=220.;}
+      else if(m>38.5&&m<39.5){em=1.;}
       else{em=uNight*.9;col=mix(col,vec3(.8,1.,.45)*3.,uNight);spec=2.;rough=120.;}
       float sh=shadowAt(vW);vec3 c=shade(col,n,spec,rough,sss,sh);
       if(uUnder>.5){float dpL=max(uSurf-vW.y,0.),dR=realD(dpL);
