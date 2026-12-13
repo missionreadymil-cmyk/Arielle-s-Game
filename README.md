@@ -11,7 +11,13 @@ Start as a hatchling on one of six real nesting beaches (Tortuguero, Archie Carr
 
 Controls: drag (or WASD / arrow keys) to steer · **Dash** for a burst · **Eat** (E) · **Drift** (F) · **Sleep** under a ledge (R) · **Listen** with the hydrophone (L) · **Journal** (J) · **Turtle eyes / Human eyes** (T) · **Style** (C) · camera **Eyes / Behind / Orbit** (V), zoom with + / − / wheel / pinch · **Map** (M).
 
+## Saves
+
+Played on its own, the game saves on the device. Inside the Mission Ready Arcade it also syncs the save to the player's Mission Ready account through Base44 (`js/cloud-save.js`), so a turtle follows its player to any phone or computer. Setup for the Base44 side: `docs/base44-saves.md`.
+
 ## VR
+
+Play and test VR at **https://missionreadymil-cmyk.github.io/Arielle-s-Game/** (GitHub Pages, updated on every push to `main`). WebXR needs https, which Pages provides: open the link in the headset's browser (Meta Quest Browser, for example) and press **Enter VR**.
 
 First Tide runs in VR through WebXR, the browser's built-in VR support (Meta Quest Browser, Apple Vision Pro Safari, PC VR in Chrome/Edge), with no install. Tap **VR** on the beach or in the ocean.
 
@@ -75,6 +81,7 @@ js/journal.js         Field Journal: species seen/heard, places, turtle record
 js/style.js           turtle styling: shell designs, species palettes, look codes, style screen
 js/human-data.js      real-world human ocean: shipping lanes, fisheries, oil and wind fields, bridges, tunnels, cables, straits
 js/human.js           ships and fishing boats, nets and hooks, platforms, turbines, bridges, tunnels, cables, map layer
+js/cloud-save.js      syncs saves to the Mission Ready Arcade (Base44) when the game is embedded there
 js/habitat-data.js    where real seabed habitats are (oyster, mussel, seagrass, sponge, cold-water coral, glass sponge, mangrove)
 js/habitats.js        builds the habitats and everyday seabed life into each chunk
 sounds/               optional real recordings (manifest.json + clips) that replace the synthesized voices
