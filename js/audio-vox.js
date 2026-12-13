@@ -24,7 +24,7 @@ export function audioInit(){
     master=AC.createGain();master.gain.value=$s.muted?0:1;master.connect(comp);comp.connect(AC.destination);
     const bed=(buf,type,f,Q)=>{const s=AC.createBufferSource();s.buffer=buf;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(Q)fl.Q.value=Q;const g=AC.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(master);s.start(0,Math.random()*2);return {g,f:fl}};
     SND.beds={surf:bed(SND.brown,'lowpass',900),wind:bed(SND.white,'bandpass',500,.4),rumble:bed(SND.brown,'lowpass',220),slosh:bed(SND.brown,'lowpass',650),shrimp:bed(SND.crackle,'highpass',1800),slap:bed(SND.brown,'bandpass',420,.8)};
-    surfG=SND.beds.surf.g;
+    surfG=SND.beds.surf.g;loadRecordings();
   }catch(e){AC=null}
 }
 window.__snd=()=>({state:AC&&AC.state,log:(SND.log||[]).slice(),beds:Object.fromEntries(Object.entries(SND.beds).map(([k,v])=>[k,+v.g.gain.value.toFixed(3)])),lis:SND.lis,clear(){SND.log=[]}});
@@ -46,22 +46,26 @@ function tone(out,t0,dur,type,curve,form,Q,a,r,pk,vib){const o=A_.osc(type,t0,du
 /* repeating impulse train (clicks, pulsed calls, rasps) */
 function pulses(out,t0,dur,rate0,rate1,decay,hp,pk,carrier){const s=A_.buf(dur,(d,n,sr)=>{let t=0,ph=0;while(t<dur){const rr=rate0+(rate1-rate0)*(t/dur),i=Math.floor(t*sr),L=Math.floor(sr*decay*6);for(let k=0;k<L&&i+k<n;k++){const e=Math.exp(-k/(sr*decay));d[i+k]+=e*(carrier?Math.sin(2*Math.PI*carrier*k/sr):(Math.random()*2-1))}t+=1/rr}});
   const g=A_.g(pk===undefined?1:pk),f=A_.f('highpass',hp||200);s.start(t0);A_.chain(s,f,g,out)}
+/* a swim-bladder pulse: a few cycles of a damped sine at the bladder's resonance (how fish drum, knock and boom) */
+function bladder(out,t0,f,cycles,pk){const d=cycles/f+.02,s=A_.buf(d,(dd,n,sr)=>{for(let i=0;i<n;i++){const tt=i/sr;dd[i]=Math.sin(2*Math.PI*f*tt)*Math.exp(-tt*f/(cycles*.55))*Math.min(1,tt*f*2)}});const g=A_.g(pk===undefined?1:pk);s.start(t0);A_.chain(s,g,out);return d}
 /* ---------- the voices: kind -> {w: underwater source level, a: in-air level, play} ---------- */
 const VOX={
- /* bottlenose & other dolphins: frequency-modulated whistles 2-20 kHz, 0.1-5 s; mean ~158 dB re 1 µPa (Janik 2000) */
- whistle:{w:150,play(o,t,x){const f0=rnd(5000,9000),sh=Math.floor(rnd(0,4)),d=rnd(.4,1.3),c=sh===0?[[0,f0],[d,f0*1.7]]:sh===1?[[0,f0*1.6],[d*.5,f0],[d,f0*1.5]]:sh===2?[[0,f0],[d*.3,f0*1.5],[d*.6,f0*.9],[d,f0*1.6]]:[[0,f0*1.4],[d,f0*.8]];
-   tone(o,t,d,'sine',c,0,0,.03,.08,.8);tone(o,t,d,'sine',c.map(([q,f])=>[q,f*2]),0,0,.03,.08,.12);return d+.2}},
+ /* bottlenose & other dolphins: frequency-modulated whistles, mean peak ~10 kHz, 7-14 kHz, ~0.5 s, louder in the middle (Janik 2000; Adriatic whistle studies) */
+ whistle:{w:150,play(o,t,x){const f0=rnd(6500,9500),sh=Math.floor(rnd(0,4)),d=rnd(.3,.9),c=sh===0?[[0,f0],[d,f0*1.7]]:sh===1?[[0,f0*1.6],[d*.5,f0],[d,f0*1.5]]:sh===2?[[0,f0],[d*.3,f0*1.5],[d*.6,f0*.9],[d,f0*1.6]]:[[0,f0*1.4],[d,f0*.8]];
+   tone(o,t,d,'sine',c,0,0,d*.25,d*.3,.8);tone(o,t,d,'sine',c.map(([q,f])=>[q,f*2]),0,0,d*.25,d*.3,.1);return d+.2}},
  /* echolocation: broadband clicks, the audible part is a ticking train that speeds into a buzz */
  clicks:{w:165,play(o,t){const d=rnd(.5,1.4);pulses(o,t,d,rnd(15,40),rnd(80,350),.00012,3500,.35);return d+.1}},
  squawk:{w:152,play(o,t){const d=rnd(.25,.6);pulses(o,t,d,rnd(250,500),rnd(400,900),.0004,800,.35);return d+.1}},
  /* dolphin breath at the surface: a sharp "chuff" */
  dBlow:{a:84,play(o,t){nb(o,t,.12,'bandpass',1100,.7,.005,.12,1);nb(o,t+.18,.22,'bandpass',1700,.9,.04,.1,.35);return .6}},
  porpBlow:{a:76,play(o,t){nb(o,t,.08,'bandpass',1300,1,.004,.1,1);return .3}},
- /* orca pulsed calls: buzzy, 1-6 kHz contour with a sharp upsweep; ~140 dB */
+ /* orca pulsed calls: rapid pulse trains heard as a buzzy tone with a sharp end upsweep, often with a separate high-frequency
+    component at the same time (two voices at once) - every pod has its own dialect (Ford 1989) */
  orca:{w:148,play(o,t){const d=rnd(.6,1.4),f=rnd(900,1600),s=A_.buf(d,(dd,n,sr)=>{let ph=0;for(let i=0;i<n;i++){const q=i/n,fr=f*(q<.75?1+q*.2:1.15+(q-.75)*6),pr=rnd(.95,1.05);ph+=fr/sr;const p=ph%1;dd[i]=(p<.08?1:-.08)*(Math.sin(q*Math.PI))}});
-   const bp=A_.f('bandpass',f*2.2,1.2),g=A_.g(.9);s.start(t);A_.chain(s,bp,g,o);return d+.1}},
- /* humpback: song of moans, whoops, grunts and cries, 80 Hz - 4 kHz; median unit level 173 dB (Guazzo 2020) */
- humpSong:{w:166,play(o,t){let q=0;const n=Math.floor(rnd(3,6)),base=rnd(110,180);for(let i=0;i<n;i++){const k=Math.floor(rnd(0,4)),d=k===0?rnd(1.4,2.6):k===1?rnd(.5,.9):k===2?rnd(.3,.6):rnd(.8,1.4);
+   const bp=A_.f('bandpass',f*2.2,1.2),g=A_.g(.9);s.start(t);A_.chain(s,bp,g,o);if(Math.random()<.5){const h=rnd(6000,9000);tone(o,t+d*.1,d*.8,'sine',[[0,h],[d*.8,h*rnd(1.05,1.25)]],0,0,.05,.1,.25)}return d+.1}},
+ /* humpback: song of moans, whoops, grunts and cries; most units are flat tonal moans over a second long with peaks below 5 kHz,
+    and choruses are loudest near 315 and 630 Hz; median unit level 173 dB (Guazzo 2020) */
+ humpSong:{w:166,play(o,t){let q=0;const n=Math.floor(rnd(3,6)),base=rnd(140,320);for(let i=0;i<n;i++){const r=Math.random(),k=r<.5?0:r<.65?1:r<.8?2:3,d=k===0?rnd(1.2,3):k===1?rnd(.6,1.1):k===2?rnd(.3,.6):rnd(1,1.8);
      if(k===0)tone(o,t+q,d,'sawtooth',[[0,base],[d*.6,base*1.25],[d,base*.9]],base*3,3,.25,.4,.8,[5,base*.02]);
      else if(k===1)tone(o,t+q,d,'sawtooth',[[0,base*1.4],[d,base*4.2]],base*6,2,.06,.2,.7);
      else if(k===2)pulses(o,t+q,d,rnd(30,60),rnd(30,60),.004,40,.8,base*.6);
@@ -70,10 +74,11 @@ const VOX={
  humpCall:{w:140,play(o,t){const d=rnd(.35,.6);tone(o,t,d,'sawtooth',[[0,rnd(120,170)],[d,rnd(280,420)]],500,2.5,.05,.15,.8);return d+.2}},
  /* humpback blow: a loud, wheezy whoosh you can hear across the water */
  hBlow:{a:100,w:150,play(o,t){nb(o,t,1.5,'bandpass',900,.5,.06,.6,1,500);nb(o,t+2.2,.9,'bandpass',600,.6,.2,.3,.35);return 3.4}},
- /* sea lions: harmonic barks, fundamental 500-700 Hz, in bursts of 1-3; in air about twice the underwater rate */
- bark:{w:140,a:96,play(o,t,x){const n=Math.floor(rnd(1,4)),gap=x&&x.air?.25:.45;for(let i=0;i<n;i++){const f=rnd(500,700);tone(o,t+i*gap,.14,'sawtooth',[[0,f*1.1],[.14,f*.85]],900,1.5,.01,.06,.9)}return n*gap+.2}},
- /* dugongs: chirp-squeaks and trills */
- dugong:{w:140,play(o,t){const n=Math.floor(rnd(2,6));for(let i=0;i<n;i++)tone(o,t+i*.09,.06,'sine',[[0,rnd(3000,5000)],[.06,rnd(5000,8000)]],0,0,.005,.03,.7);return n*.09+.1}},
+ /* sea lions: harmonic barks in bursts of 1-3; underwater about 1.0-1.4 barks a second, in air about twice as fast (Schusterman 1977) */
+ bark:{w:140,a:96,play(o,t,x){const n=Math.floor(rnd(1,4)),gap=x&&x.air?rnd(.36,.5):rnd(.72,1);for(let i=0;i<n;i++){const f=rnd(500,700);tone(o,t+i*gap,.14,'sawtooth',[[0,f*1.1],[.14,f*.85]],900,1.5,.01,.06,.9)}return n*gap+.2}},
+ /* dugongs: bird-like chirps (3-18 kHz, under 60 ms, with harmonics) and trills, rising cascades lasting up to 2.2 s (Anderson & Barclay 1995) */
+ dugong:{w:140,play(o,t){if(Math.random()<.25){const d=rnd(.6,2),n=Math.floor(d/.07);let f=rnd(3000,4000);for(let i=0;i<n;i++){tone(o,t+i*.07,.05,'sine',[[0,f],[.05,f*1.15]],0,0,.004,.02,.6);tone(o,t+i*.07,.05,'sine',[[0,f*2],[.05,f*2.3]],0,0,.004,.02,.15);f=Math.min(12000,f*1.04)}return d+.2}
+   const n=Math.floor(rnd(2,6));for(let i=0;i<n;i++){const a=rnd(3000,6000),b=a*rnd(1.2,1.8),d=rnd(.025,.06);tone(o,t+i*.12,d,'sine',[[0,a],[d,b]],0,0,.004,.02,.7);tone(o,t+i*.12,d,'sine',[[0,a*2],[d,b*2]],0,0,.004,.02,.2)}return n*.12+.1}},
  /* fish */
  grunt:{w:130,play(o,t){const d=rnd(.08,.25);pulses(o,t,d,rnd(25,45),rnd(25,45),.006,60,1,rnd(140,260));return d+.1}},
  /* ships: large container ships and tankers radiate about 186 dB re 1 µPa (McKenna et al. 2012): a deep engine rumble,
@@ -83,10 +88,19 @@ const VOX={
  fishBoat:{w:176,a:88,play(o,t){tone(o,t,2,'sawtooth',[[0,58],[2,61]],170,1.2,.3,.4,.55);nb(o,t,2,'lowpass',320,0,.3,.4,.6);return 2.2}},
  /* small outboard engines: a high whine, around 170 dB underwater; fast boats are a major cause of turtle injuries */
  outboard:{w:172,a:96,play(o,t){const f=rnd(150,190);tone(o,t,1.3,'sawtooth',[[0,f],[1.3,f*1.08]],900,1.5,.15,.3,.6,[5,4]);nb(o,t,1.3,'bandpass',2600,.9,.15,.3,.2);return 1.4}},
- boom:{w:142,play(o,t){tone(o,t,.25,'sine',[[0,rnd(70,95)],[.25,rnd(55,70)]],0,0,.02,.3,1);return .6}},
- crunch:{w:132,play(o,t){const n=Math.floor(rnd(3,7));for(let i=0;i<n;i++)nb(o,t+i*rnd(.06,.12),.02,'bandpass',rnd(2200,4200),1.4,.001,.03,1);return n*.12}},
+ /* big groupers: single loud, low booms from the swim bladder peaking near 60 Hz, heard by divers (Mann et al. 2009) */
+ boom:{w:145,play(o,t){bladder(o,t,rnd(52,72),rnd(4,7),1);return .7}},
+ /* parrotfish biting reef rock: a crunch of broadband clicks, most energy 2-6 kHz (Tricas & Boyle 2014) */
+ crunch:{w:132,play(o,t){const n=Math.floor(rnd(2,6));let q=0;for(let i=0;i<n;i++){nb(o,t+q,.025,'bandpass',rnd(2000,6000),1.1,.001,.035,1);nb(o,t+q,.015,'lowpass',500,0,.001,.03,.35);q+=rnd(.18,.4)}return q+.1}},
  whoop:{w:126,play(o,t){tone(o,t,.22,'sine',[[0,rnd(250,350)],[.22,rnd(700,950)]],0,0,.02,.05,.8);return .3}},
- pops:{w:124,play(o,t){const n=Math.floor(rnd(2,6));for(let i=0;i<n;i++)tone(o,t+i*rnd(.05,.1),.015,'sine',[[0,rnd(400,700)],[.015,250]],0,0,.001,.02,1);return .6}},
+ /* damselfish: a pop is one ~7 ms pulse peaking at 680-1300 Hz; a courtship chirp is a quick train of them (Parmentier et al. 2006) */
+ pops:{w:124,play(o,t){const n=Math.random()<.5?Math.floor(rnd(1,3)):Math.floor(rnd(4,12)),f=rnd(680,1300),pp=rnd(.02,.04);for(let i=0;i<n;i++)bladder(o,t+i*pp,f*rnd(.95,1.05),rnd(4,8),1);return n*pp+.1}},
+ /* red drum: trains of low knocks, fundamental 140-160 Hz, mostly around dusk when they spawn (DOSITS; Montie et al. 2016) */
+ drum:{w:135,play(o,t){const n=Math.floor(rnd(3,12)),f=rnd(140,160),pr=rnd(.04,.07);for(let i=0;i<n;i++)bladder(o,t+i*pr,f,3,1);return n*pr+.2}},
+ /* oyster toadfish boatwhistle: a tonal hoot 250-650 ms, fundamental 140-260 Hz rising about 11 Hz per °C (Ricci et al. 2017) */
+ boatwhistle:{w:130,play(o,t,x){const T=x&&x.temp||22,f=clamp(140+(T-18)*11,140,260),d=rnd(.25,.65);nb(o,t,.06,'lowpass',400,0,.005,.05,.6);tone(o,t+.05,d,'sawtooth',[[0,f*.97],[d,f]],f*2,1.5,.03,.08,.8);return d+.2}},
+ /* mantis shrimp: low rumbles near 167 Hz lasting about 0.2 s, mostly at dawn and dusk (Staaterman et al. 2011) */
+ rumble:{w:120,play(o,t){const d=rnd(.15,.25);pulses(o,t,d,rnd(150,180),rnd(150,180),.002,60,.8,167);return d+.1}},
  knock:{w:128,play(o,t){const n=Math.floor(rnd(1,4));for(let i=0;i<n;i++)nb(o,t+i*.08,.01,'bandpass',rnd(300,600),2,.001,.04,1);return .4}},
  frt:{w:108,play(o,t){const d=rnd(.6,2);pulses(o,t,d,rnd(40,90),rnd(40,90),.00015,2500,.6);return d+.1}},
  /* surface and splashes: size in cm decides how big it sounds */
@@ -128,6 +142,14 @@ const VOX={
  ui:{ui:1,play(o,t,x){const f=x&&x.f||660;tone(o,t,.5,'sine',[[0,f],[.5,f]],0,0,.01,.6,.5);tone(o,t+.12,.5,'sine',[[0,f*1.5],[.5,f*1.5]],0,0,.01,.6,.3);return 1.2}}
 };
 /* play a voice at a world position; pos 'self' = right at the turtle's head */
+/* real recordings: if sounds/manifest.json exists (e.g. {"humpSong":["humpback1.mp3"]}), those clips play instead of the synthesis.
+   Missing files or folder = synthesis as normal. Use public-domain clips (US government recordings such as NOAA Fisheries and the
+   National Park Service) or clips you hold a licence for. */
+const REC={};let recTried=false;
+export function loadRecordings(base='sounds/'){if(recTried||!AC)return;recTried=true;if(location.protocol==='file:'||!document.querySelector('script[type=module][src]'))return;
+  fetch(base+'manifest.json').then(r=>r.ok?r.json():null).then(m=>{if(!m)return;for(const [k,list] of Object.entries(m))for(const f of [].concat(list))
+    fetch(base+f).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&AC.decodeAudioData(b)).then(buf=>{if(buf)(REC[k]=REC[k]||[]).push(buf)}).catch(()=>{})}).catch(()=>{})}
+function playRec(o,t,list){const b=list[Math.floor(Math.random()*list.length)],s=AC.createBufferSource();s.buffer=b;s.connect(o);s.start(t);return b.duration}
 export function snd(kind,pos,x){
   if(!AC||$s.muted||AC.state!=='running')return;const V=VOX[kind];if(!V)return;
   const L=SND.lis,t0=AC.currentTime+.01;let eq,lp=0,pan=0;
@@ -148,7 +170,7 @@ export function snd(kind,pos,x){
   try{const g=A_.g(eqGain(eq));let head=g;
     if(lp){const f=A_.f('lowpass',lp);g.connect(f);head=f}
     if(AC.createStereoPanner&&pan){const p=AC.createStereoPanner();p.pan.value=pan;head.connect(p);head=p}
-    head.connect(master);SND.voices++;const dur=V.play(g,t0,x||{})||1;(SND.log=SND.log||[]).push(kind+':'+Math.round(eq));if(SND.log.length>200)SND.log.shift();
+    head.connect(master);SND.voices++;const dur=(REC[kind]&&REC[kind].length?playRec(g,t0,REC[kind]):V.play(g,t0,x||{}))||1;(SND.log=SND.log||[]).push(kind+':'+Math.round(eq));if(SND.log.length>200)SND.log.shift();
     setTimeout(()=>{SND.voices--;try{g.disconnect()}catch(e){}},(dur+1)*1000);return dur}catch(e){}
 }
 export function blip(fr,dur,type){
@@ -163,7 +185,7 @@ const VOICE_BY={dolphin:DOLV,ipdolphin:DOLV,spotdolphin:DOLV,spinner:DOLV,orca:[
  sealion:[['bark',6,14]],galsealion:[['bark',6,14]],dugong:[['dugong',6,15]],
  frgrunt:[['grunt',3,9]],grouper:[['boom',8,20]],stoplight:[['crunch',4,10]],bumphead:[['crunch',3,8]],napoleon:[['crunch',9,18]],
  sgtmajor:[['pops',5,12],['whoop',10,22]],chromis:[['pops',5,12]],anthias:[['pops',8,16]],clown:[['pops',6,12]],redclown:[['pops',6,12]],
- garibaldi:[['knock',6,14]],humu:[['knock',6,14]],trigger:[['knock',8,16]],cod:[['grunt',8,18]],herring:[['frt',6,14]]};
+ goliath:[['boom',6,16]],gag:[['boom',14,30]],reddrum:[['drum',4,10]],damsel:[['pops',5,12]],garibaldi:[['knock',6,14]],humu:[['knock',6,14]],trigger:[['knock',8,16]],cod:[['grunt',8,18]],herring:[['frt',6,14]]};
 export function voiceTick(e,dt){
   const sp=e.sp,id=e.id;if(e.dist>6500||!AC)return;
   if(sp.t==='whale'){if(e.sing===undefined)e.sing=Math.random()<.45;e.vT=(e.vT===undefined?rnd(0,4):e.vT)-dt;
@@ -173,3 +195,11 @@ export function voiceTick(e,dt){
   for(let i=0;i<V.length;i++){e.vt[i]-=dt;if(e.vt[i]>0)continue;e.vt[i]=rnd(V[i][1],V[i][2]);
     const m=e.mem&&e.mem.length?e.mem[Math.floor(Math.random()*e.mem.length)]:e;
     if(sp.t==='sealion'&&m.y>-sp.L*.4)snd('bark',[m.x,20,m.z],{air:1,under:false,src:id});else if(m.y<-10)snd(V[i][0],[m.x,m.y,m.z],{src:id})}}
+
+/* unseen callers around the listener: toadfish on oyster reefs, mantis shrimp and damselfish on reefs, red drum at dusk */
+export function habitatDue(){return !!(AC&&SND.lis&&SND.lis.under&&AC.currentTime>=(SND.habN||0))}
+export function habitatVoices(o){SND.habN=AC.currentTime+rnd(2.5,6);
+  const L=SND.lis,a=Math.random()*6.283,r=rnd(400,2500),pos=[L.x+Math.cos(a)*r,L.y-rnd(50,300),L.z+Math.sin(a)*r],dusk=o.hr>17&&o.hr<22,dawn=o.hr>4&&o.hr<8;
+  if(o.oyster&&o.temp>16&&Math.random()<.7){snd('boatwhistle',pos,{temp:o.temp,src:'toadfish'});return}
+  if(o.drum&&dusk&&Math.random()<.6){snd('drum',pos,{src:'reddrum'});return}
+  if(o.bio==='reef'){const q=Math.random();if(q<(dusk||dawn?.45:.15))snd('rumble',pos,{src:'mantis'});else if(q<.7)snd('pops',pos,{src:'damsel'})}}

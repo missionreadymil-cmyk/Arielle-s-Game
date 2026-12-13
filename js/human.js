@@ -221,22 +221,41 @@ export function humanFeatures(ch, bt, CS, cols) {
     const [ax, az] = G(...br.a), [bx, bz] = G(...br.b), L = Math.hypot(bx - ax, bz - az), dir = Math.atan2(bz - az, bx - ax);
     if (Math.max(ax, bx) < ch.x0 - 3000 || Math.min(ax, bx) > ch.x0 + CS + 3000 || Math.max(az, bz) < ch.z0 - 3000 || Math.min(az, bz) > ch.z0 + CS + 3000) continue;
     const spc = br.k === 'trestle' ? 700 : 1100, n = Math.max(4, Math.round(L / spc)), wide = br.k === 'trestle' ? 1100 : 2600, at = t => [ax + (bx - ax) * t, az + (bz - az) * t];
-    const inTun = t => (br.tunnels || []).some(([u, v]) => t > u && t < v), deckAt = t => { let y = (br.deck || 10) * 100; if (br.main !== undefined) { const m = Math.abs(t - br.main); y = Math.max(y * .45, y * (1 - Math.max(0, m - .12) * 2.2)); } if (br.hi && t > br.hi[0] - .04 && t < br.hi[1] + .04) y = Math.max(y, 3000); return y; };
+    const inTun = t => (br.tunnels || []).some(([u, v]) => t > u && t < v), deckAt = t => { let y = (br.deck || 10) * 100; if (br.main !== undefined) { const m = Math.abs(t - br.main); y = Math.max(y * .45, y * (1 - Math.max(0, m - .12) * 2.2)); } for (const h of br.hi || []) if (t > h[0] - .03 && t < h[1] + .03) y = Math.max(y, h[2] * 100 + 300); return y; };
     let placed = false;
     for (let i = 0; i <= n; i++) {
       const t = i / n, [x, z] = at(t); if (x < ch.x0 || x >= ch.x0 + CS || z < ch.z0 || z >= ch.z0 + CS) continue; const fy = floorY(x, z);
       if ((br.islands || []).some(u => Math.abs(u - t) < .5 / n) && fy < -30) { /* artificial island of rock with a road */ for (let k = 0; k < 40; k++) { const a = R() * TAU, r = R() * 2400; const qx = x + Math.cos(a) * r, qz = z + Math.sin(a) * r * .5, qf = floorY(qx, qz); addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py * .7, pz]), { t: [qx, Math.min(0, qf) + (300 - qf) * .5 * (1 - r / 2400), qz], s: [400 + R() * 300, Math.max(200, (300 - qf) * .5), 400 + R() * 300], col: C('#7a7468'), mat: 0 }); } box(bt, x, 300, z, 3600, 80, 1400, '#8a8a84'); placed = true; continue; }
       if (inTun(t) || fy > -60) continue;
       const dy = deckAt(t); pierPair(bt, x, fy, z, dy, dir, wide, cols); placed = true;
-      if (i < n && !inTun(t + 1 / n)) { const [x2, z2] = at((i + 1) / n); deckSpan(bt, [x, z], [x2, z2], (dy + deckAt((i + 1) / n)) / 2, wide); }
+      if (br.ice) for (const s2 of [-1, 1]) addTo(bt, loft([ring(x - Math.sin(dir) * s2 * wide * .32, -350, z + Math.cos(dir) * s2 * wide * .32, 480), ring(x - Math.sin(dir) * s2 * wide * .32, 250, z + Math.cos(dir) * s2 * wide * .32, 170)], 12, true), { col: C('#b8b4a8'), mat: 28 });
+      if (i < n && !inTun(t + 1 / n)) { const [x2, z2] = at((i + 1) / n); deckSpan(bt, [x, z], [x2, z2], (dy + deckAt((i + 1) / n)) / 2, wide, br.dcol); }
     }
-    /* towers and cables over the main span */
-    if (br.tower && br.main !== undefined) for (const tt of br.k === 'susp' ? [br.main - .12, br.main + .12] : [br.main - .1, br.main + .1]) {
-      const [x, z] = at(tt); if (x < ch.x0 || x >= ch.x0 + CS || z < ch.z0 || z >= ch.z0 + CS) continue; const fy = floorY(x, z), H = br.tower * 100, dy = deckAt(tt), px = -Math.sin(dir), pz = Math.cos(dir); if (fy > -60) continue;
-      for (const s of [-1, 1]) { cyl(bt, [x + px * s * wide * .45, Math.min(fy, -80) - 40, z + pz * s * wide * .45], [x + px * s * wide * .3, H, z + pz * s * wide * .3], 320, br.k === 'susp' && br.n.startsWith('Golden') ? '#b0432a' : '#c8c4b8', 28, 10); for (let y = fy; y < -100; y += 300) cols.push([x + px * s * wide * .45, y, z + pz * s * wide * .45, 360]); }
-      box(bt, x, H * .62, z, 400, 300, wide * .8, '#c8c4b8');
-      for (let k = 1; k <= 8; k++) for (const s of [-1, 1]) for (const w of [-1, 1]) { const ex = x + Math.cos(dir) * s * k * 900, ez = z + Math.sin(dir) * s * k * 900; cyl(bt, [x + px * w * wide * .3, H * (.95 - k * .03), z + pz * w * wide * .3], [ex + px * w * wide * .45, dy, ez + pz * w * wide * .45], 14, '#e0ddd4', 28, 4); }
-      placed = true;
+    /* towers and cables: cable-stayed fans, or suspension main cables with vertical hangers; multi-span cable-stayed bridges get a row of towers */
+    if (br.tower && br.main !== undefined) {
+      const susp = br.k === 'susp', tw = susp ? [br.main - .12, br.main + .12] : br.multi ? Array.from({ length: br.multi }, (_, i) => .2 + .6 * i / (br.multi - 1)) : [br.main - .1, br.main + .1];
+      const H = br.tower * 100, px = -Math.sin(dir), pz = Math.cos(dir), tcol = br.tcol || '#c8c4b8', inCh = (x, z) => x >= ch.x0 && x < ch.x0 + CS && z >= ch.z0 && z < ch.z0 + CS;
+      for (const tt of tw) {
+        const [x, z] = at(tt); if (!inCh(x, z)) continue; const fy = floorY(x, z); if (fy > -60) continue; const dy = deckAt(tt);
+        for (const s2 of [-1, 1]) { cyl(bt, [x + px * s2 * wide * .45, Math.min(fy, -80) - 40, z + pz * s2 * wide * .45], [x + px * s2 * wide * .38, H, z + pz * s2 * wide * .38], 320, tcol, 28, 10); for (let y = fy; y < -100; y += 300) cols.push([x + px * s2 * wide * .45, y, z + pz * s2 * wide * .45, 360]); }
+        for (const f of [.62, .97]) addTo(bt, BOXR, { t: [x, H * f, z], R: rot3(-dir, 0, 0), s: [420, 360, wide * .9], col: C(br.tcol2 || tcol), mat: 28 });
+        if (br.tcol2) addTo(bt, BOXR, { t: [x, H * .8, z], R: rot3(-dir, 0, 0), s: [380, 300, wide * .82], col: C(br.tcol2), mat: 28 });
+        if (!susp) for (let k = 1; k <= 9; k++) for (const sd of [-1, 1]) for (const w of [-1, 1]) { const ex = x + Math.cos(dir) * sd * k * 850, ez = z + Math.sin(dir) * sd * k * 850; cyl(bt, [x + px * w * wide * .38, H * (.95 - k * .035), z + pz * w * wide * .38], [ex + px * w * wide * .45, deckAt(tt + sd * k * 850 / L), ez + pz * w * wide * .45], 14, '#e0ddd4', 28, 4); }
+        placed = true;
+      }
+      if (susp) { /* main cables sag between the towers and run down to anchorages; hangers drop to the deck */
+        const [t0, t1] = tw, A0 = at(t0), A1 = at(t1), span = t1 - t0;
+        for (const w of [-1, 1]) {
+          let prev = null;
+          for (let k = -6; k <= 26; k++) {
+            const u = k / 20, t = t0 + span * u, [x, z] = at(t); let y;
+            if (u < 0) y = H * .98 + (deckAt(t0) - H * .98) * (-u / .3); else if (u > 1) y = H * .98 + (deckAt(t1) - H * .98) * ((u - 1) / .3); else y = deckAt(t) + 600 + (H * .98 - deckAt(t) - 600) * Math.pow(2 * u - 1, 2);
+            const pnt = [x + px * w * wide * .4, y, z + pz * w * wide * .4];
+            if (prev && (inCh(x, z) || inCh(prev[0], prev[2]))) { cyl(bt, prev, pnt, 60, br.dcol || tcol, 28, 6); if (u > 0 && u < 1) cyl(bt, pnt, [pnt[0], deckAt(t), pnt[2]], 10, '#d8d4cc', 28, 4); placed = true; }
+            prev = pnt;
+          }
+        }
+      }
     }
     if (br.tunnels) for (const [u, v] of br.tunnels) { const A = at(u), B = at(v); clipLine([[-A[1] / UPD, A[0] / UPD], [-B[1] / UPD, B[0] / UPD]], ch, CS, (p, q) => { berm(bt, p, q, R, cols); placed = true; }); }
     if (placed) { const [x, z] = at(.5); ch.pois.push({ n: br.n, t: 'bridge', x: Math.min(Math.max(x, ch.x0), ch.x0 + CS), y: 0, z: Math.min(Math.max(z, ch.z0), ch.z0 + CS), f: br.f }); }

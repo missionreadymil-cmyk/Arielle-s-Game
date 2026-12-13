@@ -8,7 +8,7 @@ import { blip } from './audio-vox.js';
 import { ocTip } from './main.js';
 import { MAX_RESCUES, STAGES, diveLimits, fmtAge, stageOf } from './turtle-biology.js';
 
-const EXTRA = { snapshrimp: 'Snapping shrimp' };
+const EXTRA = { snapshrimp: 'Snapping shrimp', toadfish: 'Oyster toadfish', mantis: 'Mantis shrimp', damsel: 'Damselfish' };
 const SOUNDS = { whistle: 'whistles', clicks: 'echolocation clicks', squawk: 'squawks', orca: 'pulsed calls', humpSong: 'song', humpCall: 'social calls',
   bark: 'barks', dugong: 'chirps', grunt: 'grunts', boom: 'booms', crunch: 'coral crunching', whoop: 'whoops', pops: 'pops', knock: 'knocks', frt: 'fast ticks',
   peck: 'tiny pecks', shrimp: 'crackling snaps', dBlow: 'breaths', hBlow: 'blows' };

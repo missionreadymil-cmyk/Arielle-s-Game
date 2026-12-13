@@ -444,14 +444,23 @@ const SPECIES={
  seabream:{n:'Saddled seabream',t:'fish',L:25,sh:'fusi',c:['#9aa4ac','#eef0f2','#2a2c30'],p:'spots',h:'reef',s:15},
  owrasse:{n:'Ornate wrasse',t:'fish',L:18,sh:'elong',c:['#3a9a6a','#e0c040','#d84a3a'],p:'wrasse',h:'reef'},
  abftuna:{n:'Atlantic bluefin tuna',t:'fish',L:220,sh:'fusi',c:['#1a2648','#dfe5ea','#9aa8c0'],p:'tuna',finlets:'#e8c838',h:'pel',s:6},
+ sheepshead:{n:'Sheepshead',t:'fish',L:45,sh:'disc',c:['#c8c8c0','#eeeee8','#1e1e1e'],p:'bars',h:'floor',s:6},
+ reddrum:{n:'Red drum',t:'fish',L:80,sh:'fusi',c:['#a8743a','#e8d8c0','#6a4a2a'],p:'scales',h:'grass',s:4},
+ snook:{n:'Common snook',t:'fish',L:80,sh:'elong',c:['#a8a888','#eef0e8','#1e1e1e'],p:'ystripe',h:'grass',s:4},
+ greysnapper:{n:'Mangrove (grey) snapper',t:'fish',L:40,sh:'fusi',c:['#7a6a5a','#d8cfc0','#9a5a4a'],p:'scales',h:'grass',s:10},
+ lemonshark:{n:'Lemon shark',t:'shark',L:180,c:['#a89a6a','#ece4c8'],k:'reef',h:'grass'},
+ gag:{n:'Gag grouper',t:'fish',L:90,sh:'fusi',c:['#6a6a62','#c8c0b0','#3a3a36'],p:'blotch',h:'floor'},
+ hogfish:{n:'Hogfish',t:'fish',L:60,sh:'disc',c:['#d8a090','#f0e0d0','#8a3a3a'],p:'mottle',h:'reef'},
+ salema:{n:'Salema',t:'fish',L:30,sh:'fusi',c:['#9aa0a8','#e8ecee','#e8c040'],p:'hstripes',h:'grass',s:25},
+ redfish:{n:'Golden redfish',t:'fish',L:50,sh:'fusi',c:['#d84a2a','#f0a080','#a83a2a'],p:'scales',h:'floor'},
  mola:{n:'Ocean sunfish (mola)',t:'fish',L:180,sh:'disc',c:['#8a9aa8','#d8e0e6','#7a8a98'],p:'mottle',h:'pel'},
 };
 const LIFE={
- gulfmex:'sgtmajor stoplight frgrunt yellowtail barracuda nurse eagleray stingray moonjelly dolphin combjelly sargfish sshrimp plastic bluesh lionfish conch octopus adultlogger kempA juvgreen tarpon rsnapper barjack leatherA',
- carib:'queenangel bluetang sgtmajor stoplight frgrunt yellowtail barracuda nurse carreef eagleray gmoray lionfish moonjelly dolphin stingray combjelly plastic conch octopus spotdolphin hawksbill juvgreen leatherA barjack bchromis tarpon adultgreen adultlogger',
+ gulfmex:'sgtmajor stoplight frgrunt yellowtail barracuda nurse eagleray stingray moonjelly dolphin combjelly sargfish sshrimp plastic bluesh lionfish conch octopus adultlogger kempA juvgreen tarpon rsnapper barjack leatherA sheepshead reddrum snook greysnapper lemonshark gag',
+ carib:'queenangel bluetang sgtmajor stoplight frgrunt yellowtail barracuda nurse carreef eagleray gmoray lionfish moonjelly dolphin stingray combjelly plastic conch octopus spotdolphin hawksbill juvgreen leatherA barjack bchromis tarpon adultgreen adultlogger hogfish greysnapper snook lemonshark',
  sargasso:'sargfish trigger flyingfish mahi manowar sshrimp ytuna moonjelly humpback salp plastic oceanicwt juvlogger juvgreen leatherA mola',
- natl:'cod mackerel herring bluesh lionsmane basking porpoise moonjelly humpback combjelly plastic leatherA kempA juvlogger abftuna mola',
- med:'chromis grouper mauve dolphin moonjelly ytuna plastic octopus adultlogger juvlogger adultgreen seabream owrasse abftuna mola',
+ natl:'cod mackerel herring bluesh lionsmane basking porpoise moonjelly humpback combjelly plastic leatherA kempA juvlogger abftuna mola redfish',
+ med:'chromis grouper mauve dolphin moonjelly ytuna plastic octopus adultlogger juvlogger adultgreen seabream owrasse abftuna mola salema',
  tatl:'sgtmajor stoplight barracuda hammer flyingfish mahi moonjelly ytuna manta plastic salp manowar spotdolphin leatherA oliveA adultgreen mola',
  satl:'sardine bluesh humpbackS dolphin moonjelly salp orca leatherA juvgreen adultlogger',
  red:'anthias redclown napoleon wtreef regal bluespot lionfish moonjelly ipdolphin idol octopus hawksbill juvgreen fusilier butterfly bftrev',
@@ -481,10 +490,11 @@ const FSHAPE={
  mahi:{hr:.28,wr:.4,prof:[[0,.08,.3],[.15,.4,.45],[.4,.75,.8],[.7,.95,.95],[.88,1,.85],[.97,.9,.7],[1,.4,.3]],tail:'fork',dors:'sail'},
 };
 /* Field Journal notes: what you learn when you find (or hear) each animal */
-const FACTS={senoritaC:'In kelp forests, señorita wrasses run cleaning stations, picking parasites off bigger fish.',leatherA:'Leatherbacks are the biggest turtles alive and dive deeper than any other reptile, past 1,300 m.',oliveA:'Olive ridleys nest in huge groups called arribadas, with thousands of females coming ashore together.',kempA:"Kemp's ridleys are the rarest sea turtle; most nest on one stretch of beach in Mexico, often by day.",flatback:'Flatbacks live only around Australia and never go to the open ocean, even as hatchlings.',juvgreen:'Young green turtles move from the open ocean to coastal seagrass and reefs when they are about 30 cm long.',juvlogger:'Young loggerheads drift for years in the open ocean, often in floating sargassum, before settling near coasts.',mola:'Ocean sunfish are the heaviest bony fish and bask on their sides at the surface to warm up.',tarpon:'Tarpon can gulp air at the surface with a special swim bladder.',
+const FACTS={sheepshead:'Sheepshead have human-like teeth for crushing oysters, crabs and barnacles.',reddrum:'Red drum have a black spot near the tail that may fool predators into attacking the wrong end.',snook:'Snook hide among mangrove roots and ambush small fish; they cannot survive cold water.',greysnapper:'Young mangrove snappers grow up among mangrove roots and seagrass before moving to reefs.',lemonshark:'Lemon sharks are born in mangrove nurseries and stay close to them for years.',gag:'Gag groupers start life as females and some later change into males.',hogfish:'Hogfish root through the sand with their long snouts, like pigs.',salema:'Salema graze on Posidonia seagrass in big shimmering schools, one of the few fish that eat it.',redfish:'Golden redfish live along cold-water coral reefs and can live for over 50 years.',senoritaC:'In kelp forests, señorita wrasses run cleaning stations, picking parasites off bigger fish.',leatherA:'Leatherbacks are the biggest turtles alive and dive deeper than any other reptile, past 1,300 m.',oliveA:'Olive ridleys nest in huge groups called arribadas, with thousands of females coming ashore together.',kempA:"Kemp's ridleys are the rarest sea turtle; most nest on one stretch of beach in Mexico, often by day.",flatback:'Flatbacks live only around Australia and never go to the open ocean, even as hatchlings.',juvgreen:'Young green turtles move from the open ocean to coastal seagrass and reefs when they are about 30 cm long.',juvlogger:'Young loggerheads drift for years in the open ocean, often in floating sargassum, before settling near coasts.',mola:'Ocean sunfish are the heaviest bony fish and bask on their sides at the surface to warm up.',tarpon:'Tarpon can gulp air at the surface with a special swim bladder.',
  cleanerwrasse:'Runs a "cleaning station": it dances to advertise, then picks parasites and dead skin off visiting fish and turtles.',
  cleanergoby:'Tiny Caribbean cleaners that sit on coral heads and clean much bigger animals, even groupers, without being eaten.',
  cleantang:'In Hawaii, yellow tangs and surgeonfish graze the algae off green turtles\' shells at reef cleaning stations.',
+ toadfish:'Oyster toadfish males hoot a "boatwhistle" from oyster reefs to attract females. The warmer the water, the higher they sing.',mantis:'Mantis shrimp rumble at dawn and dusk by vibrating their shells; they can also punch as fast as a bullet.',damsel:'Damselfish pop and chirp while guarding their patch of reef, even at divers and turtles!',
  snapshrimp:'Snapping shrimp snap a claw so fast it makes a collapsing bubble: one of the loudest sounds in the sea, and the reef\'s constant crackle.',
  dolphin:'Each bottlenose dolphin has its own "signature whistle" that works like a name.',spinner:'Spinner dolphins rest in calm bays by day and hunt in deep water at night.',
  spotdolphin:'Atlantic spotted dolphins are born without spots; they get spottier as they age.',ipdolphin:'Indo-Pacific bottlenose dolphins live in coastal waters and get speckled bellies as adults.',
@@ -945,7 +955,7 @@ function audioInit(){
     master=AC.createGain();master.gain.value=$s.muted?0:1;master.connect(comp);comp.connect(AC.destination);
     const bed=(buf,type,f,Q)=>{const s=AC.createBufferSource();s.buffer=buf;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(Q)fl.Q.value=Q;const g=AC.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(master);s.start(0,Math.random()*2);return {g,f:fl}};
     SND.beds={surf:bed(SND.brown,'lowpass',900),wind:bed(SND.white,'bandpass',500,.4),rumble:bed(SND.brown,'lowpass',220),slosh:bed(SND.brown,'lowpass',650),shrimp:bed(SND.crackle,'highpass',1800),slap:bed(SND.brown,'bandpass',420,.8)};
-    surfG=SND.beds.surf.g;
+    surfG=SND.beds.surf.g;loadRecordings();
   }catch(e){AC=null}
 }
 window.__snd=()=>({state:AC&&AC.state,log:(SND.log||[]).slice(),beds:Object.fromEntries(Object.entries(SND.beds).map(([k,v])=>[k,+v.g.gain.value.toFixed(3)])),lis:SND.lis,clear(){SND.log=[]}});
@@ -967,22 +977,26 @@ function tone(out,t0,dur,type,curve,form,Q,a,r,pk,vib){const o=A_.osc(type,t0,du
 /* repeating impulse train (clicks, pulsed calls, rasps) */
 function pulses(out,t0,dur,rate0,rate1,decay,hp,pk,carrier){const s=A_.buf(dur,(d,n,sr)=>{let t=0,ph=0;while(t<dur){const rr=rate0+(rate1-rate0)*(t/dur),i=Math.floor(t*sr),L=Math.floor(sr*decay*6);for(let k=0;k<L&&i+k<n;k++){const e=Math.exp(-k/(sr*decay));d[i+k]+=e*(carrier?Math.sin(2*Math.PI*carrier*k/sr):(Math.random()*2-1))}t+=1/rr}});
   const g=A_.g(pk===undefined?1:pk),f=A_.f('highpass',hp||200);s.start(t0);A_.chain(s,f,g,out)}
+/* a swim-bladder pulse: a few cycles of a damped sine at the bladder's resonance (how fish drum, knock and boom) */
+function bladder(out,t0,f,cycles,pk){const d=cycles/f+.02,s=A_.buf(d,(dd,n,sr)=>{for(let i=0;i<n;i++){const tt=i/sr;dd[i]=Math.sin(2*Math.PI*f*tt)*Math.exp(-tt*f/(cycles*.55))*Math.min(1,tt*f*2)}});const g=A_.g(pk===undefined?1:pk);s.start(t0);A_.chain(s,g,out);return d}
 /* ---------- the voices: kind -> {w: underwater source level, a: in-air level, play} ---------- */
 const VOX={
- /* bottlenose & other dolphins: frequency-modulated whistles 2-20 kHz, 0.1-5 s; mean ~158 dB re 1 µPa (Janik 2000) */
- whistle:{w:150,play(o,t,x){const f0=rnd(5000,9000),sh=Math.floor(rnd(0,4)),d=rnd(.4,1.3),c=sh===0?[[0,f0],[d,f0*1.7]]:sh===1?[[0,f0*1.6],[d*.5,f0],[d,f0*1.5]]:sh===2?[[0,f0],[d*.3,f0*1.5],[d*.6,f0*.9],[d,f0*1.6]]:[[0,f0*1.4],[d,f0*.8]];
-   tone(o,t,d,'sine',c,0,0,.03,.08,.8);tone(o,t,d,'sine',c.map(([q,f])=>[q,f*2]),0,0,.03,.08,.12);return d+.2}},
+ /* bottlenose & other dolphins: frequency-modulated whistles, mean peak ~10 kHz, 7-14 kHz, ~0.5 s, louder in the middle (Janik 2000; Adriatic whistle studies) */
+ whistle:{w:150,play(o,t,x){const f0=rnd(6500,9500),sh=Math.floor(rnd(0,4)),d=rnd(.3,.9),c=sh===0?[[0,f0],[d,f0*1.7]]:sh===1?[[0,f0*1.6],[d*.5,f0],[d,f0*1.5]]:sh===2?[[0,f0],[d*.3,f0*1.5],[d*.6,f0*.9],[d,f0*1.6]]:[[0,f0*1.4],[d,f0*.8]];
+   tone(o,t,d,'sine',c,0,0,d*.25,d*.3,.8);tone(o,t,d,'sine',c.map(([q,f])=>[q,f*2]),0,0,d*.25,d*.3,.1);return d+.2}},
  /* echolocation: broadband clicks, the audible part is a ticking train that speeds into a buzz */
  clicks:{w:165,play(o,t){const d=rnd(.5,1.4);pulses(o,t,d,rnd(15,40),rnd(80,350),.00012,3500,.35);return d+.1}},
  squawk:{w:152,play(o,t){const d=rnd(.25,.6);pulses(o,t,d,rnd(250,500),rnd(400,900),.0004,800,.35);return d+.1}},
  /* dolphin breath at the surface: a sharp "chuff" */
  dBlow:{a:84,play(o,t){nb(o,t,.12,'bandpass',1100,.7,.005,.12,1);nb(o,t+.18,.22,'bandpass',1700,.9,.04,.1,.35);return .6}},
  porpBlow:{a:76,play(o,t){nb(o,t,.08,'bandpass',1300,1,.004,.1,1);return .3}},
- /* orca pulsed calls: buzzy, 1-6 kHz contour with a sharp upsweep; ~140 dB */
+ /* orca pulsed calls: rapid pulse trains heard as a buzzy tone with a sharp end upsweep, often with a separate high-frequency
+    component at the same time (two voices at once) - every pod has its own dialect (Ford 1989) */
  orca:{w:148,play(o,t){const d=rnd(.6,1.4),f=rnd(900,1600),s=A_.buf(d,(dd,n,sr)=>{let ph=0;for(let i=0;i<n;i++){const q=i/n,fr=f*(q<.75?1+q*.2:1.15+(q-.75)*6),pr=rnd(.95,1.05);ph+=fr/sr;const p=ph%1;dd[i]=(p<.08?1:-.08)*(Math.sin(q*Math.PI))}});
-   const bp=A_.f('bandpass',f*2.2,1.2),g=A_.g(.9);s.start(t);A_.chain(s,bp,g,o);return d+.1}},
- /* humpback: song of moans, whoops, grunts and cries, 80 Hz - 4 kHz; median unit level 173 dB (Guazzo 2020) */
- humpSong:{w:166,play(o,t){let q=0;const n=Math.floor(rnd(3,6)),base=rnd(110,180);for(let i=0;i<n;i++){const k=Math.floor(rnd(0,4)),d=k===0?rnd(1.4,2.6):k===1?rnd(.5,.9):k===2?rnd(.3,.6):rnd(.8,1.4);
+   const bp=A_.f('bandpass',f*2.2,1.2),g=A_.g(.9);s.start(t);A_.chain(s,bp,g,o);if(Math.random()<.5){const h=rnd(6000,9000);tone(o,t+d*.1,d*.8,'sine',[[0,h],[d*.8,h*rnd(1.05,1.25)]],0,0,.05,.1,.25)}return d+.1}},
+ /* humpback: song of moans, whoops, grunts and cries; most units are flat tonal moans over a second long with peaks below 5 kHz,
+    and choruses are loudest near 315 and 630 Hz; median unit level 173 dB (Guazzo 2020) */
+ humpSong:{w:166,play(o,t){let q=0;const n=Math.floor(rnd(3,6)),base=rnd(140,320);for(let i=0;i<n;i++){const r=Math.random(),k=r<.5?0:r<.65?1:r<.8?2:3,d=k===0?rnd(1.2,3):k===1?rnd(.6,1.1):k===2?rnd(.3,.6):rnd(1,1.8);
      if(k===0)tone(o,t+q,d,'sawtooth',[[0,base],[d*.6,base*1.25],[d,base*.9]],base*3,3,.25,.4,.8,[5,base*.02]);
      else if(k===1)tone(o,t+q,d,'sawtooth',[[0,base*1.4],[d,base*4.2]],base*6,2,.06,.2,.7);
      else if(k===2)pulses(o,t+q,d,rnd(30,60),rnd(30,60),.004,40,.8,base*.6);
@@ -991,10 +1005,11 @@ const VOX={
  humpCall:{w:140,play(o,t){const d=rnd(.35,.6);tone(o,t,d,'sawtooth',[[0,rnd(120,170)],[d,rnd(280,420)]],500,2.5,.05,.15,.8);return d+.2}},
  /* humpback blow: a loud, wheezy whoosh you can hear across the water */
  hBlow:{a:100,w:150,play(o,t){nb(o,t,1.5,'bandpass',900,.5,.06,.6,1,500);nb(o,t+2.2,.9,'bandpass',600,.6,.2,.3,.35);return 3.4}},
- /* sea lions: harmonic barks, fundamental 500-700 Hz, in bursts of 1-3; in air about twice the underwater rate */
- bark:{w:140,a:96,play(o,t,x){const n=Math.floor(rnd(1,4)),gap=x&&x.air?.25:.45;for(let i=0;i<n;i++){const f=rnd(500,700);tone(o,t+i*gap,.14,'sawtooth',[[0,f*1.1],[.14,f*.85]],900,1.5,.01,.06,.9)}return n*gap+.2}},
- /* dugongs: chirp-squeaks and trills */
- dugong:{w:140,play(o,t){const n=Math.floor(rnd(2,6));for(let i=0;i<n;i++)tone(o,t+i*.09,.06,'sine',[[0,rnd(3000,5000)],[.06,rnd(5000,8000)]],0,0,.005,.03,.7);return n*.09+.1}},
+ /* sea lions: harmonic barks in bursts of 1-3; underwater about 1.0-1.4 barks a second, in air about twice as fast (Schusterman 1977) */
+ bark:{w:140,a:96,play(o,t,x){const n=Math.floor(rnd(1,4)),gap=x&&x.air?rnd(.36,.5):rnd(.72,1);for(let i=0;i<n;i++){const f=rnd(500,700);tone(o,t+i*gap,.14,'sawtooth',[[0,f*1.1],[.14,f*.85]],900,1.5,.01,.06,.9)}return n*gap+.2}},
+ /* dugongs: bird-like chirps (3-18 kHz, under 60 ms, with harmonics) and trills, rising cascades lasting up to 2.2 s (Anderson & Barclay 1995) */
+ dugong:{w:140,play(o,t){if(Math.random()<.25){const d=rnd(.6,2),n=Math.floor(d/.07);let f=rnd(3000,4000);for(let i=0;i<n;i++){tone(o,t+i*.07,.05,'sine',[[0,f],[.05,f*1.15]],0,0,.004,.02,.6);tone(o,t+i*.07,.05,'sine',[[0,f*2],[.05,f*2.3]],0,0,.004,.02,.15);f=Math.min(12000,f*1.04)}return d+.2}
+   const n=Math.floor(rnd(2,6));for(let i=0;i<n;i++){const a=rnd(3000,6000),b=a*rnd(1.2,1.8),d=rnd(.025,.06);tone(o,t+i*.12,d,'sine',[[0,a],[d,b]],0,0,.004,.02,.7);tone(o,t+i*.12,d,'sine',[[0,a*2],[d,b*2]],0,0,.004,.02,.2)}return n*.12+.1}},
  /* fish */
  grunt:{w:130,play(o,t){const d=rnd(.08,.25);pulses(o,t,d,rnd(25,45),rnd(25,45),.006,60,1,rnd(140,260));return d+.1}},
  /* ships: large container ships and tankers radiate about 186 dB re 1 µPa (McKenna et al. 2012): a deep engine rumble,
@@ -1004,10 +1019,19 @@ const VOX={
  fishBoat:{w:176,a:88,play(o,t){tone(o,t,2,'sawtooth',[[0,58],[2,61]],170,1.2,.3,.4,.55);nb(o,t,2,'lowpass',320,0,.3,.4,.6);return 2.2}},
  /* small outboard engines: a high whine, around 170 dB underwater; fast boats are a major cause of turtle injuries */
  outboard:{w:172,a:96,play(o,t){const f=rnd(150,190);tone(o,t,1.3,'sawtooth',[[0,f],[1.3,f*1.08]],900,1.5,.15,.3,.6,[5,4]);nb(o,t,1.3,'bandpass',2600,.9,.15,.3,.2);return 1.4}},
- boom:{w:142,play(o,t){tone(o,t,.25,'sine',[[0,rnd(70,95)],[.25,rnd(55,70)]],0,0,.02,.3,1);return .6}},
- crunch:{w:132,play(o,t){const n=Math.floor(rnd(3,7));for(let i=0;i<n;i++)nb(o,t+i*rnd(.06,.12),.02,'bandpass',rnd(2200,4200),1.4,.001,.03,1);return n*.12}},
+ /* big groupers: single loud, low booms from the swim bladder peaking near 60 Hz, heard by divers (Mann et al. 2009) */
+ boom:{w:145,play(o,t){bladder(o,t,rnd(52,72),rnd(4,7),1);return .7}},
+ /* parrotfish biting reef rock: a crunch of broadband clicks, most energy 2-6 kHz (Tricas & Boyle 2014) */
+ crunch:{w:132,play(o,t){const n=Math.floor(rnd(2,6));let q=0;for(let i=0;i<n;i++){nb(o,t+q,.025,'bandpass',rnd(2000,6000),1.1,.001,.035,1);nb(o,t+q,.015,'lowpass',500,0,.001,.03,.35);q+=rnd(.18,.4)}return q+.1}},
  whoop:{w:126,play(o,t){tone(o,t,.22,'sine',[[0,rnd(250,350)],[.22,rnd(700,950)]],0,0,.02,.05,.8);return .3}},
- pops:{w:124,play(o,t){const n=Math.floor(rnd(2,6));for(let i=0;i<n;i++)tone(o,t+i*rnd(.05,.1),.015,'sine',[[0,rnd(400,700)],[.015,250]],0,0,.001,.02,1);return .6}},
+ /* damselfish: a pop is one ~7 ms pulse peaking at 680-1300 Hz; a courtship chirp is a quick train of them (Parmentier et al. 2006) */
+ pops:{w:124,play(o,t){const n=Math.random()<.5?Math.floor(rnd(1,3)):Math.floor(rnd(4,12)),f=rnd(680,1300),pp=rnd(.02,.04);for(let i=0;i<n;i++)bladder(o,t+i*pp,f*rnd(.95,1.05),rnd(4,8),1);return n*pp+.1}},
+ /* red drum: trains of low knocks, fundamental 140-160 Hz, mostly around dusk when they spawn (DOSITS; Montie et al. 2016) */
+ drum:{w:135,play(o,t){const n=Math.floor(rnd(3,12)),f=rnd(140,160),pr=rnd(.04,.07);for(let i=0;i<n;i++)bladder(o,t+i*pr,f,3,1);return n*pr+.2}},
+ /* oyster toadfish boatwhistle: a tonal hoot 250-650 ms, fundamental 140-260 Hz rising about 11 Hz per °C (Ricci et al. 2017) */
+ boatwhistle:{w:130,play(o,t,x){const T=x&&x.temp||22,f=clamp(140+(T-18)*11,140,260),d=rnd(.25,.65);nb(o,t,.06,'lowpass',400,0,.005,.05,.6);tone(o,t+.05,d,'sawtooth',[[0,f*.97],[d,f]],f*2,1.5,.03,.08,.8);return d+.2}},
+ /* mantis shrimp: low rumbles near 167 Hz lasting about 0.2 s, mostly at dawn and dusk (Staaterman et al. 2011) */
+ rumble:{w:120,play(o,t){const d=rnd(.15,.25);pulses(o,t,d,rnd(150,180),rnd(150,180),.002,60,.8,167);return d+.1}},
  knock:{w:128,play(o,t){const n=Math.floor(rnd(1,4));for(let i=0;i<n;i++)nb(o,t+i*.08,.01,'bandpass',rnd(300,600),2,.001,.04,1);return .4}},
  frt:{w:108,play(o,t){const d=rnd(.6,2);pulses(o,t,d,rnd(40,90),rnd(40,90),.00015,2500,.6);return d+.1}},
  /* surface and splashes: size in cm decides how big it sounds */
@@ -1049,6 +1073,14 @@ const VOX={
  ui:{ui:1,play(o,t,x){const f=x&&x.f||660;tone(o,t,.5,'sine',[[0,f],[.5,f]],0,0,.01,.6,.5);tone(o,t+.12,.5,'sine',[[0,f*1.5],[.5,f*1.5]],0,0,.01,.6,.3);return 1.2}}
 };
 /* play a voice at a world position; pos 'self' = right at the turtle's head */
+/* real recordings: if sounds/manifest.json exists (e.g. {"humpSong":["humpback1.mp3"]}), those clips play instead of the synthesis.
+   Missing files or folder = synthesis as normal. Use public-domain clips (US government recordings such as NOAA Fisheries and the
+   National Park Service) or clips you hold a licence for. */
+const REC={};let recTried=false;
+function loadRecordings(base='sounds/'){if(recTried||!AC)return;recTried=true;if(location.protocol==='file:'||!document.querySelector('script[type=module][src]'))return;
+  fetch(base+'manifest.json').then(r=>r.ok?r.json():null).then(m=>{if(!m)return;for(const [k,list] of Object.entries(m))for(const f of [].concat(list))
+    fetch(base+f).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&AC.decodeAudioData(b)).then(buf=>{if(buf)(REC[k]=REC[k]||[]).push(buf)}).catch(()=>{})}).catch(()=>{})}
+function playRec(o,t,list){const b=list[Math.floor(Math.random()*list.length)],s=AC.createBufferSource();s.buffer=b;s.connect(o);s.start(t);return b.duration}
 function snd(kind,pos,x){
   if(!AC||$s.muted||AC.state!=='running')return;const V=VOX[kind];if(!V)return;
   const L=SND.lis,t0=AC.currentTime+.01;let eq,lp=0,pan=0;
@@ -1069,7 +1101,7 @@ function snd(kind,pos,x){
   try{const g=A_.g(eqGain(eq));let head=g;
     if(lp){const f=A_.f('lowpass',lp);g.connect(f);head=f}
     if(AC.createStereoPanner&&pan){const p=AC.createStereoPanner();p.pan.value=pan;head.connect(p);head=p}
-    head.connect(master);SND.voices++;const dur=V.play(g,t0,x||{})||1;(SND.log=SND.log||[]).push(kind+':'+Math.round(eq));if(SND.log.length>200)SND.log.shift();
+    head.connect(master);SND.voices++;const dur=(REC[kind]&&REC[kind].length?playRec(g,t0,REC[kind]):V.play(g,t0,x||{}))||1;(SND.log=SND.log||[]).push(kind+':'+Math.round(eq));if(SND.log.length>200)SND.log.shift();
     setTimeout(()=>{SND.voices--;try{g.disconnect()}catch(e){}},(dur+1)*1000);return dur}catch(e){}
 }
 function blip(fr,dur,type){
@@ -1084,7 +1116,7 @@ const VOICE_BY={dolphin:DOLV,ipdolphin:DOLV,spotdolphin:DOLV,spinner:DOLV,orca:[
  sealion:[['bark',6,14]],galsealion:[['bark',6,14]],dugong:[['dugong',6,15]],
  frgrunt:[['grunt',3,9]],grouper:[['boom',8,20]],stoplight:[['crunch',4,10]],bumphead:[['crunch',3,8]],napoleon:[['crunch',9,18]],
  sgtmajor:[['pops',5,12],['whoop',10,22]],chromis:[['pops',5,12]],anthias:[['pops',8,16]],clown:[['pops',6,12]],redclown:[['pops',6,12]],
- garibaldi:[['knock',6,14]],humu:[['knock',6,14]],trigger:[['knock',8,16]],cod:[['grunt',8,18]],herring:[['frt',6,14]]};
+ goliath:[['boom',6,16]],gag:[['boom',14,30]],reddrum:[['drum',4,10]],damsel:[['pops',5,12]],garibaldi:[['knock',6,14]],humu:[['knock',6,14]],trigger:[['knock',8,16]],cod:[['grunt',8,18]],herring:[['frt',6,14]]};
 function voiceTick(e,dt){
   const sp=e.sp,id=e.id;if(e.dist>6500||!AC)return;
   if(sp.t==='whale'){if(e.sing===undefined)e.sing=Math.random()<.45;e.vT=(e.vT===undefined?rnd(0,4):e.vT)-dt;
@@ -1094,6 +1126,14 @@ function voiceTick(e,dt){
   for(let i=0;i<V.length;i++){e.vt[i]-=dt;if(e.vt[i]>0)continue;e.vt[i]=rnd(V[i][1],V[i][2]);
     const m=e.mem&&e.mem.length?e.mem[Math.floor(Math.random()*e.mem.length)]:e;
     if(sp.t==='sealion'&&m.y>-sp.L*.4)snd('bark',[m.x,20,m.z],{air:1,under:false,src:id});else if(m.y<-10)snd(V[i][0],[m.x,m.y,m.z],{src:id})}}
+
+/* unseen callers around the listener: toadfish on oyster reefs, mantis shrimp and damselfish on reefs, red drum at dusk */
+function habitatDue(){return !!(AC&&SND.lis&&SND.lis.under&&AC.currentTime>=(SND.habN||0))}
+function habitatVoices(o){SND.habN=AC.currentTime+rnd(2.5,6);
+  const L=SND.lis,a=Math.random()*6.283,r=rnd(400,2500),pos=[L.x+Math.cos(a)*r,L.y-rnd(50,300),L.z+Math.sin(a)*r],dusk=o.hr>17&&o.hr<22,dawn=o.hr>4&&o.hr<8;
+  if(o.oyster&&o.temp>16&&Math.random()<.7){snd('boatwhistle',pos,{temp:o.temp,src:'toadfish'});return}
+  if(o.drum&&dusk&&Math.random()<.6){snd('drum',pos,{src:'reddrum'});return}
+  if(o.bio==='reef'){const q=Math.random();if(q<(dusk||dawn?.45:.15))snd('rumble',pos,{src:'mantis'});else if(q<.7)snd('pops',pos,{src:'damsel'})}}
 
 /* ===== beach.js ===== */
 /* First Tide - beach.js
@@ -2475,30 +2515,31 @@ const WIND_FACT = 'An offshore wind turbine. Its steel foundation is soon covere
 
 /* ---------- sea bridges and bridge-tunnels: a-b endpoints, kind, deck clearance (m), tower height (m), main span position (0..1) ---------- */
 const BRIDGES = [
-  { n: 'Chesapeake Bay Bridge–Tunnel', a: [36.92, -76.11], b: [37.12, -75.97], k: 'trestle', deck: 8, tunnels: [[.22, .32], [.55, .66]], islands: [.22, .32, .55, .66], hi: [.85, .9], f: 'A 28 km crossing (1964) of low bridges, two 1.6 km tunnels under the shipping channels, and four artificial islands. Loggerheads and Kemp\'s ridleys feed around its pilings every summer.' },
-  { n: 'Øresund Bridge', a: [55.565, 12.92], b: [55.59, 12.75], k: 'cable', deck: 57, tower: 204, main: .55, f: 'Links Sweden and Denmark (2000): 7.8 km of bridge to the artificial island of Peberholm, then the Drogden Tunnel.' },
-  { n: 'Great Belt East Bridge', a: [55.343, 11.1], b: [55.333, 10.97], k: 'susp', deck: 65, tower: 254, main: .5, f: 'Its 1,624 m main span (1998) is one of the longest in the world. The railway crosses in a tunnel bored under the seabed.' },
+  { n: 'Chesapeake Bay Bridge–Tunnel', a: [36.917, -76.115], b: [37.105, -75.975], k: 'trestle', deck: 8, tunnels: [[.22, .3], [.55, .63]], islands: [.22, .3, .55, .63], hi: [[.86, .89, 22.9], [.96, .985, 12.2]], f: 'A 28 km crossing (1964) of low bridges, two 1.6 km tunnels under the shipping channels, and four artificial islands. Loggerheads and Kemp\'s ridleys feed around its pilings every summer.' },
+  { n: 'Øresund Bridge', a: [55.566, 12.912], b: [55.592, 12.788], k: 'cable', deck: 57, tower: 204, main: .55, islands: [1], f: 'Links Sweden and Denmark (2000): 7.8 km of bridge to the artificial island of Peberholm, then the Drogden Tunnel.' },
+  { n: 'Great Belt East Bridge', a: [55.343, 11.083], b: [55.333, 10.975], k: 'susp', deck: 65, tower: 254, main: .5, islands: [1], tcol: '#a8a6a0', f: 'Its 1,624 m main span (1998) is one of the longest in the world. The railway crosses in a tunnel bored under the seabed.' },
   { n: 'Hong Kong–Zhuhai–Macau Bridge', a: [22.3, 113.93], b: [22.21, 113.58], k: 'cable', deck: 40, tower: 160, main: .62, tunnels: [[.05, .3]], islands: [.05, .3], f: 'The world\'s longest sea crossing (2018), 55 km including a 6.7 km immersed tunnel between two artificial islands. Chinese white dolphins live in these waters.' },
-  { n: 'Seven Mile Bridge', a: [24.71, -81.11], b: [24.68, -81.23], k: 'trestle', deck: 20, f: 'An 11 km bridge (1982) through the Florida Keys. Turtles swim beneath it between the Gulf and the Atlantic.' },
-  { n: 'Confederation Bridge', a: [46.24, -63.7], b: [46.15, -63.82], k: 'girder', deck: 40, main: .5, f: 'At 12.9 km (1997), the longest bridge over ice-covered water in the world.' },
-  { n: 'King Fahd Causeway', a: [26.18, 50.22], b: [26.18, 50.45], k: 'trestle', deck: 10, f: 'A 25 km chain of bridges and causeways (1986) linking Saudi Arabia and Bahrain.' },
+  { n: 'Old Seven Mile Bridge', a: [24.707, -81.112], b: [24.702, -81.158], k: 'trestle', deck: 7, islands: [1], dcol: '#8a8478', f: 'The original 1912 railway bridge of the Overseas Railroad, now a path for walkers and cyclists out to Pigeon Key.' },
+  { n: 'Seven Mile Bridge', a: [24.708, -81.115], b: [24.684, -81.236], k: 'trestle', deck: 20, main: .5, f: 'An 11 km bridge (1982) through the Florida Keys. Turtles swim beneath it between the Gulf and the Atlantic.' },
+  { n: 'Confederation Bridge', a: [46.243, -63.69], b: [46.17, -63.8], k: 'girder', deck: 40, main: .5, ice: 1, f: 'At 12.9 km (1997), the longest bridge over ice-covered water in the world. Cones on its piers at the waterline break up drifting sea ice.' },
+  { n: 'King Fahd Causeway', a: [26.183, 50.22], b: [26.182, 50.45], k: 'trestle', deck: 10, islands: [.5], f: 'A 25 km chain of five bridges and seven embankments (1986) linking Saudi Arabia and Bahrain, with a border station on an artificial island halfway across.' },
   { n: 'Hangzhou Bay Bridge', a: [30.66, 121.03], b: [30.3, 121.15], k: 'cable', deck: 47, tower: 180, main: .3, f: 'A 36 km bridge (2008) across a bay famous for its tidal bore.' },
-  { n: 'Jiaozhou Bay Bridge', a: [36.15, 120.35], b: [36.08, 120.12], k: 'trestle', deck: 15, f: 'More than 25 km long (2011), across the bay at Qingdao.' },
-  { n: 'Incheon Bridge', a: [37.43, 126.69], b: [37.45, 126.55], k: 'cable', deck: 74, tower: 238, main: .5, f: 'A 21 km bridge (2009) to Incheon airport.' },
-  { n: 'Second Penang Bridge', a: [5.3, 100.33], b: [5.24, 100.44], k: 'trestle', deck: 30, f: 'A 24 km bridge (2014) to Penang Island.' },
+  { n: 'Jiaozhou Bay Bridge', a: [36.15, 120.35], b: [36.08, 120.12], k: 'trestle', deck: 15, f: 'At 26.7 km (2011), it crosses Jiaozhou Bay at Qingdao on more than 5,000 piles.' },
+  { n: 'Incheon Bridge', a: [37.385, 126.64], b: [37.455, 126.515], k: 'cable', deck: 74, tower: 230, main: .5, f: 'A 21 km bridge (2009) to Incheon airport. Its two inverted-Y towers are 230 m tall, with 74 m of clearance for ships.' },
+  { n: 'Second Penang Bridge', a: [5.29, 100.3], b: [5.24, 100.44], k: 'girder', deck: 30, main: .55, f: 'A 24 km bridge (2014) to Penang Island, 16.9 km of it over water, with 30 m of clearance at its main span.' },
   { n: 'Rio–Niterói Bridge', a: [-22.875, -43.2], b: [-22.86, -43.12], k: 'girder', deck: 72, main: .5, f: 'A 13 km bridge (1974) across Guanabara Bay.' },
-  { n: 'Rion–Antirrion Bridge', a: [38.32, 21.77], b: [38.37, 21.78], k: 'cable', deck: 52, tower: 164, main: .5, f: 'Built (2004) in deep water in an earthquake zone, its piers rest on beds of gravel so they can shift safely.' },
-  { n: 'Busan–Geoje Fixed Link', a: [35.03, 128.84], b: [34.98, 128.66], k: 'cable', deck: 50, tower: 155, main: .7, tunnels: [[.05, .45]], islands: [.05], f: 'Its immersed tunnel (2010) lies up to 48 m deep, among the deepest of its kind.' },
-  { n: 'Tokyo Bay Aqua-Line', a: [35.53, 139.77], b: [35.41, 139.91], k: 'trestle', deck: 15, tunnels: [[0, .6]], islands: [.6], f: 'A tunnel under Tokyo Bay (1997) joins a 4.4 km bridge at Umihotaru, a rest-stop island in the middle of the bay.' },
+  { n: 'Rion–Antirrion Bridge', a: [38.318, 21.774], b: [38.34, 21.766], k: 'cable', deck: 52, tower: 164, main: .5, multi: 4, f: 'Built (2004) in deep water in an earthquake zone, its piers rest on beds of gravel so they can shift safely.' },
+  { n: 'Busan–Geoje Fixed Link', a: [35.03, 128.84], b: [34.98, 128.66], k: 'cable', deck: 52, tower: 156, main: .7, tunnels: [[.03, .42]], islands: [.42], f: 'Its 3.2 km immersed tunnel (2010) lies 48 m below the surface, the deepest immersed road tunnel in the world when it opened.' },
+  { n: 'Tokyo Bay Aqua-Line', a: [35.515, 139.78], b: [35.415, 139.925], k: 'trestle', deck: 15, tunnels: [[0, .69]], islands: [.35, .69], f: 'A 9.6 km tunnel under Tokyo Bay (1997) joins a 4.4 km bridge at Umihotaru, a rest-stop island in the bay. The Kaze no Tō ventilation tower stands on its own island above the middle of the tunnel.' },
   { n: 'Sunshine Skyway Bridge', a: [27.58, -82.65], b: [27.66, -82.67], k: 'cable', deck: 55, tower: 131, main: .5, f: 'Crosses the mouth of Tampa Bay (1987); manatees and turtles swim beneath it.' },
-  { n: 'Golden Gate Bridge', a: [37.81, -122.477], b: [37.832, -122.481], k: 'susp', deck: 67, tower: 227, main: .5, f: 'Opened in 1937 with a 1,280 m main span across the entrance to San Francisco Bay.' },
-  { n: 'Akashi Kaikyō Bridge', a: [34.63, 135.02], b: [34.6, 135.0], k: 'susp', deck: 65, tower: 298, main: .5, f: 'Its 1,991 m main span (1998) was the longest in the world until 2022.' },
-  { n: '1915 Çanakkale Bridge', a: [40.35, 26.64], b: [40.32, 26.69], k: 'susp', deck: 70, tower: 318, main: .5, f: 'Across the Dardanelles, it has had the longest suspension span in the world, 2,023 m, since 2022.' },
+  { n: 'Golden Gate Bridge', a: [37.808, -122.476], b: [37.832, -122.48], k: 'susp', deck: 67, tower: 227, main: .5, tcol: '#c0362c', dcol: '#c0362c', f: 'Opened in 1937 with a 1,280 m main span across the entrance to San Francisco Bay.' },
+  { n: 'Akashi Kaikyō Bridge', a: [34.632, 135.032], b: [34.601, 135.009], k: 'susp', deck: 65, tower: 298, main: .5, tcol: '#9aa89a', f: 'Its 1,991 m main span (1998) was the longest in the world until 2022. It is painted green-grey to echo the forests of Japan.' },
+  { n: '1915 Çanakkale Bridge', a: [40.355, 26.615], b: [40.325, 26.657], k: 'susp', deck: 70, tower: 318, main: .5, tcol: '#c8423a', tcol2: '#f2f0ea', f: 'Across the Dardanelles, it has had the longest suspension span in the world, 2,023 m, since 2022. Its 318 m towers are painted red and white, like the Turkish flag.' },
 ];
 
 /* ---------- undersea tunnels: immersed tubes lie in a trench on the seabed under rock armour; bored tunnels run far below the seabed ---------- */
 const TUNNELS = [
-  { n: 'Drogden Tunnel', a: [55.6, 12.74], b: [55.615, 12.655], k: 'immersed', f: 'A 4 km immersed tunnel (2000): concrete sections sunk into a trench in the seabed and covered with rock, so ships pass over it.' },
+  { n: 'Drogden Tunnel', a: [55.605, 12.72], b: [55.616, 12.655], k: 'immersed', f: 'A 4 km immersed tunnel (2000): concrete sections sunk into a trench in the seabed and covered with rock, so ships pass over it.' },
   { n: 'Marmaray Tunnel', a: [41.012, 28.98], b: [41.025, 29.015], k: 'immersed', f: 'A railway tube (2013) laid about 60 m deep across the Bosphorus, the deepest immersed tunnel in the world when built.' },
   { n: 'Channel Tunnel', a: [51.09, 1.15], b: [50.92, 1.78], k: 'bored', f: 'Far beneath you, 38 km of railway tunnel (1994) runs through the chalk under the seabed, up to 75 m below the sea surface.' },
   { n: 'Seikan Tunnel', a: [41.4, 140.3], b: [41.2, 140.4], k: 'bored', f: 'A 54 km railway tunnel (1988) bored deep under the Tsugaru Strait, 240 m below sea level.' },
@@ -2751,22 +2792,41 @@ function humanFeatures(ch, bt, CS, cols) {
     const [ax, az] = G(...br.a), [bx, bz] = G(...br.b), L = Math.hypot(bx - ax, bz - az), dir = Math.atan2(bz - az, bx - ax);
     if (Math.max(ax, bx) < ch.x0 - 3000 || Math.min(ax, bx) > ch.x0 + CS + 3000 || Math.max(az, bz) < ch.z0 - 3000 || Math.min(az, bz) > ch.z0 + CS + 3000) continue;
     const spc = br.k === 'trestle' ? 700 : 1100, n = Math.max(4, Math.round(L / spc)), wide = br.k === 'trestle' ? 1100 : 2600, at = t => [ax + (bx - ax) * t, az + (bz - az) * t];
-    const inTun = t => (br.tunnels || []).some(([u, v]) => t > u && t < v), deckAt = t => { let y = (br.deck || 10) * 100; if (br.main !== undefined) { const m = Math.abs(t - br.main); y = Math.max(y * .45, y * (1 - Math.max(0, m - .12) * 2.2)); } if (br.hi && t > br.hi[0] - .04 && t < br.hi[1] + .04) y = Math.max(y, 3000); return y; };
+    const inTun = t => (br.tunnels || []).some(([u, v]) => t > u && t < v), deckAt = t => { let y = (br.deck || 10) * 100; if (br.main !== undefined) { const m = Math.abs(t - br.main); y = Math.max(y * .45, y * (1 - Math.max(0, m - .12) * 2.2)); } for (const h of br.hi || []) if (t > h[0] - .03 && t < h[1] + .03) y = Math.max(y, h[2] * 100 + 300); return y; };
     let placed = false;
     for (let i = 0; i <= n; i++) {
       const t = i / n, [x, z] = at(t); if (x < ch.x0 || x >= ch.x0 + CS || z < ch.z0 || z >= ch.z0 + CS) continue; const fy = floorY(x, z);
       if ((br.islands || []).some(u => Math.abs(u - t) < .5 / n) && fy < -30) { /* artificial island of rock with a road */ for (let k = 0; k < 40; k++) { const a = R() * TAU, r = R() * 2400; const qx = x + Math.cos(a) * r, qz = z + Math.sin(a) * r * .5, qf = floorY(qx, qz); addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py * .7, pz]), { t: [qx, Math.min(0, qf) + (300 - qf) * .5 * (1 - r / 2400), qz], s: [400 + R() * 300, Math.max(200, (300 - qf) * .5), 400 + R() * 300], col: C('#7a7468'), mat: 0 }); } box(bt, x, 300, z, 3600, 80, 1400, '#8a8a84'); placed = true; continue; }
       if (inTun(t) || fy > -60) continue;
       const dy = deckAt(t); pierPair(bt, x, fy, z, dy, dir, wide, cols); placed = true;
-      if (i < n && !inTun(t + 1 / n)) { const [x2, z2] = at((i + 1) / n); deckSpan(bt, [x, z], [x2, z2], (dy + deckAt((i + 1) / n)) / 2, wide); }
+      if (br.ice) for (const s2 of [-1, 1]) addTo(bt, loft([ring(x - Math.sin(dir) * s2 * wide * .32, -350, z + Math.cos(dir) * s2 * wide * .32, 480), ring(x - Math.sin(dir) * s2 * wide * .32, 250, z + Math.cos(dir) * s2 * wide * .32, 170)], 12, true), { col: C('#b8b4a8'), mat: 28 });
+      if (i < n && !inTun(t + 1 / n)) { const [x2, z2] = at((i + 1) / n); deckSpan(bt, [x, z], [x2, z2], (dy + deckAt((i + 1) / n)) / 2, wide, br.dcol); }
     }
-    /* towers and cables over the main span */
-    if (br.tower && br.main !== undefined) for (const tt of br.k === 'susp' ? [br.main - .12, br.main + .12] : [br.main - .1, br.main + .1]) {
-      const [x, z] = at(tt); if (x < ch.x0 || x >= ch.x0 + CS || z < ch.z0 || z >= ch.z0 + CS) continue; const fy = floorY(x, z), H = br.tower * 100, dy = deckAt(tt), px = -Math.sin(dir), pz = Math.cos(dir); if (fy > -60) continue;
-      for (const s of [-1, 1]) { cyl(bt, [x + px * s * wide * .45, Math.min(fy, -80) - 40, z + pz * s * wide * .45], [x + px * s * wide * .3, H, z + pz * s * wide * .3], 320, br.k === 'susp' && br.n.startsWith('Golden') ? '#b0432a' : '#c8c4b8', 28, 10); for (let y = fy; y < -100; y += 300) cols.push([x + px * s * wide * .45, y, z + pz * s * wide * .45, 360]); }
-      box(bt, x, H * .62, z, 400, 300, wide * .8, '#c8c4b8');
-      for (let k = 1; k <= 8; k++) for (const s of [-1, 1]) for (const w of [-1, 1]) { const ex = x + Math.cos(dir) * s * k * 900, ez = z + Math.sin(dir) * s * k * 900; cyl(bt, [x + px * w * wide * .3, H * (.95 - k * .03), z + pz * w * wide * .3], [ex + px * w * wide * .45, dy, ez + pz * w * wide * .45], 14, '#e0ddd4', 28, 4); }
-      placed = true;
+    /* towers and cables: cable-stayed fans, or suspension main cables with vertical hangers; multi-span cable-stayed bridges get a row of towers */
+    if (br.tower && br.main !== undefined) {
+      const susp = br.k === 'susp', tw = susp ? [br.main - .12, br.main + .12] : br.multi ? Array.from({ length: br.multi }, (_, i) => .2 + .6 * i / (br.multi - 1)) : [br.main - .1, br.main + .1];
+      const H = br.tower * 100, px = -Math.sin(dir), pz = Math.cos(dir), tcol = br.tcol || '#c8c4b8', inCh = (x, z) => x >= ch.x0 && x < ch.x0 + CS && z >= ch.z0 && z < ch.z0 + CS;
+      for (const tt of tw) {
+        const [x, z] = at(tt); if (!inCh(x, z)) continue; const fy = floorY(x, z); if (fy > -60) continue; const dy = deckAt(tt);
+        for (const s2 of [-1, 1]) { cyl(bt, [x + px * s2 * wide * .45, Math.min(fy, -80) - 40, z + pz * s2 * wide * .45], [x + px * s2 * wide * .38, H, z + pz * s2 * wide * .38], 320, tcol, 28, 10); for (let y = fy; y < -100; y += 300) cols.push([x + px * s2 * wide * .45, y, z + pz * s2 * wide * .45, 360]); }
+        for (const f of [.62, .97]) addTo(bt, BOXR, { t: [x, H * f, z], R: rot3(-dir, 0, 0), s: [420, 360, wide * .9], col: C(br.tcol2 || tcol), mat: 28 });
+        if (br.tcol2) addTo(bt, BOXR, { t: [x, H * .8, z], R: rot3(-dir, 0, 0), s: [380, 300, wide * .82], col: C(br.tcol2), mat: 28 });
+        if (!susp) for (let k = 1; k <= 9; k++) for (const sd of [-1, 1]) for (const w of [-1, 1]) { const ex = x + Math.cos(dir) * sd * k * 850, ez = z + Math.sin(dir) * sd * k * 850; cyl(bt, [x + px * w * wide * .38, H * (.95 - k * .035), z + pz * w * wide * .38], [ex + px * w * wide * .45, deckAt(tt + sd * k * 850 / L), ez + pz * w * wide * .45], 14, '#e0ddd4', 28, 4); }
+        placed = true;
+      }
+      if (susp) { /* main cables sag between the towers and run down to anchorages; hangers drop to the deck */
+        const [t0, t1] = tw, A0 = at(t0), A1 = at(t1), span = t1 - t0;
+        for (const w of [-1, 1]) {
+          let prev = null;
+          for (let k = -6; k <= 26; k++) {
+            const u = k / 20, t = t0 + span * u, [x, z] = at(t); let y;
+            if (u < 0) y = H * .98 + (deckAt(t0) - H * .98) * (-u / .3); else if (u > 1) y = H * .98 + (deckAt(t1) - H * .98) * ((u - 1) / .3); else y = deckAt(t) + 600 + (H * .98 - deckAt(t) - 600) * Math.pow(2 * u - 1, 2);
+            const pnt = [x + px * w * wide * .4, y, z + pz * w * wide * .4];
+            if (prev && (inCh(x, z) || inCh(prev[0], prev[2]))) { cyl(bt, prev, pnt, 60, br.dcol || tcol, 28, 6); if (u > 0 && u < 1) cyl(bt, pnt, [pnt[0], deckAt(t), pnt[2]], 10, '#d8d4cc', 28, 4); placed = true; }
+            prev = pnt;
+          }
+        }
+      }
     }
     if (br.tunnels) for (const [u, v] of br.tunnels) { const A = at(u), B = at(v); clipLine([[-A[1] / UPD, A[0] / UPD], [-B[1] / UPD, B[0] / UPD]], ch, CS, (p, q) => { berm(bt, p, q, R, cols); placed = true; }); }
     if (placed) { const [x, z] = at(.5); ch.pois.push({ n: br.n, t: 'bridge', x: Math.min(Math.max(x, ch.x0), ch.x0 + CS), y: 0, z: Math.min(Math.max(z, ch.z0), ch.z0 + CS), f: br.f }); }
@@ -2933,12 +2993,113 @@ window.__hum = {
   fy: (x, z) => floorY(x, z),
 };
 
+/* ===== habitat-data.js ===== */
+/* First Tide - habitat-data.js
+   Where real seabed habitats are. Boxes are [latMin, latMax, lonMin, lonMax]; depths are real metres. */
+
+/* eastern oyster reefs: Chesapeake Bay, the Gulf coast and the southeast US estuaries */
+const OYSTER = [[36.8, 39.6, -77.4, -75.8], [28.8, 30.6, -95.0, -84.0], [29.5, 32.5, -82.0, -80.3]];
+/* blue mussel beds: Wadden Sea and the southern North Sea, Gulf of Maine, western Baltic */
+const MUSSEL = [[52.8, 55.6, 4.0, 9.5], [42.0, 45.2, -71.0, -66.0], [54.0, 58.0, 9.5, 14.0]];
+/* Posidonia seagrass meadows grow to about 40 m across the Mediterranean */
+const POSIDONIA = [[30.0, 46.0, -6.0, 36.5]];
+/* sponge and sea-fan hard bottom: Florida shelf, southeast US "live bottom", Gulf of Mexico banks (Flower Garden Banks area) */
+const HARDBOTTOM = [[24.0, 34.5, -84.8, -76.5], [27.5, 28.5, -94.5, -92.5]];
+/* cold-water coral (Lophelia / Desmophyllum pertusum) reefs, 150-1000 m: Norwegian shelf, Rockall and Porcupine, Blake Plateau, Viosca Knoll */
+const COLDCORAL = [[62.0, 68.5, 4.0, 15.0], [50.0, 58.0, -17.0, -8.0], [29.0, 33.0, -80.0, -76.5], [28.8, 29.4, -88.8, -87.6]];
+/* glass sponge reefs, found nowhere else on Earth: Hecate Strait and the Strait of Georgia, British Columbia */
+const GLASSSPONGE = [[49.0, 54.5, -131.5, -123.0]];
+/* mangrove coasts (shallowest water only) */
+const MANGROVE = [[24.8, 26.0, -81.9, -80.2], [15.0, 21.5, -90.0, -86.5], [-3.0, 6.0, -52.0, -35.0], [20.5, 22.8, 88.0, 90.5], [-18.0, -10.0, 120.0, 145.0], [-10.0, 6.0, 95.0, 141.0], [3.0, 11.0, -18.0, -10.0], [7.0, 22.0, -108.0, -80.0], [-27.0, -18.0, 30.0, 50.0], [18.0, 24.0, -78.0, -66.0]];
+
+/* red drum spawning coasts: US Atlantic from Chesapeake Bay south, and the Gulf of Mexico */
+const REDDRUM_AREA = [[24.5, 38.5, -98.0, -75.0]];
+
+const HAB_FACTS = {
+  oyster: 'An oyster reef. Each oyster filters about 200 litres of water a day, and the reef shelters crabs and small fish.',
+  mussel: 'A mussel bed: millions of blue mussels holding on with sticky threads, filtering the water.',
+  posidonia: 'A Posidonia seagrass meadow. Some of these meadows are thousands of years old, among the oldest living things on Earth.',
+  hard: 'A sponge and sea-fan garden on hard rock bottom. Hawksbills eat sponges like these.',
+  coldcoral: 'A cold-water coral reef. It grows in total darkness, feeding on drifting food, and can be thousands of years old.',
+  glass: 'A glass sponge reef. Their skeletons are made of glass, and reefs like this were thought extinct for millions of years until they were found here in 1987.',
+  mangrove: 'Mangrove roots: a nursery where young fish, sharks and turtles hide from predators.',
+  eels: 'Garden eels! They live in burrows in the sand and duck down if anything comes too close.',
+  pens: 'Sea pens: soft corals shaped like old quill pens, anchored in the mud. Some glow when touched.',
+};
+
+/* ===== habitats.js ===== */
+/* First Tide - habitats.js
+   Seabed life and habitats placed where they really occur: oyster reefs, mussel beds, Posidonia meadows,
+   sponge and sea-fan gardens, cold-water coral and glass sponge reefs, mangroves, garden eels, sea pens,
+   and the everyday crowd of sea stars, urchins, sea cucumbers, brittle stars, sand dollars and anemones. */
+
+const inB = (L, la, lo) => L.some(b => la >= b[0] && la <= b[1] && lo >= b[2] && lo <= b[3]);
+const HC = h => lin(h);
+const sway = (h, H, amt) => 19 + clamp(h / H, 0, 1) * amt; /* sway material: base fixed, tip moves */
+
+/* ---------- small builders (all in chunk-local coordinates) ---------- */
+function star(bt, R, x, y, z, col, arm, thick) {
+  const a0 = R() * TAU, c = HC(col);
+  addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py * .45, pz]), { t: [x, y + thick * .4, z], s: [thick * 1.3, thick, thick * 1.3], col: c, mat: 3 });
+  for (let k = 0; k < 5; k++) { const a = a0 + k / 5 * TAU, cu = Math.sin(R() * 3) * .3; addTo(bt, loft([ring(x, y + thick * .4, z, thick * .9, thick * .45), ring(x + Math.cos(a + cu * .3) * arm * .6, y + thick * .3, z + Math.sin(a + cu * .3) * arm * .6, thick * .55, thick * .3), ring(x + Math.cos(a + cu) * arm, y + thick * .15, z + Math.sin(a + cu) * arm, thick * .18, thick * .12)], 5, true), { col: c, mat: 3 }); }
+}
+function urchin(bt, R, x, y, z, col, r, spine) {
+  const c = HC(col); addTo(bt, SPHL, { t: [x, y + r * .7, z], s: [r, r * .8, r], col: c, mat: 3 });
+  for (let k = 0; k < 18; k++) { const th = R() * TAU, ph = R() * 1.4; const dx = Math.cos(th) * Math.sin(ph + .2), dy = Math.cos(ph), dz = Math.sin(th) * Math.sin(ph + .2); addTo(bt, loft([ring(x + dx * r * .8, y + r * .7 + dy * r * .7, z + dz * r * .8, r * .09), ring(x + dx * (r + spine), y + r * .7 + dy * (r * .7 + spine * .8), z + dz * (r + spine), r * .02)], 4, false), { col: c, mat: 3 }); }
+}
+function anemone(bt, R, x, y, z, col, H, plumose) {
+  const c = HC(col); addTo(bt, loft([ring(x, y, z, H * .28), ring(x, y + H * .7, z, H * .22), ring(x, y + H, z, H * (plumose ? .45 : .3))], 8, false), { col: c, mat: sway(0, 1, 0) });
+  const n = plumose ? 14 : 10; for (let k = 0; k < n; k++) { const a = k / n * TAU + R() * .3, L2 = H * (plumose ? .5 : .6); addTo(bt, loft([ring(x + Math.cos(a) * H * .25, y + H, z + Math.sin(a) * H * .25, H * .05), ring(x + Math.cos(a) * (H * .25 + L2), y + H + L2 * .35, z + Math.sin(a) * (H * .25 + L2), H * .015)], 4, false), { col: c, mat: sway(1, 1, .12) }); }
+}
+function cucumber(bt, R, x, y, z, col, L) { const a = R() * TAU, b = loft([ring(-L / 2, 0, 0, L * .14, L * .11), ring(-L * .2, 0, 0, L * .19, L * .15), ring(L * .2, 0, 0, L * .18, L * .14), ring(L / 2, 0, 0, L * .1, L * .08)], 7, true); addTo(bt, b, { t: [x, y + L * .12, z], R: rot3(a, 0, 0), col: HC(col), mat: 3 }); }
+function seaFan(bt, R, x, y, z, col, H) { const a = R() * TAU; addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py, pz * .04]), { t: [x, y + H * .55, z], R: rot3(a, 0, 0), s: [H * .55, H * .55, H * .55], col: HC(col), mat: 18 }); addTo(bt, loft([ring(x, y, z, H * .04), ring(x, y + H * .2, z, H * .025)], 5, false), { col: HC(col), mat: 3 }); }
+function barrelSponge(bt, R, x, y, z, H) { const r = H * (.45 + R() * .2), rs = []; for (let i = 0; i <= 5; i++) { const t = i / 5; rs.push(ring(x, y + t * H, z, r * (.75 + .45 * t))); } addTo(bt, loft(rs, 14, false, (r2, u) => 1 + .09 * Math.sin(u * 14)), { col: HC(['#8a3a2a', '#9a5a3a', '#7a4a36'][Math.floor(R() * 3)]), mat: 2 }); addTo(bt, loft([ring(x, y + H * .98, z, r * 1.05), ring(x, y + H * .35, z, r * .6)], 14, false), { col: HC('#3a1e16'), mat: 2 }); }
+function tubeSponges(bt, R, x, y, z, col) { for (let i = 0; i < 4 + Math.floor(R() * 4); i++) { const h = 20 + R() * 40, ox = (R() - .5) * 18, oz = (R() - .5) * 18, r = 3 + R() * 3; addTo(bt, loft([ring(x + ox, y, z + oz, r), ring(x + ox * 1.3, y + h, z + oz * 1.3, r * 1.1)], 8, false), { col: HC(col), mat: 2 }); } }
+function branchCoral(bt, R, x, y, z, col, H, depth = 0) { /* white Lophelia-style bush */
+  const go = (px, py, pz, a, el, len, r, d) => { const ex = px + Math.cos(a) * Math.cos(el) * len, ey = py + Math.sin(el) * len, ez = pz + Math.sin(a) * Math.cos(el) * len; addTo(bt, loft([ring(px, py, pz, r), ring(ex, ey, ez, r * .75)], 5, false), { col: HC(col), mat: 2 }); if (d < 4) for (let k = 0; k < 2; k++) go(ex, ey, ez, a + (R() - .5) * 1.6, clamp(el + (R() - .5) * .9, .2, 1.4), len * .75, r * .72, d + 1); };
+  for (let k = 0; k < 3; k++) go(x, y, z, R() * TAU, .9 + R() * .4, H * .35, H * .05, depth);
+}
+function glassSponge(bt, R, x, y, z, H) { const rs = []; for (let i = 0; i <= 5; i++) { const t = i / 5; rs.push(ring(x + Math.sin(t * 2) * H * .05, y + t * H, z, H * (.12 + .3 * t * t))); } addTo(bt, loft(rs, 10, false, (r2, u) => 1 + .12 * Math.sin(u * 10 + r2)), { col: HC('#e8e2d0'), mat: 18 }); }
+function seaPen(bt, R, x, y, z, H, col) { const a = R() * TAU, c = HC(col); addTo(bt, loft([ring(x, y, z, H * .03), ring(x, y + H, z, H * .02)], 5, false), { col: c, mat: sway(0, 1, .2) }); for (let k = 2; k < 10; k++) { const t = k / 10, yy = y + t * H; for (const sd of [-1, 1]) addTo(bt, loft([ring(x, yy, z, H * .012), ring(x + Math.cos(a) * sd * H * .14 * (1.1 - t), yy + H * .04, z + Math.sin(a) * sd * H * .14 * (1.1 - t), H * .006)], 3, false), { col: c, mat: sway(t, 1, .2) }); } }
+function gardenEels(bt, R, x, y, z) { for (let i = 0; i < 18; i++) { const ox = (R() - .5) * 260, oz = (R() - .5) * 260, H = 25 + R() * 25, a = R() * TAU, b = Math.sin(R() * 6) * .5; const rs = []; for (let k = 0; k <= 4; k++) { const t = k / 4; rs.push(ring(x + ox + Math.cos(a) * b * H * t * t * .5, y - 2 + H * t, z + oz + Math.sin(a) * b * H * t * t * .5, 1.4)); } addTo(bt, loft(rs, 5, true), { col: (px, py) => py > H * .85 ? HC("#f0e8d0") : HC("#e8dcc0"), mat: 19.05 }); addTo(bt, SPHL, { t: [rs[4].c[0], rs[4].c[1], rs[4].c[2]], s: [1.6, 1.6, 1.6], col: HC('#1a1a1a'), mat: 19.08 }); } }
+function shellClump(bt, R, x, y, z, col, n, sz, mat) { for (let i = 0; i < n; i++) { const a = R() * TAU, d = Math.sqrt(R()) * sz * (n > 30 ? 7 : 2); addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py * .35, pz * .6]), { t: [x + Math.cos(a) * d, y + 1 + R() * sz * .6, z + Math.sin(a) * d], R: rot3(R() * TAU, (R() - .5) * 1.2, (R() - .5) * 1.2), s: [sz, sz, sz], col: HC(col[Math.floor(R() * col.length)]), mat }); } }
+function mangrove(bt, R, x, y, z, cols) { /* trunk above the water, arching prop roots down into the mud, leafy crown */
+  const H = 600 + R() * 500, tr = HC("#5a4a3a"); addTo(bt, loft([ring(x, 40, z, 22), ring(x, H, z, 14)], 7, true), { col: tr, mat: 21 });
+  for (let k = 0; k < 9; k++) { const a = k / 9 * TAU + R() * .4, sp = 120 + R() * 160, fy = y; addTo(bt, loft([ring(x, 120 + R() * 140, z, 7), ring(x + Math.cos(a) * sp * .55, 160, z + Math.sin(a) * sp * .55, 6), ring(x + Math.cos(a) * sp, fy + 8, z + Math.sin(a) * sp, 5)], 5, false), { col: tr, mat: 21 }); cols.push([x + Math.cos(a) * sp * .7, Math.max(fy, -60) + 30, z + Math.sin(a) * sp * .7, 18]); }
+  for (let k = 0; k < 6; k++) addTo(bt, SPHL, { t: [x + (R() - .5) * 300, H + R() * 120, z + (R() - .5) * 300], s: [160 + R() * 80, 90, 160 + R() * 80], col: HC(['#3e6a2a', '#4e7a32', '#36602a'][k % 3]), mat: 0 });
+}
+
+/* ---------- placement, called per chunk ---------- */
+function habitatFeatures(ch, bt, place, fy, lat, lon, d, bio, cols) {
+  const R = rngS(((ch.ci * 2654435761) ^ (ch.cj * 40503) ^ 0x9e37) >>> 0), al = Math.abs(lat), trop = al < 28;
+  const poi = (n, t, x, y, z, f) => ch.pois.push({ n, t, x: ch.x0 + x, y, z: ch.z0 + z, f });
+  const P = (n, fn, minD) => place(n, (x, y, z) => fn(x, y, z), minD);
+  /* place n of something and pin the habitat's journal marker on the first one that landed */
+  const H = (name, t, fact, prob, n, fn, minD) => { let first = null; place(n, (x, y, z) => { if (!first) first = [x, y, z]; fn(x, y, z); }, minD); if (first && R() < prob) poi(name, t, first[0], first[1], first[2], fact); };
+  /* everyday seabed crowd, by habitat */
+  if (bio === 'reef') { P(14, (x, y, z) => star(bt, R, x, y, z, trop ? ['#c84a2a', '#e07a2a', '#5a3a8a'][Math.floor(R() * 3)] : '#b85a3a', 12 + R() * 8, 3)); P(16, (x, y, z) => urchin(bt, R, x, y, z, lon > -100 && lon < -50 ? '#1a1a1e' : '#3a2a3e', 4 + R() * 2, lon > -100 && lon < -50 ? 22 : 9)); P(10, (x, y, z) => anemone(bt, R, x, y, z, ['#d8a070', '#a8c070', '#d8d0b0'][Math.floor(R() * 3)], 10 + R() * 8, false)); P(6, (x, y, z) => cucumber(bt, R, x, y, z, '#3a2a22', 25 + R() * 15)); }
+  if (bio === 'sand') { P(8, (x, y, z) => star(bt, R, x, y, z, trop ? '#d86a2a' : '#a86a4a', trop ? 18 : 10, trop ? 6 : 3)); P(10, (x, y, z) => cucumber(bt, R, x, y, z, ['#3a2e26', '#5a4a3a'][Math.floor(R() * 2)], 22 + R() * 18)); P(8, (x, y, z) => addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py * .08, pz]), { t: [x, y + 1, z], s: [7, 7, 7], col: HC('#e8dcc8'), mat: 3 }));
+    if (trop && d < 60 && R() < .45) P(1, (x, y, z) => { gardenEels(bt, R, x, y, z); poi('Garden eel colony', 'life', x, y, z, HAB_FACTS.eels); }); }
+  if (bio === 'grass') { P(6, (x, y, z) => star(bt, R, x, y, z, '#d8782a', 20, 7)); P(4, (x, y, z) => cucumber(bt, R, x, y, z, '#4a3a2a', 28)); }
+  if (bio === 'coldshelf') { P(18, (x, y, z) => anemone(bt, R, x, y, z, ['#f0ece4', '#e8a070', '#f0d8c8'][Math.floor(R() * 3)], 14 + R() * 14, true)); P(12, (x, y, z) => star(bt, R, x, y, z, ['#b8462a', '#8a4a8a', '#d8783a'][Math.floor(R() * 3)], 10 + R() * 8, 3)); P(12, (x, y, z) => urchin(bt, R, x, y, z, ['#6a8a4a', '#8a4a6a'][Math.floor(R() * 2)], 4, 4));
+    if (d > 40) { H('Sea pen field', 'life', HAB_FACTS.pens, .4, 16, (x, y, z) => seaPen(bt, R, x, y, z, 25 + R() * 20, R() < .5 ? '#e8a080' : '#f0d8b0')); } }
+  if (bio === 'deep') { P(14, (x, y, z) => star(bt, R, x, y, z, '#d8c0b0', 14, 1.2), 200); P(8, (x, y, z) => cucumber(bt, R, x, y, z, '#a86a6a', 30), 200); P(10, (x, y, z) => seaPen(bt, R, x, y, z, 40, '#e8c0a0'), 200); }
+  /* regional habitats */
+  if (inB(OYSTER, lat, lon) && d < 12) { H('Oyster reef', 'life', HAB_FACTS.oyster, .6, 9, (x, y, z) => { addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py * .28, pz]), { t: [x, y - 4, z], s: [70 + R() * 40, 60, 55 + R() * 40], R: rot3(R() * TAU, 0, 0), col: HC('#8a8478'), mat: 2 }); cols.push([x, y - 30, z, 45]); shellClump(bt, R, x, y + 8, z, ['#9a958a', '#b0aa9a', '#7a756a', '#c8c2b0'], 34, 7, 2); }, 30); }
+  if (inB(MUSSEL, lat, lon) && d < 25) { H('Mussel bed', 'life', HAB_FACTS.mussel, .6, 8, (x, y, z) => { shellClump(bt, R, x, y, z, ['#1e2230', '#2a2e3e', '#161820', '#3a3226'], 60, 4, 3); }, 30); }
+  if (inB(POSIDONIA, lat, lon) && d >= 16 && d < 40) { const g1 = HC("#2e5a2a"), g2 = HC("#5a7a3a"); H('Posidonia meadow', 'life', HAB_FACTS.posidonia, .5, 45, (cx, cy, cz) => { for (let k = 0; k < 42; k++) { const a = R() * TAU, rr = Math.sqrt(R()) * 70, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr, y = fy(x, z), H2 = 35 + R() * 55, w = 1.6, P2 = [], I = [0, 1, 2, 1, 3, 2, 2, 3, 4]; for (const [t, s2] of [[0, -1], [0, 1], [.6, -1], [.6, 1], [1, 0]]) P2.push(s2 * w * (1 - t * .5), H2 * t, 0); addTo(bt, { P: P2, I, N: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1] }, { t: [x, y - 1, z], R: rot3(R() * TAU, 0, (R() - .5) * .35), col: (px, py) => [g1, g2][py > H2 * .6 ? 1 : 0], mat: (px, py) => 19 + clamp(py / H2, 0, 1) * .4 }); } }, 40); }
+  if (inB(HARDBOTTOM, lat, lon) && d > 12 && d < 90 && (bio === 'sand' || bio === 'reef')) { H('Sponge and sea-fan garden', 'life', HAB_FACTS.hard, .5, 10, (x, y, z) => seaFan(bt, R, x, y, z, ['#8a3a8a', '#c8a040', '#d86a3a'][Math.floor(R() * 3)], 60 + R() * 60)); P(5, (x, y, z) => barrelSponge(bt, R, x, y, z, 50 + R() * 70)); P(7, (x, y, z) => tubeSponges(bt, R, x, y, z, ['#8a4a9a', '#d8b03a', '#c86a3a'][Math.floor(R() * 3)])); }
+  if (inB(COLDCORAL, lat, lon) && d > 150 && d < 1100) { H('Cold-water coral reef', 'reef', HAB_FACTS.coldcoral, .6, 22, (x, y, z) => { branchCoral(bt, R, x, y, z, R() < .7 ? '#f0ece4' : '#e8a070', 90 + R() * 90); cols.push([x, y + 40, z, 50]); }, 200); P(10, (x, y, z) => anemone(bt, R, x, y, z, '#f0e8e0', 18, true), 200); }
+  if (inB(GLASSSPONGE, lat, lon) && d > 90 && d < 260) { H('Glass sponge reef', 'reef', HAB_FACTS.glass, .6, 26, (x, y, z) => { glassSponge(bt, R, x, y, z, 60 + R() * 90); cols.push([x, y + 40, z, 40]); }, 150); }
+  if (trop && inB(MANGROVE, lat, lon) && d < 6) { H('Mangrove forest', 'life', HAB_FACTS.mangrove, .6, 5, (x, y, z) => mangrove(bt, R, x, y, z, cols), 8); }
+}
+
 /* ===== journal.js ===== */
 /* First Tide - journal.js
    The Field Journal: every species you see or hear (through the hydrophone) is logged with where and when,
    plus a fact about it, your turtle's life record and the places you have discovered. */
 
-const EXTRA = { snapshrimp: 'Snapping shrimp' };
+const EXTRA = { snapshrimp: 'Snapping shrimp', toadfish: 'Oyster toadfish', mantis: 'Mantis shrimp', damsel: 'Damselfish' };
 const SOUNDS = { whistle: 'whistles', clicks: 'echolocation clicks', squawk: 'squawks', orca: 'pulsed calls', humpSong: 'song', humpCall: 'social calls',
   bark: 'barks', dugong: 'chirps', grunt: 'grunts', boom: 'booms', crunch: 'coral crunching', whoop: 'whoops', pops: 'pops', knock: 'knocks', frt: 'fast ticks',
   peck: 'tiny pecks', shrimp: 'crackling snaps', dBlow: 'breaths', hBlow: 'blows' };
@@ -3387,6 +3548,8 @@ function chunkFeatures(ch){
   /* cleaning stations: a coral head where cleaner fish wait for clients (placed last so reef layouts stay the same) */
   if((bio==='reef'&&R()<.6)||(bio==='sand'&&R()<.15))place(1,(x,y,z)=>{rock(bt,R,x,y,z,48+R()*22,cols);for(let i=0;i<9;i++){const qx=x+(R()-.5)*160,qz=z+(R()-.5)*160;coral(bt,R,qx,fy(qx,qz),qz,atl,cols,ch)}
     ch.stations.push({x:ch.x0+x,y:y+70,z:ch.z0+z});ch.pois.push({n:'Cleaning station',t:'clean',x:ch.x0+x,y,z:ch.z0+z,f:'Cleaner fish wait here to pick algae and parasites off visiting turtles. Stay still nearby to get your shell cleaned.'})},120);
+  /* seabed habitats and life: oyster and mussel beds, Posidonia, sponge gardens, cold-water coral, glass sponges, mangroves, garden eels, sea pens */
+  habitatFeatures(ch,bt,place,fy,lat,lon,d,bio,cols);
   /* the human ocean: rigs, turbines, bridges, tunnels, cables and fishing gear */
   {const hb=batch(),hc=[];humanFeatures(ch,hb,CS,hc);
     /* built in world coordinates; chunk meshes are stored relative to the chunk corner */
@@ -3527,14 +3690,18 @@ function aerialStep(e,A,dt){
   const sp=e.sp,L=sp.L,v0=Math.hypot(e.vx,e.vz);
   if(e.lt===undefined)e.lt=rnd(A.ev[0]*.3,A.ev[1]);
   if(!e.st){e.lt-=dt;if(e.roll)e.roll*=Math.exp(-dt*3);
-    if(e.lt<=0&&e.dist<5200&&floorY(e.x,e.z)<-L*1.3-150){e.st='rise';e.at=0}else return false}
+    if(e.lt<=0&&e.dist<5200&&floorY(e.x,e.z)<-L*1.3-150&&(e.en===undefined||e.en>.5||A.k!=='leap')&&!(e.rec>0)){e.st='rise';e.at=0}else{if(e.lt<=0)e.lt=rnd(1,3);return false}}
   e.at+=dt;const ux=Math.cos(e.yaw),uz=Math.sin(e.yaw),k=Math.min(1,dt*2);
   switch(e.st){
     case 'rise':{const sv=A.v||Math.max(spSpeed(sp),150)*1.3,tgt=A.k==='whale'?-L*.55:A.k==='breathe'||A.k==='skim'||A.k==='roll'?-L*.1:-L*.5;
-      e.vx+=(ux*sv-e.vx)*k;e.vz+=(uz*sv-e.vz)*k;e.vy+=((A.k==='leap'||A.k==='whale'?sv*.9:180)-e.vy)*k;
+      /* build speed on the way up (a leap needs a run-up), climbing more steeply near the surface; this burns energy */
+      const kr=Math.min(1,dt*(A.k==='leap'?.95:1.6)),climb=A.k==='leap'||A.k==='whale'?sv*(.35+.55*clamp(e.at/2.5,0,1)):180;
+      e.vx+=(ux*sv-e.vx)*kr;e.vz+=(uz*sv-e.vz)*kr;e.vy+=(climb-e.vy)*kr;if(e.en!==undefined&&A.k==='leap')e.en=Math.max(0,e.en-dt*.06);
       e.pitchO=A.k==='leap'?Math.atan2(e.vy,Math.hypot(e.vx,e.vz)):.25;
+      const hv0=Math.hypot(e.vx,e.vz);
+      if(A.k==='leap'&&e.y>tgt&&hv0<sv*.72){if(e.at>7){e.st=0;e.lt=rnd(3,8);e.pitchO=undefined}else e.vy=Math.min(e.vy,40);return true}
       if(e.y>tgt||e.at>14){
-        if(A.k==='leap'){const h=rnd(A.h[0],A.h[1]),vy=Math.sqrt(2*GR*(h+L*.35)),hv=A.v;e.vx=ux*hv;e.vz=uz*hv;e.vy=vy;e.st='air';e.at=0;e.spinV=A.spin?rnd(13,19)*(Math.random()<.5?-1:1):0;aerialTip(e,A)}
+        if(A.k==='leap'){const h=rnd(A.h[0],A.h[1])*(e.en!==undefined?.75+.4*e.en:1),vy=Math.sqrt(2*GR*(h+L*.35)),hv=Math.max(hv0,A.v*.85);e.vx=ux*hv;e.vz=uz*hv;e.vy=vy;e.st='air';e.at=0;e.spinV=A.spin?rnd(13,19)*(Math.random()<.5?-1:1):0;if(e.en!==undefined)e.en=Math.max(0,e.en-.2);aerialTip(e,A)}
         else if(A.k==='whale'){if(Math.random()<.4){const vy=Math.sqrt(2*GR*L*.72);e.vx=ux*160;e.vz=uz*160;e.vy=vy;e.st='breach';e.at=0;e.T=2*vy/GR;e.side=Math.random()<.5?-1:1;
             if(e.dist<4500)ocTip('breach','A humpback whale is breaching! These 30-tonne whales can throw almost their whole body out of the sea.',4.5)}
           else{e.st='blow';e.at=0;e.blown=0}}
@@ -3545,7 +3712,9 @@ function aerialStep(e,A,dt){
       else{const q=clamp(e.at/e.T,0,1);e.pitchO=1.45-1.3*q;e.roll=e.side*1.55*sstep(.2,.85,q)}
       if(!e.out&&e.y>0){e.out=1;fxSplash(e.x,e.z,L*(e.st==='breach'?.25:.18),e.vx,e.vz);if(sp.t==='dolphin')snd(sp.id==='orca'?'hBlow':'dBlow',[e.x,30,e.z],{vol:sp.id==='orca'?-10:0});if(sp.t==='sealion')snd('bark',[e.x,30,e.z],{air:1,under:false})}
       if(!e.out&&e.y<0&&e.vy<0){e.st=0;e.lt=rnd(A.ev[0],A.ev[1]);e.pitchO=undefined;e.roll=0;return true}
-      if(e.out&&e.y<0&&e.vy<0){e.out=0;fxSplash(e.x+ux*L*.2,e.z+uz*L*.2,e.st==='breach'?L*.9:A.flat?L*.7:L*.45,e.vx,e.vz);e.vy*=.25;e.vx*=.6;e.vz*=.6;e.st=0;e.lt=rnd(A.ev[0],A.ev[1]);e.pitchO=undefined;
+      if(e.out&&e.y<0&&e.vy<0){e.out=0;fxSplash(e.x+ux*L*.2,e.z+uz*L*.2,e.st==='breach'?L*.9:A.flat?L*.7:L*.45,e.vx,e.vz);e.vy*=.35;e.vx*=.8;e.vz*=.8;e.pitchO=undefined;
+        /* re-entry: with energy left, dolphins chain leaps (porpoising); otherwise they slow down and recover */
+        const tired=e.en===undefined?.5:e.en;if(A.k==='leap'&&tired>.55&&Math.random()<.6){e.st='rise';e.at=1.6}else{e.st=0;e.lt=rnd(A.ev[0],A.ev[1])*(1.6-tired);e.rec=rnd(2,5)*(1.3-tired)}
         if(A.spin)e.roll=0}
       return true}
     case 'blow':{e.vy+=((-L*.1-e.y)*2-e.vy)*k;e.vx+=(ux*120-e.vx)*k;e.vz+=(uz*120-e.vz)*k;e.pitchO=.04;
@@ -3562,19 +3731,29 @@ function aerialStep(e,A,dt){
       if(e.at>dur){e.st=0;e.blown=0;e.lt=rnd(A.ev[0],A.ev[1]);e.pitchO=undefined;e.vy=-120}return true}
   }
   return false}
-/* school members: flying-fish glides, tuna boils, baitfish skittering */
+/* school members: flying-fish glides, tuna boils, baitfish skittering, dolphin pods leaping together.
+   Each leap starts with a short run-up (speed and climb build underwater), costs energy, and tired animals swim slower afterwards */
+function memberLaunch(e,m,kind){
+  const hv=Math.hypot(m.vx,m.vz)||1,dx=m.vx/hv,dz=m.vz/hv;
+  if(kind==='glide'){let ax=dx,az=dz;const qx=m.x-$s.OP.x,qz=m.z-$s.OP.z,qd=Math.hypot(qx,qz)||1;if(qd<1100){ax=ax*.4+qx/qd*.6;az=az*.4+qz/qd*.6;const n=Math.hypot(ax,az)||1;ax/=n;az/=n}
+    m.vx=ax*rnd(1250,1650);m.vz=az*rnd(1250,1650);m.vy=Math.sqrt(2*GR*rnd(55,95));m.st='glide';m.gt=rnd(1.6,4.2);if(Math.hypot(m.x-$s.OP.x,m.z-$s.OP.z)<2500)ocTip('flyfish','Flying fish! They burst out of the water and glide on wing-like fins to escape predators, sometimes for over 50 metres.',4.5)}
+  else if(kind==='pod'){const A=AERIAL[e.id],h=rnd(A.h[0],A.h[1])*(.75+.4*(m.en??1)),sp2=Math.max(hv,A.v*.85);m.vy=Math.sqrt(2*GR*Math.max(40,h-m.y));m.vx=dx*sp2;m.vz=dz*sp2;m.st='ball';m.spinV=A.spin?rnd(13,19)*(Math.random()<.5?-1:1):0;aerialTip(e,A)}
+  else{const h=kind==='jump'?rnd(60,170):rnd(14,40);m.vy=Math.sqrt(2*GR*h);m.vx=dx*Math.max(hv,kind==='jump'?520:160);m.vz=dz*Math.max(hv,kind==='jump'?520:160);m.st='ball'}
+  m.out=0;m.en=Math.max(0,(m.en??1)-(kind==='skitter'?.08:.22))}
 function memberAir(e,m,kind,dt){
-  if(!m.st){const nearP=Math.hypot(m.x-$s.OP.x,m.z-$s.OP.z)<(kind==='glide'?1100:700);
+  if(m.en===undefined)m.en=.6+Math.random()*.4;
+  if(!m.st){m.en=Math.min(1,m.en+dt*.05);const nearP=Math.hypot(m.x-$s.OP.x,m.z-$s.OP.z)<(kind==='glide'?1100:700);
     if(m.y<-70&&kind!=='pod')return false;
     if(kind==='pod'&&(!(e.surfT>0)||m.y<-e.sp.L*1.6))return false;
+    if(m.en<(kind==='skitter'?.2:.45))return false;
     const go=kind==='pod'?Math.random()<dt*.45:kind==='glide'?(nearP||e.ball)&&Math.random()<dt*1.4:kind==='jump'?(e.prey||e.ball||nearP)&&Math.random()<dt*.18:e.ball&&Math.random()<dt*.5;
     if(!go)return false;
-    const hv=Math.hypot(m.vx,m.vz)||1,dx=m.vx/hv,dz=m.vz/hv;
-    if(kind==='glide'){let ax=dx,az=dz;const qx=m.x-$s.OP.x,qz=m.z-$s.OP.z,qd=Math.hypot(qx,qz)||1;if(qd<1100){ax=ax*.4+qx/qd*.6;az=az*.4+qz/qd*.6;const n=Math.hypot(ax,az)||1;ax/=n;az/=n}
-      m.vx=ax*rnd(1250,1650);m.vz=az*rnd(1250,1650);m.vy=Math.sqrt(2*GR*rnd(55,95));m.st='glide';m.gt=rnd(1.6,4.2);if(Math.hypot(m.x-$s.OP.x,m.z-$s.OP.z)<2500)ocTip('flyfish','Flying fish! They burst out of the water and glide on wing-like fins to escape predators, sometimes for over 50 metres.',4.5)}
-    else if(kind==='pod'){const A=AERIAL[e.id],h=rnd(A.h[0],A.h[1]);m.vy=Math.sqrt(2*GR*(h-m.y));m.vx=dx*A.v;m.vz=dz*A.v;m.st='ball';m.spinV=A.spin?rnd(13,19)*(Math.random()<.5?-1:1):0;aerialTip(e,A)}
-    else{const h=kind==='jump'?rnd(60,170):rnd(14,40);m.vy=Math.sqrt(2*GR*h);m.vx=dx*(kind==='jump'?520:160);m.vz=dz*(kind==='jump'?520:160);m.st='ball'}
-    m.out=0}
+    if(kind==='skitter'){memberLaunch(e,m,kind);return true}
+    m.st='pre';m.pt=kind==='glide'?rnd(.35,.6):rnd(.6,1.2);m.pk=kind}
+  if(m.st==='pre'){const A=AERIAL[e.id],tv=kind==='pod'?A.v:kind==='glide'?1150:520,hv=Math.hypot(m.vx,m.vz)||1,dx=m.vx/hv,dz=m.vz/hv,k=Math.min(1,dt*2.4);
+    m.vx+=(dx*tv-m.vx)*k;m.vz+=(dz*tv-m.vz)*k;m.vy+=(tv*.4-m.vy)*k;m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;m.ph+=dt*16;
+    m.yaw=Math.atan2(m.vz,m.vx);m.pitch=Math.atan2(m.vy,Math.hypot(m.vx,m.vz));m.pt-=dt;
+    if(m.pt<=0||m.y>-e.sp.L*.15)memberLaunch(e,m,kind);return true}
   if(m.st==='glide'){m.gt-=dt;if(m.y>0&&m.gt>0){m.vy=m.vy>0?m.vy-GR*dt:Math.max(-22,m.vy-GR*.02*dt)}else m.vy-=GR*dt*(m.gt>0?1:.6);
     m.yaw=Math.atan2(m.vz,m.vx);m.pitch=clamp(Math.atan2(m.vy,1400),-.3,.3);m.roll=Math.sin(m.gt*3)*.12}
   else{m.vy-=GR*dt;m.yaw=Math.atan2(m.vz,m.vx);m.pitch=Math.atan2(m.vy,Math.hypot(m.vx,m.vz));if(m.spinV&&m.y>0)m.roll+=m.spinV*dt;else m.roll*=.9;
@@ -3582,7 +3761,8 @@ function memberAir(e,m,kind,dt){
   m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;m.ph+=dt*(m.st==='glide'?2:12);
   if(!m.out&&m.y>0){m.out=1;fxSplash(m.x,m.z,e.sp.L*.5,0,0);if(kind==='pod')snd('dBlow',[m.x,20,m.z])}
   if(m.out&&m.y<0&&m.vy<0){m.out=0;fxSplash(m.x,m.z,e.sp.L*(kind==='jump'?.8:.45),m.vx,m.vz);
-    if(m.st==='glide'&&Math.random()<.35){m.vy=Math.sqrt(2*GR*rnd(30,60));m.gt=rnd(1,2.5);m.y=1}else{m.st=0;m.spinV=0;m.roll=0;m.vx*=.4;m.vz*=.4;m.vy=kind==='pod'?-250:-60}}
+    if(m.st==='glide'&&Math.random()<.35&&m.en>.25){m.vy=Math.sqrt(2*GR*rnd(30,60));m.gt=rnd(1,2.5);m.y=1;m.en-=.06}
+    else{m.st=0;m.spinV=0;m.roll=0;m.vx*=.8;m.vz*=.8;m.vy=kind==='pod'?-220:-60;m.rec=rnd(1.5,4)*(1.3-m.en)}}
   return true}
 
 function schoolUpdate(e,dt){
@@ -3592,9 +3772,11 @@ function schoolUpdate(e,dt){
   let thr=null,td=1800;if(L<70&&sp.t!=='jelly')for(const o of OCN.ents){if(o===e||!isHunter(o)||o.sp.L<L*3)continue;const d=Math.hypot(o.x-cx,o.y-cy,o.z-cz);if(d<td){td=d;thr=o}}
   e.ball=!!thr;if(thr&&Math.hypot(p.x-cx,p.z-cz)<3200)ocTip('bait'+e.id,`The ${sp.n.toLowerCase()} are packing into a bait ball: a ${thr.sp.n.toLowerCase()} is hunting them!`,4);
   const Rb=L*(.8+Math.cbrt(n)*.5);
+  if((e.solMT=(e.solMT||0)-dt)<=0){e.solMT=.5;e.solM=solidsNear(cx,cz,Rb+L*4+500)}
   const AP=AERIAL[e.id],MJ=MEMJUMP[e.id]||(AP&&AP.k==='leap'?'pod':null);
-  if(AP&&MJ==='pod'){if(e.lt===undefined)e.lt=rnd(2,AP.ev[1]);e.lt-=dt;if(e.lt<=0&&e.dist<5200&&floorY(e.x,e.z)<-L*2-150){e.surfT=rnd(7,13);e.lt=e.surfT+rnd(AP.ev[0],AP.ev[1])}
-    if(e.surfT>0){e.surfT-=dt;e.vy+=((-L*.45-e.y)*1.2-e.vy)*Math.min(1,dt*2);e.ty=-L*.45}}
+  if(AP&&MJ==='pod'){if(e.lt===undefined)e.lt=rnd(2,AP.ev[1]);e.lt-=dt;if(e.lt<=0&&e.dist<5200&&floorY(e.x,e.z)<-L*2-150){e.surfT=rnd(14,22);e.lt=e.surfT+rnd(AP.ev[0],AP.ev[1])}
+    /* surfacing: the pod steers up to just under the surface, then members leap in turn */
+    if(e.surfT>0){e.ty=-L*.45;e.upT=1;if(e.y>-L*1.4)e.surfT-=dt}else e.upT=0}
   for(let i=0;i<n;i++){const m=M[i];let ax=0,ay=0,az=0;
     if(MJ&&memberAir(e,m,MJ,dt))continue;
     if(e.ball){const rx=m.x-cx,ry=m.y-cy,rz=m.z-cz,r=Math.hypot(rx,ry,rz)||1,pull=(Rb-r)/r*4;ax+=rx*pull;ay+=ry*pull;az+=rz*pull;
@@ -3603,17 +3785,49 @@ function schoolUpdate(e,dt){
     else{ax+=(e.x-m.x)*.9+(e.vx-m.vx)*1.5;ay+=(e.y-m.y)*.9+(e.vy-m.vy)*1.5;az+=(e.z-m.z)*.9+(e.vz-m.vz)*1.5}
     for(let j=1;j<=3;j++){const o=M[(i+j)%n],dx=m.x-o.x,dy=m.y-o.y,dz=m.z-o.z,d=Math.hypot(dx,dy,dz)||1;if(d<L*1.15){const f=(L*1.15-d)/d*7;ax+=dx*f;ay+=dy*f;az+=dz*f}}
     const qx=m.x-p.x,qy=m.y-p.y,qz=m.z-p.z,qd=Math.hypot(qx,qy,qz)||1,av=L*2.2+p.size*5;if(qd<av&&!sp.e){const f=(av-qd)/qd*5;ax+=qx*f;ay+=qy*f;az+=qz*f}
-    const fl=floorY(m.x,m.z);if(m.y<fl+L)ay+=spd*3;if(m.y>-L-4)ay-=spd*3;
-    m.vx+=ax*dt;m.vy+=ay*dt;m.vz+=az*dt;const v=Math.hypot(m.vx,m.vy,m.vz)||1,vmax=spd*(e.ball?2.5:1.8),vmin=spd*.45,cl=v>vmax?vmax/v:v<vmin?vmin/v:1;m.vx*=cl;m.vy*=cl;m.vz*=cl;
-    m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;
+    const fl=floorY(m.x,m.z);if(m.y<fl+L*1.5)ay+=spd*4;if(m.y>-L-4)ay-=spd*3;if(fl>-80){ax+=(e.x-m.x)*3;az+=(e.z-m.z)*3}
+    for(const c of e.solM||[]){const dx=m.x-c[0],dy=m.y-c[1],dz=m.z-c[2],d=Math.hypot(dx,dy,dz)||1,rr=c[3]+L*2.5;if(d<rr){const f=(rr-d)/d*9;ax+=dx*f;ay+=dy*f*.5;az+=dz*f}}
+    if(m.rec>0)m.rec-=dt;m.vx+=ax*dt;m.vy+=ay*dt;m.vz+=az*dt;const v=Math.hypot(m.vx,m.vy,m.vz)||1,vmax=spd*(e.ball?2.5:1.8)*(m.rec>0?.6:1),vmin=spd*.45,cl=v>vmax?vmax/v:v<vmin?vmin/v:1;m.vx*=cl;m.vy*=cl;m.vz*=cl;
+    const mox=m.x,moz=m.z;m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;keepOut(m,L,mox,moz,e.solM);
     const ny=Math.atan2(m.vz,m.vx),dyaw=angDiff(ny,m.yaw);m.yaw=ny;m.roll+=(clamp(-dyaw/Math.max(dt,.001)*.12,-1,1)-m.roll)*Math.min(1,dt*5);m.pitch=Math.atan2(m.vy,Math.hypot(m.vx,m.vz))*.7;m.ph+=dt*(5+v*.05)}
   if(e.ball){e.vx*=.92;e.vz*=.92;e.vy*=.92}
 }
+/* ---------- movement: feel ahead, steer around what is solid, turn and accelerate like a real body ---------- */
+/* solids near a point: rocks, coral heads, wreck hulls, platform legs, bridge piers (absolute [x,y,z,r]) */
+function solidsNear(x,z,R){const o=[];for(const ch of nearChunks(x,z))for(const c of ch.cols)if(Math.abs(c[0]-x)<R+c[3]&&Math.abs(c[2]-z)<R+c[3])o.push(c);return o}
+/* adjust a desired direction so the animal goes around the seabed, the shore and solid objects; returns [ux,uy,uz,speedFactor] */
+function avoid(e,ux,uy,uz,s,L){
+  const look=Math.max(L*1.6,Math.abs(s)*1.15+60),clr=30+L*.3,yaw=Math.atan2(uz,ux);let slow=1;
+  const fa=floorY(e.x+ux*look,e.z+uz*look),yAhead=e.y+uy*look;
+  if(fa>-60||fa+clr>yAhead){
+    const fl=floorY(e.x+Math.cos(yaw+.75)*look,e.z+Math.sin(yaw+.75)*look),fr=floorY(e.x+Math.cos(yaw-.75)*look,e.z+Math.sin(yaw-.75)*look);
+    const climb=fa<=-60&&fa+clr<-L*.6-10;
+    if(climb)uy=Math.max(uy,clamp((fa+clr-e.y)/look,0,.8)+.15);
+    else{const side=fl<fr?1:-1,turn=fa>-60?1.4:1;const y2=yaw+side*turn;ux=Math.cos(y2);uz=Math.sin(y2);slow=.6}}
+  const S=e.sol||(e.sol=solidsNear(e.x,e.z,look+400));
+  for(const c of S){const cx=c[0]-e.x,cy=c[1]-e.y,cz=c[2]-e.z,t=cx*ux+cy*uy+cz*uz,rr=c[3]+L*.45;if(t<-rr||t>look+rr)continue;
+    const px=cx-ux*t,py=cy-uy*t,pz=cz-uz*t,d=Math.hypot(px,py,pz);if(d>=rr)continue;
+    const k=(1-Math.max(0,t)/(look+rr))*2.2,n=d>1?1/d:0,lx=d>1?-px*n:-uz,ly=d>1?-py*n:0,lz=d>1?-pz*n:ux;
+    ux+=lx*k;uy+=ly*k*.6;uz+=lz*k;slow=Math.min(slow,.55+.45*Math.max(0,t)/(look+rr))}
+  const m=Math.hypot(ux,uy,uz)||1;return [ux/m,uy/m,uz/m,slow]}
+/* turn toward a direction at a rate set by body size, bank into the turn, and change speed with limited acceleration */
+function steerTo(e,ux,uy,uz,s,dt,burst){
+  const L=e.sp.L,w=clamp(320/L,.5,3.4)*(burst?1.4:1),yD=Math.atan2(uz,ux),pD=clamp(Math.atan2(uy,Math.hypot(ux,uz)),-.95,.95);
+  const dy=clamp(angDiff(yD,e.yaw),-w*dt,w*dt);e.yaw+=dy;e.pv=(e.pv||0)+clamp(pD-(e.pv||0),-w*.7*dt,w*.7*dt);
+  const cur=Math.hypot(e.vx,e.vy,e.vz),acc=Math.max(60,spSpeed(e.sp)*(burst?2.4:1.1)),sp2=cur+clamp(s-cur,-acc*1.6*dt,acc*dt);
+  const cp=Math.cos(e.pv);e.vx=Math.cos(e.yaw)*cp*sp2;e.vy=Math.sin(e.pv)*sp2;e.vz=Math.sin(e.yaw)*cp*sp2;
+  e.roll=(e.roll||0)+(clamp(-dy/Math.max(dt,1e-3)*.22,-.8,.8)-(e.roll||0))*Math.min(1,dt*4)}
+/* after moving: never inside the seabed, the shore or a solid object */
+function keepOut(o,L,ox,oz,sol){
+  const f=floorY(o.x,o.z);if(f>-45){o.x=ox;o.z=oz;o.vx*=-.2;o.vz*=-.2;return}
+  if(o.y<f+L*.12+4){o.y=f+L*.12+4;if(o.vy<0)o.vy=0}
+  for(const c of sol||[]){const dx=o.x-c[0],dy=o.y-c[1],dz=o.z-c[2],d=Math.hypot(dx,dy,dz),m=c[3]+L*.3;if(d<m&&d>.01){const k=m/d;o.x=c[0]+dx*k;o.y=c[1]+dy*k;o.z=c[2]+dz*k;const vn=(o.vx*dx+o.vy*dy+o.vz*dz)/d;if(vn<0){o.vx-=vn*dx/d;o.vy-=vn*dy/d;o.vz-=vn*dz/d}}}}
 function updateLife(dt){
   const p=$s.OP,head=[p.x+Math.cos(p.pitch)*Math.cos(p.yaw)*p.size*.6,p.y+Math.sin(p.pitch)*p.size*.6,p.z+Math.cos(p.pitch)*Math.sin(p.yaw)*p.size*.6];
   for(const e of OCN.ents){
     if(e.frozen){e.ph+=dt*4;continue}
-    const sp=e.sp,spd=sp.t==='eel'?18:spSpeed(sp);e.ph+=dt*(sp.t==='jelly'?2:5+spd*.03);e.tt-=dt;e.cool=Math.max(0,e.cool-dt);e.bored=Math.max(0,(e.bored||0)-dt);
+    const sp=e.sp,spd=sp.t==='eel'?18:spSpeed(sp);e.ph+=dt*(sp.t==='jelly'?2:5+spd*.03);if((e.solT=(e.solT||0)-dt)<=0){e.solT=.5;e.sol=null}const ox=e.x,oz=e.z;
+    if(e.en===undefined)e.en=.6+Math.random()*.4;if(e.rec>0)e.rec-=dt;e.tt-=dt;e.cool=Math.max(0,e.cool-dt);e.bored=Math.max(0,(e.bored||0)-dt);
     const hdx=e.hx-e.x,hdy=e.hy-e.y,hdz=e.hz-e.z,fromHome=Math.hypot(hdx,hdy,hdz),pFromHome=Math.hypot(p.x-e.hx,p.y-e.hy,p.z-e.hz);
     const dx=p.x-e.x,dy=p.y-e.y,dz=p.z-e.z,dist=Math.hypot(dx,dy,dz);e.dist=dist;
     let tv=null;
@@ -3624,19 +3838,23 @@ function updateLife(dt){
     else if(AERIAL[e.id]&&!e.mem&&!tv&&aerialStep(e,AERIAL[e.id],dt)){}
     else{e.pitchO=undefined;
       if(e.tt<=0){e.tt=2+Math.random()*4;e.yaw+=(Math.random()-.5)*1.8;e.ty=e.sp.h==='surf'?-6:e.sp.h==='surfz'?-50-Math.random()*70:clamp(e.ty+(Math.random()-.5)*120,-2500,-30)}
-      let ux=Math.cos(e.yaw),uz=Math.sin(e.yaw),uy=clamp((e.ty-e.y)*.01,-.6,.6),s=spd;
+      let ux=Math.cos(e.yaw),uz=Math.sin(e.yaw),uy=clamp((e.ty-e.y)*(e.upT?.02:.01),-.6,e.upT?1.2:.6),s=e.upT?spd*1.3:spd;
       if(isHunter(e)&&!tv){e.hT=(e.hT||0)-dt;if(e.hT<=0){e.hT=2;e.prey=null;let bd=3500;for(const o of OCN.ents)if(o.mem&&o.mem.length&&o.cx!==undefined&&o.sp.L<sp.L*.33&&o.sp.t!=='jelly'){const d=Math.hypot(o.cx-e.x,o.cy-e.y,o.cz-e.z);if(d<bd){bd=d;e.prey=o}}}
         const pr=e.prey;if(pr&&!pr.dead&&pr.mem.length&&fromHome<=e.range){const dx=pr.cx-e.x,dy=pr.cy-e.y,dz=pr.cz-e.z,d=Math.hypot(dx,dy,dz)||1;ux=dx/d;uy=dy/d;uz=dz/d;s=Math.min(spd*1.5,300);
           e.eatT=(e.eatT||0)-dt;if(e.eatT<=0)for(let i=0;i<pr.mem.length;i++){const m=pr.mem[i];if(Math.hypot(m.x-e.x,m.y-e.y,m.z-e.z)<sp.L*.45+pr.sp.L){pr.mem.splice(i,1);e.eatT=1.6;break}}}}
-      if(tv){ux=tv[0];uy=tv[1];uz=tv[2];s=sp.t==='eel'?260:clamp(sp.L*1.6,170,420);e.yaw=Math.atan2(uz,ux);e.chT=(e.chT||0)+dt;if(e.chT>chaseMax(sp)){e.cool=4;e.chT=0;e.chasing=0;if(++e.nCh>=2)e.bored=30}}
+      if(tv){ux=tv[0];uy=tv[1];uz=tv[2];s=sp.t==='eel'?260:clamp(sp.L*1.6,170,420);e.chT=(e.chT||0)+dt;if(e.chT>chaseMax(sp)){e.cool=4;e.chT=0;e.chasing=0;if(++e.nCh>=2)e.bored=30}}
       else{e.chT=0;if(fromHome>e.range){ux=hdx/fromHome;uy=hdy/fromHome;uz=hdz/fromHome;s=Math.max(spd,60)*1.3;if(sp.t==='eel'&&fromHome<e.range*3)s=120}else if(sp.t==='eel'){s=0;uy=0}else if(e.cool>0){ux=-dx/dist;uz=-dz/dist}}
-      const f=floorY(e.x,e.z);if(e.y<f+30+sp.L*.2)uy=Math.max(uy,.5);if(e.y>-sp.L*.3-8&&sp.h!=='surf')uy=Math.min(uy,-.3);
-      const k=Math.min(1,dt*1.5);e.vx+=(ux*s-e.vx)*k;e.vy+=(uy*s-e.vy)*k;e.vz+=(uz*s-e.vz)*k;
-      if(f>-60){e.yaw+=Math.PI;e.vx*=-1;e.vz*=-1}
+      if(e.y>-sp.L*.3-8&&sp.h!=='surf')uy=Math.min(uy,-.3);
+      /* stamina: bursts (chasing, fleeing, hunting) tire an animal out; cruising lets it recover */
+      const burst=s>spd*1.15;e.en=clamp(e.en+dt*(burst?-(s/spd-1)*.11:.045),0,1);
+      if(e.en<.3)s=Math.min(s,spd*(.55+e.en));if(e.rec>0)s=Math.min(s,spd*.6);
+      if(sp.t==='eel'&&s===0){e.vx*=.9;e.vy*=.9;e.vz*=.9}
+      else{const a=avoid(e,ux,uy,uz,s,sp.L);steerTo(e,a[0],a[1],a[2],s*a[3],dt,burst)}
     }
     if(!e.st&&!e.mem&&e.roll)e.roll*=Math.exp(-dt*3);
     e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;voiceTick(e,dt);
-    if(Math.hypot(e.vx,e.vz)>1&&!(e.st==='air'||e.st==='breach'||e.st==='fluke')){e.yaw=Math.atan2(e.vz,e.vx);e.pitch=Math.atan2(e.vy,Math.hypot(e.vx,e.vz))*.7}
+    if(!(e.st==='air'||e.st==='breach')&&sp.t!=='jelly'&&sp.t!=='plastic'){if(!e.sol)e.sol=solidsNear(e.x,e.z,600);keepOut(e,sp.L,ox,oz,e.sol)}
+    if(Math.hypot(e.vx,e.vz)>1&&!(e.st==='air'||e.st==='breach'||e.st==='fluke')){const ny=Math.atan2(e.vz,e.vx);e.yaw+=angDiff(ny,e.yaw)*Math.min(1,dt*8);e.pitch+=(Math.atan2(e.vy,Math.hypot(e.vx,e.vz))*.7-e.pitch)*Math.min(1,dt*5)}
     if(e.pitchO!==undefined)e.pitch+=(e.pitchO-e.pitch)*(e.st==='air'||e.st==='breach'?1:Math.min(1,dt*3));
     if(e.mem)schoolUpdate(e,dt);
     if((sp.e||sp.bad)&&p.hp>0&&e.mem){for(let i=0;i<e.mem.length;i++){const m=e.mem[i];if(Math.hypot(head[0]-m.x,head[1]-m.y,head[2]-m.z)<p.size*(OCN.lunge>0?2:1.2)+sp.L*.6){e.mem.splice(i,1);eatReward(sp);break}}}
@@ -3699,6 +3917,7 @@ function styleClose(keep) {
 /* ===== render-ocean.js ===== */
 /* First Tide - render-ocean.js
    Ocean rendering: cameras, the frame (light absorption, fog, Snell's window, particles, FX), creature/player drawing, ocean HUD and world map. */
+const inHab=(L,la,lo)=>L.some(b=>la>=b[0]&&la<=b[1]&&lo>=b[2]&&lo<=b[3]);
 const PINGC={shipNoise:[1,.45,.3],fishBoat:[1,.55,.35],outboard:[1,.65,.4],whistle:[.4,1,1],clicks:[.4,1,1],squawk:[.4,1,1],dBlow:[.4,1,1],orca:[1,.55,.9],humpSong:[.75,.6,1],humpCall:[.75,.6,1],hBlow:[.75,.6,1],shrimp:[1,.88,.4],bark:[1,.7,.45],dugong:[.6,1,.6]};
 const pingCol=k=>PINGC[k]||[.6,1,.7];
 const smoothstep2=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
@@ -3731,6 +3950,7 @@ function ocRender(){
     const shr=dR<120&&al<40?(bio==='reef'?60:bio==='rock'||bio==='kelp'||bio==='grass'?52:0)-20*Math.log10(Math.max(1,hf/4)):0;
     if(under){bedSet('rumble',47-Math.min(14,dm*.12));bedSet('slosh',dm<5?45-dm*3:0);bedSet('shrimp',shr);bedSet('surf',0);bedSet('wind',0);bedSet('slap',0)}
     else{bedSet('surf',56);bedSet('wind',al>35?54:48);bedSet('slap',52);bedSet('rumble',0);bedSet('slosh',0);bedSet('shrimp',shr>0?shr-30:0)}}
+  if(habitatDue()){const dR2=depthAt(lat,lon);habitatVoices({bio:biomeAt(lat,lon,dR2),hr:new Date().getHours(),temp:al<25?27:al<35?22:al<45?16:9,oyster:dR2<12&&inHab(OYSTER,lat,lon),drum:dR2<30&&inHab(REDDRUM_AREA,lat,lon)})}
   if(SND.wasUnder!==undefined&&SND.wasUnder!==under){snd('splash',[p.x,0,p.z],{size:Math.max(8,p.size*2),vol:-8});if(under)snd('bubbles',[E[0],E[1]-5,E[2]])}SND.wasUnder=under;
   const dReal=depthAt(lat,lon),murk=clamp((dReal<60?(inBox(REEF_BOX,lat,lon)&&Math.abs(lat)<30?.15:.6):dReal<250?.3:0)+(al>32?.45:0),0,1),turb=.85+murk*1.3;
   const waterC=mixc(surfC,lin('#2e6a58'),murk*.55),fogC=under?waterC:lin('#b8d6e6'),L=[.3,.85,.4].map(v=>v/Math.hypot(.3,.85,.4));
@@ -3743,7 +3963,7 @@ function ocRender(){
   /* daylight fades with depth: about 1% is left at 100 m in clear ocean, little beyond 200 m and none below 1,000 m.
      Murky coastal water dims faster. Eyes adapt (cube-root response), and turtle eyes work in dimmer light than ours */
   /* perceived brightness after the eye adapts: clear and blue through the top few tens of metres, dusky by ~200 m, near black past ~600 m */
-  const adapt=under?Math.max(.005,Math.exp(-camD*(1+murk*1.8)/($s.eyes==='human'?115:135))):1,bio=under?smoothstep2(250,700,camD):0;
+  const adapt=under?Math.max(.005,Math.exp(-camD*(1+murk*1.8)/($s.eyes==='human'?115:135))):1,adaptX=window.__xb||1,bio=under?smoothstep2(250,700,camD):0;
   gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
   gl.clearColor(...fogC.map(v=>Math.pow(Math.min(1,v*1.2*adapt),1/2.2)),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);$s.curProg=null;$s.curMesh=null;
   {useProg(G3.sky);const su=G3.sky.u;gl.uniform4fv(su.uTV,TV);gl.uniform1f(su.uUnderS,under?1:0);gl.uniform1f(su.uDim,under?adapt:1);gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
@@ -3753,7 +3973,7 @@ function ocRender(){
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,G3.stex);gl.activeTexture(gl.TEXTURE0);
   const off=[((E[0]%10000)+10000)%10000,((E[2]%10000)+10000)%10000];
   const setO=P=>{const u=P.u;gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uL,L);gl.uniform3fv(u.uLC,LC);gl.uniform3fv(u.uSky,sky);gl.uniform3fv(u.uGnd,gnd);gl.uniform3fv(u.uFog,fogC);gl.uniform1f(u.uFogD,fd);gl.uniform3fv(u.uEye,[0,0,0]);
-    gl.uniform1i(u.uShadow,1);gl.uniform1f(u.uShOn,0);gl.uniform1f(u.uExp,under?1.3*adapt:1.05);gl.uniform1f(u.uNight,0);gl.uniform1f(u.uSpecies,$s.B.big?1:0);gl.uniform1f(u.uUnder,under?1:0);gl.uniform1f(u.uTurb,turb);gl.uniform1f(u.uSurf,-E[1]);gl.uniform2fv(u.uOff,off);gl.uniform2fv(u.uOffv,off);gl.uniform1f(u.uTf,t);gl.uniform1f(u.uTv,t);
+    gl.uniform1i(u.uShadow,1);gl.uniform1f(u.uShOn,0);gl.uniform1f(u.uExp,under?1.3*adapt*adaptX:1.05);gl.uniform1f(u.uNight,0);gl.uniform1f(u.uSpecies,$s.B.big?1:0);gl.uniform1f(u.uUnder,under?1:0);gl.uniform1f(u.uTurb,turb);gl.uniform1f(u.uSurf,-E[1]);gl.uniform2fv(u.uOff,off);gl.uniform2fv(u.uOffv,off);gl.uniform1f(u.uTf,t);gl.uniform1f(u.uTv,t);
     gl.uniform3fv(u.uAbs,ABS);gl.uniform1f(u.uFog2,fog2);gl.uniform1f(u.uCamD,camD);gl.uniform1f(u.uBarn,0);gl.uniform1f(u.uAlg,0);gl.uniform4fv(u.uTV,TV)};
   useProg(G3.obj);setO(G3.obj);
   const R=(x,y,z)=>[x-E[0],y-E[1],z-E[2]];
@@ -3777,7 +3997,7 @@ function ocRender(){
   fxDraw(0);
   /* sea surface */
   useProg(G3.osurf);const ou=G3.osurf.u;gl.uniformMatrix4fv(ou.uVP,false,VP);gl.uniform2fv(ou.uOffv,off);gl.uniform2fv(ou.uOff,off);gl.uniform1f(ou.uTv,t);gl.uniform1f(ou.uTf,t);gl.uniform1f(ou.uY,-E[1]);
-  gl.uniform1f(ou.uUnder,under?1:0);gl.uniform1f(ou.uFogD,fd);gl.uniform3fv(ou.uFog,fogC.map(v=>v*Math.exp(-depthE*.00025)));gl.uniform3fv(ou.uSkyC,lin('#9cc8ea'));gl.uniform3fv(ou.uSun,[2.2,2.1,1.8]);gl.uniform3fv(ou.uWater,mixc(surfC,deepC,.4));gl.uniform3fv(ou.uL,L);gl.uniform1f(ou.uExp,under?adapt:1);gl.uniform1f(ou.uFog2,fog2);gl.uniform4fv(ou.uTV,TV);
+  gl.uniform1f(ou.uUnder,under?1:0);gl.uniform1f(ou.uFogD,fd);gl.uniform3fv(ou.uFog,fogC.map(v=>v*Math.exp(-depthE*.00025)));gl.uniform3fv(ou.uSkyC,lin('#9cc8ea'));gl.uniform3fv(ou.uSun,[2.2,2.1,1.8]);gl.uniform3fv(ou.uWater,mixc(surfC,deepC,.4));gl.uniform3fv(ou.uL,L);gl.uniform1f(ou.uExp,under?adapt*adaptX:1);gl.uniform1f(ou.uFog2,fog2);gl.uniform4fv(ou.uTV,TV);
   gl.depthMask(true);bindMesh(G3.osm);gl.drawElements(gl.TRIANGLES,G3.osm.n,gl.UNSIGNED_SHORT,0);gl.depthMask(false);
   fxDraw(1);
   if(under){
