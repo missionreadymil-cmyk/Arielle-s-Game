@@ -108,3 +108,13 @@ dt{color:var(--soft)}dd{margin:0}
 body.styling #ohud,body.styling #driftB,body.styling #eatB,body.styling #restB,body.styling #sprint,body.styling #zoomUI,body.styling #tip,body.styling #hint{display:none!important}
 .stpanel{max-height:46vh}.stpanel h3{margin:8px 0 5px}
 @media (max-height:560px){.chip{min-height:34px;padding:0 11px;font-size:13px}.sw{width:36px;height:36px}.stpanel h3{font-size:13px;margin:6px 0 4px}}
+
+/* phone fit (readiness pass) */
+/* tips sit above the steering hint instead of on top of it */
+#tip{bottom:max(150px,calc(env(safe-area-inset-bottom) + 140px))}
+@media (max-width:600px){
+  /* moon tucked into the corner so it never sits behind the intro text */
+  #menu{background:radial-gradient(circle at 90% 3%,#fff6dc 0 16px,rgba(255,240,200,.16) 17px 40px,transparent 41px),linear-gradient(#06152b,#0a2a4a 60%,#0f4d6b)}
+  .hb{padding:0 8px;font-size:13px}
+}
+@media (max-width:400px){.ob .bar{width:38px}.ob .lab{font-size:10px}}

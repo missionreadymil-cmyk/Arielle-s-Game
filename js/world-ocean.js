@@ -148,10 +148,11 @@ function chunkBuild(ci,cj){
   G3.owned.pop();return ch;
 }
 function chunkFeatures(ch){
-  const R=rngS(Math.floor(ihash(ch.ci,ch.cj)*4294967295)),bt=batch(),cols=ch.cols;
+  const R=rngS(Math.floor(ihash(ch.ci,ch.cj)*4294967295)),bt=batch(),cols=[];
   const cx=ch.x0+CS/2,cz=ch.z0+CS/2,lat=-cz/UPD,lon=wrapLon(cx/UPD),d=depthAt(lat,lon),bio=biomeAt(lat,lon,d),atl=lon>-100&&lon<30,hot=sampleGrid(WD.hot,lat,lon);
   const fy=(lx,lz)=>floorY(ch.x0+lx,ch.z0+lz);
-  const place=(n,fn,minD)=>{for(let i=0;i<n;i++){const lx=R()*CS,lz=R()*CS,y=fy(lx,lz);if(y>-(minD||80))continue;fn(lx,y,lz)}};
+  /* placement is decided now (cheap, deterministic); building each object is queued and done a few milliseconds per frame */
+  const jobs=[],place=(n,fn,minD,pick)=>{for(let i=0;i<n;i++){const lx=R()*CS,lz=R()*CS,y=fy(lx,lz);if(y>-(minD||80))continue;if(pick)pick(lx,y,lz);jobs.push(()=>fn(lx,y,lz))}};
   if(bio==='reef'){place(70,(x,y,z)=>coral(bt,R,x,y,z,atl,cols,ch));place(5,(x,y,z)=>rock(bt,R,x,y,z,50+R()*90,cols))}
   else if(bio==='kelp'){place(30,(x,y,z)=>{const H=-40-R()*50-y;if(H<250)return;const segs=Math.ceil(H/110),rs=[],ph=R()*9;
       for(let i=0;i<=segs;i++){const t=i/segs;rs.push(ring(x+Math.sin(t*3+ph)*40*t,y+H*t,z+Math.cos(t*2+ph)*40*t,3.5-1.5*t))}
@@ -179,18 +180,23 @@ function chunkFeatures(ch){
   /* seabed habitats and life: oyster and mussel beds, Posidonia, sponge gardens, cold-water coral, glass sponges, mangroves, garden eels, sea pens */
   habitatFeatures(ch,bt,place,fy,lat,lon,d,bio,cols);
   /* the human ocean: rigs, turbines, bridges, tunnels, cables and fishing gear */
-  {const hb=batch(),hc=[];humanFeatures(ch,hb,CS,hc);
+  jobs.push(()=>{const hb=batch(),hc=[];humanFeatures(ch,hb,CS,hc);
     /* built in world coordinates; chunk meshes are stored relative to the chunk corner */
     for(const g of hb.gs){if(!g.I.length)continue;for(let i=0;i<g.P.length;i+=3){g.P[i]-=ch.x0;g.P[i+2]-=ch.z0}bt.gs.push(g)}bt.gs.push({P:[],N:[],C:[],M:[],I:[]});
-    for(const c of hc)cols.push([c[0]-ch.x0,c[1],c[2]-ch.z0,c[3]])}
-  ch.feat=bake(bt);for(const m of ch.feat)G3.owned.pop();
-  ch.cols=cols.map(c=>[ch.x0+c[0],c[1],ch.z0+c[2],c[3]]);
+    for(const c of hc)cols.push([c[0]-ch.x0,c[1],c[2]-ch.z0,c[3]])});
+  ch.job={jobs,i:0,bt,cols};
 }
-export function chunksUpdate(){
-  const ci=Math.floor($s.OP.x/CS),cj=Math.floor($s.OP.z/CS);let built=0,fb=0;
+/* run queued object builds for a chunk within a time budget; bake the mesh when the queue is empty */
+function chunkFeatStep(ch,budget){const J=ch.job,t0=performance.now();
+  while(J.i<J.jobs.length){J.jobs[J.i++]();if(performance.now()-t0>budget)return false}
+  ch.feat=bake(J.bt);for(const m of ch.feat)G3.owned.pop();ch.cols=J.cols.map(c=>[ch.x0+c[0],c[1],ch.z0+c[2],c[3]]);ch.job=null;return true}
+/* rolling timings for chunk work (read by tests and the debug overlay) */
+const perfNote=(k,t0)=>{const P=OCN.perf=OCN.perf||{};(P[k]=P[k]||[]).push(+(performance.now()-t0).toFixed(1));if(P[k].length>60)P[k].shift()};
+export function chunksUpdate(budget=5){
+  const ci=Math.floor($s.OP.x/CS),cj=Math.floor($s.OP.z/CS);let built=0,fb=0,tUsed=performance.now();
   for(let r=0;r<=2;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;const k=(ci+di)+','+(cj+dj);
-    let ch=OCN.chunks.get(k);if(!ch){if(built<1){ch=chunkBuild(ci+di,cj+dj);OCN.chunks.set(k,ch);built++}else continue}
-    if(r<=1&&!ch.feat&&!$s.ODRIFT&&fb<1){chunkFeatures(ch);fb++}}
+    let ch=OCN.chunks.get(k);if(!ch){if(built<1){const t0=performance.now();ch=chunkBuild(ci+di,cj+dj);perfNote('build',t0);OCN.chunks.set(k,ch);built++}else continue}
+    if(r<=1&&!ch.feat&&!$s.ODRIFT&&fb<1){const t0=performance.now();if(!ch.job)chunkFeatures(ch);const left=budget-(t0-tUsed);if(left>0&&chunkFeatStep(ch,left))perfNote('feat',t0);else perfNote('slice',t0);fb++}}
   for(const [k,ch] of OCN.chunks)if(Math.max(Math.abs(ch.ci-ci),Math.abs(ch.cj-cj))>3){delMesh(ch.terr);if(ch.feat)ch.feat.forEach(delMesh);OCN.chunks.delete(k)}
 }
 export const nearChunks=(x,z)=>{const ci=Math.floor(x/CS),cj=Math.floor(z/CS),o=[];for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const c=OCN.chunks.get((ci+di)+','+(cj+dj));if(c)o.push(c)}return o};

@@ -48,7 +48,7 @@ export function habitatFeatures(ch, bt, place, fy, lat, lon, d, bio, cols) {
   const poi = (n, t, x, y, z, f) => ch.pois.push({ n, t, x: ch.x0 + x, y, z: ch.z0 + z, f });
   const P = (n, fn, minD) => place(n, (x, y, z) => fn(x, y, z), minD);
   /* place n of something and pin the habitat's journal marker on the first one that landed */
-  const H = (name, t, fact, prob, n, fn, minD) => { let first = null; place(n, (x, y, z) => { if (!first) first = [x, y, z]; fn(x, y, z); }, minD); if (first && R() < prob) poi(name, t, first[0], first[1], first[2], fact); };
+  const H = (name, t, fact, prob, n, fn, minD) => { let first = null; place(n, fn, minD, (x, y, z) => { if (!first) first = [x, y, z]; }); if (first && R() < prob) poi(name, t, first[0], first[1], first[2], fact); };
   /* everyday seabed crowd, by habitat */
   if (bio === 'reef') { P(14, (x, y, z) => star(bt, R, x, y, z, trop ? ['#c84a2a', '#e07a2a', '#5a3a8a'][Math.floor(R() * 3)] : '#b85a3a', 12 + R() * 8, 3)); P(16, (x, y, z) => urchin(bt, R, x, y, z, lon > -100 && lon < -50 ? '#1a1a1e' : '#3a2a3e', 4 + R() * 2, lon > -100 && lon < -50 ? 22 : 9)); P(10, (x, y, z) => anemone(bt, R, x, y, z, ['#d8a070', '#a8c070', '#d8d0b0'][Math.floor(R() * 3)], 10 + R() * 8, false)); P(6, (x, y, z) => cucumber(bt, R, x, y, z, '#3a2a22', 25 + R() * 15)); }
   if (bio === 'sand') { P(8, (x, y, z) => star(bt, R, x, y, z, trop ? '#d86a2a' : '#a86a4a', trop ? 18 : 10, trop ? 6 : 3)); P(10, (x, y, z) => cucumber(bt, R, x, y, z, ['#3a2e26', '#5a4a3a'][Math.floor(R() * 2)], 22 + R() * 18)); P(8, (x, y, z) => addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py * .08, pz]), { t: [x, y + 1, z], s: [7, 7, 7], col: HC('#e8dcc8'), mat: 3 }));

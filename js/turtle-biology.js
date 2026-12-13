@@ -59,7 +59,28 @@ export function eatReward(sp){snd(sp.bad?'pCrinkle':sp.t==='jelly'?'pSquelch':'p
 /* ---------- player ---------- */
 const OCSAVE='firsttide-ocean';
 export function ocSave(){if(!$s.OP)return;try{localStorage.setItem(OCSAVE,JSON.stringify({x:$s.OP.x,y:$s.OP.y,z:$s.OP.z,yaw:$s.OP.yaw,hp:$s.OP.hp,food:$s.OP.food,air:$s.OP.air,en:$s.OP.en,age:$s.OP.age,dist:$s.OP.dist,beach:$s.OP.beach,sp:$s.OP.species,big:$s.OP.big,shell:$s.OP.shell,size:$s.OP.size,born:$s.OP.born,rescues:$s.OP.rescues||0,look:$s.OP.look||null,maxD:$s.OP.maxD||0,alg:$s.OP.alg,barn:$s.OP.barn,Tb:$s.OP.Tb,trail:OCN.trail.slice(-600),disc:OCN.disc,eaten:OCN.eaten||0,journal:OCN.journal||{}}))}catch(e){}}
-export function ocLoad(){try{return JSON.parse(localStorage.getItem(OCSAVE))}catch(e){return null}}
+export function ocLoad(){let v;try{v=JSON.parse(localStorage.getItem(OCSAVE))}catch(e){return null}return saveClean(v)}
+/* check and repair a save: anything missing or broken gets a safe value; a save with no usable position is not offered */
+function saveClean(v){
+  if(!v||typeof v!=='object'||Array.isArray(v))return null;
+  const num=(x,d,lo,hi)=>Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):d;
+  if(!Number.isFinite(v.x)||!Number.isFinite(v.z)||Math.abs(v.x)>181*UPD||Math.abs(v.z)>91*UPD)return null;
+  const o={...v};
+  o.y=num(v.y,-40,-200000,0);o.yaw=num(v.yaw,0,-1e6,1e6);
+  o.hp=num(v.hp,100,5,100);o.food=num(v.food,80,0,100);o.air=num(v.air,100,0,100);o.en=num(v.en,100,0,100);
+  o.age=num(v.age,0,0,1e6);o.dist=num(v.dist,0,0,1e12);o.eaten=num(v.eaten,0,0,1e9);
+  o.beach=BEACHES.some(b=>b.id===v.beach)?v.beach:BEACHES[0].id;
+  if(!(Number.isFinite(v.born)&&v.born>Date.UTC(2020,0,1)&&v.born<=Date.now()+864e5))delete o.born;
+  o.rescues=Math.round(num(v.rescues,0,0,3));o.maxD=num(v.maxD,0,0,12000);o.alg=num(v.alg,0,0,10);o.barn=num(v.barn,0,0,10);
+  if(!Number.isFinite(v.Tb)||v.Tb<-5||v.Tb>45)delete o.Tb;
+  if(v.size!==undefined&&!Number.isFinite(v.size))delete o.size;
+  if(v.shell!==undefined&&!Number.isFinite(v.shell))delete o.shell;
+  if(typeof v.sp!=='string')delete o.sp;
+  if(v.look!==null&&v.look!==undefined&&typeof v.look!=='string'&&typeof v.look!=='object')o.look=null;
+  o.trail=Array.isArray(v.trail)?v.trail.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])).slice(-600):[];
+  o.disc=Array.isArray(v.disc)?v.disc.filter(d=>d&&typeof d==='object'):[];
+  o.journal=v.journal&&typeof v.journal==='object'&&!Array.isArray(v.journal)?v.journal:{};
+  return o}
 export function ocStart(beachId,cont){
   if(!G3.ok){alertMsg('Your device does not support the 3D view needed for the open ocean.');return}
   worldBuild();ocInitGL();
@@ -73,11 +94,11 @@ export function ocStart(beachId,cont){
   $s.OP=sv?{...sv}:{x:lon*UPD,y:-40,z:-lat*UPD,yaw:0,hp:100,food:80,air:100,en:100,age:0,dist:0,beach:b.id};
   Object.assign($s.OP,{vx:0,vy:0,vz:0,pitch:0,roll:0,u:0,inv:0,hidden:false,sleep:false,beach:b.id});
   $s.OP.born=sv&&sv.born||(Date.now()-(sv&&sv.age||0)/365.25/TIME_SPEED*YEAR_MS);$s.OP.rescues=sv&&sv.rescues||0;$s.OP.look=sv&&sv.look||null;$s.OP.size=sizeAt(turtleYears($s.OP));$s.OP.age=turtleYears($s.OP)*365.25;$s.OP.alg=sv&&sv.alg||0;$s.OP.maxD=sv&&sv.maxD||0;$s.OP.barn=sv&&sv.barn||0;$s.OP.Tb=sv&&sv.Tb||seaSurfaceTemp(lat,lon);
-  OCN.journal=sv&&sv.journal?sv.journal:(()=>{try{return JSON.parse(localStorage.getItem('firsttide-journal'))||{}}catch(e){return {}}})();OCN.elder=0;OCN.pp=[];OCN.pings=[];OCN.cleaning=null;OCN.hydro=false;
+  OCN.journal=sv&&sv.journal?sv.journal:(()=>{try{const j=JSON.parse(localStorage.getItem('firsttide-journal'));return j&&typeof j==='object'&&!Array.isArray(j)?j:{}}catch(e){return {}}})();OCN.elder=0;OCN.pp=[];OCN.pings=[];OCN.cleaning=null;OCN.hydro=false;
   G3.turtleStage=null;
   OCN.trail=sv&&sv.trail?sv.trail:[[lat,lon]];OCN.disc=sv&&sv.disc?sv.disc:[];OCN.eaten=sv?sv.eaten||0:0;OCN.region=null;OCN.place=null;OCN.saveT=10;OCN.spawnT=0;OCN.trT=0;OCN.flash=0;
   {const dir=[0,0];for(let a=0;a<16;a++){const t=a/16*TAU;const dd=depthAt(lat+Math.sin(t)*.3,lon+Math.cos(t)*.3);if(dd>dir[1]){dir[0]=t;dir[1]=dd}}if(!sv)$s.OP.yaw=Math.atan2(-Math.sin(dir[0]),Math.cos(dir[0]))}
-  for(let i=0;i<9;i++)chunksUpdate();
+  for(let i=0;i<9;i++)chunksUpdate(1e9);
   OCN.active=true;$s.phase='ocean';$s.S=$s.S||{tips:{}};
   for(const id of ['menu','brief','result','pause','hud','sprint','hint','wmap'])$(id).classList.add('hidden');
   for(const id of ['ohud','sprint','driftB','eatB','hint'])$(id).classList.remove('hidden');
@@ -85,7 +106,7 @@ export function ocStart(beachId,cont){
   ocTip('start',sv?`Welcome back! Your turtle is ${fmtAge($s.OP)} and ${$s.OP.size.toFixed(1)} cm long.`:`You made it to the open ocean off ${b.name}. Find food, surface to breathe, and ride the currents.`,4.5);
   $s.last=performance.now();
 }
-window.__oc={age(y){$s.OP.born=Date.now()-y/TIME_SPEED*YEAR_MS},tp(lat,lon,y){$s.OP.x=lon*UPD;$s.OP.z=-lat*UPD;$s.OP.y=y||-300;for(const [k,ch] of OCN.chunks){delMesh(ch.terr);if(ch.feat)ch.feat.forEach(delMesh)}OCN.chunks.clear();OCN.ents=[];for(let i=0;i<40;i++)chunksUpdate();for(let i=0;i<60;i++)spawnLife()},op:()=>$s.OP,ents:()=>OCN.ents,ocn:()=>OCN,pose(id,ang,dist,dy){const sp=SPECIES[id],L=sp.L,p=$s.OP,d=dist||L*1.6,fx=Math.cos(p.yaw),fz=Math.sin(p.yaw);OCN.ents=OCN.ents.filter(e=>!e.frozen);const e={id,sp,frozen:1,x:p.x+fx*d,y:p.y+(dy||0),z:p.z+fz*d,yaw:p.yaw+Math.PI/2+(ang||0),pitch:0,roll:0,ph:0,sc:1,vx:0,vy:0,vz:0,dist:d};OCN.ents.push(e);return e},eat:()=>ocEat(),bio:()=>{const la=-$s.OP.z/UPD,lo=wrapLon($s.OP.x/UPD),d=depthAt(la,lo);return [biomeAt(la,lo,d),d,floorY($s.OP.x,$s.OP.z),$s.OP.y]}};
+window.__oc={age(y){$s.OP.born=Date.now()-y/TIME_SPEED*YEAR_MS},tp(lat,lon,y){$s.OP.x=lon*UPD;$s.OP.z=-lat*UPD;$s.OP.y=y||-300;for(const [k,ch] of OCN.chunks){delMesh(ch.terr);if(ch.feat)ch.feat.forEach(delMesh)}OCN.chunks.clear();OCN.ents=[];for(let i=0;i<40;i++)chunksUpdate(1e9);for(let i=0;i<60;i++)spawnLife()},op:()=>$s.OP,ents:()=>OCN.ents,ocn:()=>OCN,pose(id,ang,dist,dy){const sp=SPECIES[id],L=sp.L,p=$s.OP,d=dist||L*1.6,fx=Math.cos(p.yaw),fz=Math.sin(p.yaw);OCN.ents=OCN.ents.filter(e=>!e.frozen);const e={id,sp,frozen:1,x:p.x+fx*d,y:p.y+(dy||0),z:p.z+fz*d,yaw:p.yaw+Math.PI/2+(ang||0),pitch:0,roll:0,ph:0,sc:1,vx:0,vy:0,vz:0,dist:d};OCN.ents.push(e);return e},eat:()=>ocEat(),bio:()=>{const la=-$s.OP.z/UPD,lo=wrapLon($s.OP.x/UPD),d=depthAt(la,lo);return [biomeAt(la,lo,d),d,floorY($s.OP.x,$s.OP.z),$s.OP.y]}};
 const mixc2=(hex,k)=>{const n=parseInt(hex.slice(1),16),f=v=>Math.round(clamp(v*(1+k),0,255));return '#'+[n>>16,(n>>8)&255,n&255].map(v=>f(v).toString(16).padStart(2,'0')).join('')};
 function alertMsg(t){ocTip(null,t,4)}
 export function ocRest(){const p=$s.OP;if(!p||$s.phase!=='ocean')return;if(p.sleep){p.sleep=false;return}if(OCN.canRest){p.sleep=true;$s.ODRIFT=false;ocTip('sleeping','Zzz. Sleeping under the ledge. Your breath lasts much longer while you rest. Steer to wake up.',4)}}
