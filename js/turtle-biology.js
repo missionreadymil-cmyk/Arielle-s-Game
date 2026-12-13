@@ -16,9 +16,21 @@ export const STAGES=['Hatchling','Juvenile','Sub-adult','Adult'];
 export function diveLimits(p){const D=DIVE[$s.B.species]||{r:60,m:290},A=ADULT_CM[$s.B.species]||90,f=Math.pow(clamp(((p?p.size:5)-5)/(A*.9-5),0,1),1.5);
   return {r:DIVE_HATCH.r+(D.r-DIVE_HATCH.r)*f,m:DIVE_HATCH.m+(D.m-DIVE_HATCH.m)*f}}
 export function stageOf(p){const A=ADULT_CM[$s.B.species]||90;return p.size<15?0:p.size<A*.6?1:p.size<A*.88?2:3}
-/* von Bertalanffy growth (compressed): juvenile after ~4 days, sub-adult ~a month, adult ~3 months of game days */
-const GROW_K=.025;
-export function sizeFromAge(age){const A=(ADULT_CM[$s.B.species]||90)*1.03;return A-(A-5)*Math.exp(-GROW_K*age)}
+/* ---------- a lifetime on the real calendar: turtle time runs at 1.5x real time, even between visits ----------
+   size-at-age (years -> straight carapace cm) from skeletochronology and growth studies: green turtles reach ~30 cm at 2-3 yr and ~50 cm by ~7 yr,
+   mature at ~26-40 yr; loggerheads mature ~25-35 yr; ridleys ~11-16 yr; leatherbacks as early as 7-13 yr at 145-160 cm */
+export const TIME_SPEED=1.5,YEAR_MS=365.25*864e5;
+const GROWTH={'Green turtle':[[0,5],[1,18],[2.5,30],[7,50],[15,72],[30,95],[50,102],[90,104]],
+  'Loggerhead':[[0,4.5],[1,15],[3,30],[8,50],[15,65],[30,88],[50,94],[90,96]],
+  'Olive ridley':[[0,4.2],[1,15],[3,30],[7,48],[13,62],[25,68],[70,69]],
+  "Kemp's ridley":[[0,4.2],[1,15],[2,25],[5,45],[12,62],[25,66],[70,67]],
+  'Leatherback':[[0,6],[1,30],[3,70],[7,120],[13,150],[25,158],[70,160]]};
+/* natural lifespans (sea turtles can live 50-100 years; figures here are typical long lives) */
+export const LIFESPAN={'Green turtle':80,'Loggerhead':67,'Olive ridley':50,"Kemp's ridley":50,'Leatherback':50};
+export const turtleYears=p=>Math.max(0,(Date.now()-(p.born||Date.now()))/YEAR_MS*TIME_SPEED);
+export function sizeAt(yrs){const G=GROWTH[$s.B.species]||GROWTH['Green turtle'];for(let i=1;i<G.length;i++)if(yrs<=G[i][0]){const [a,b]=[G[i-1],G[i]],t=(yrs-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*t}return G[G.length-1][1]}
+export function fmtAge(p){const y=turtleYears(p);if(y<1){const d=Math.floor(y*365.25);return d<1?'newly hatched':`${d} day${d===1?'':'s'} old`}const Y=Math.floor(y),m=Math.floor((y-Y)*12);return `${Y} yr${m?` ${m} mo`:''} old`}
+export const MAX_RESCUES=3;
 /* what each species eats once it leaves the floating hatchling stage */
 const DIET={'Green turtle':{animal:.5,grass:2,reef:1.2,kelp:1.4,sarg:1,txt:'Green turtles become herbivores as they grow: seagrass and algae are now your best food.'},
  'Loggerhead':{animal:1.4,grass:1.2,reef:1.2,kelp:1,sarg:1,txt:'Juvenile loggerheads move to the seafloor to crunch crabs, conchs and clams. Graze the bottom to dig them up.'},
@@ -43,7 +55,7 @@ export function eatReward(sp){snd(sp.bad?'pCrinkle':sp.t==='jelly'?'pSquelch':'p
   else{const v=Math.round((sp.t==='shrimp'?6:sp.L>40?28:18)*dietMul('animal'));$s.OP.food=Math.min(100,$s.OP.food+v);OCN.eaten=(OCN.eaten||0)+1;blip(520,.15,'sine');ocTip('ate'+sp.n,`Yum, a ${sp.n.toLowerCase()}! +${v} food.`,2)}}
 /* ---------- player ---------- */
 const OCSAVE='firsttide-ocean';
-export function ocSave(){if(!$s.OP)return;try{localStorage.setItem(OCSAVE,JSON.stringify({x:$s.OP.x,y:$s.OP.y,z:$s.OP.z,yaw:$s.OP.yaw,hp:$s.OP.hp,food:$s.OP.food,air:$s.OP.air,en:$s.OP.en,age:$s.OP.age,dist:$s.OP.dist,beach:$s.OP.beach,sp:$s.OP.species,big:$s.OP.big,shell:$s.OP.shell,size:$s.OP.size,maxD:$s.OP.maxD||0,alg:$s.OP.alg,barn:$s.OP.barn,Tb:$s.OP.Tb,trail:OCN.trail.slice(-600),disc:OCN.disc,eaten:OCN.eaten||0,journal:OCN.journal||{}}))}catch(e){}}
+export function ocSave(){if(!$s.OP)return;try{localStorage.setItem(OCSAVE,JSON.stringify({x:$s.OP.x,y:$s.OP.y,z:$s.OP.z,yaw:$s.OP.yaw,hp:$s.OP.hp,food:$s.OP.food,air:$s.OP.air,en:$s.OP.en,age:$s.OP.age,dist:$s.OP.dist,beach:$s.OP.beach,sp:$s.OP.species,big:$s.OP.big,shell:$s.OP.shell,size:$s.OP.size,born:$s.OP.born,rescues:$s.OP.rescues||0,look:$s.OP.look||null,maxD:$s.OP.maxD||0,alg:$s.OP.alg,barn:$s.OP.barn,Tb:$s.OP.Tb,trail:OCN.trail.slice(-600),disc:OCN.disc,eaten:OCN.eaten||0,journal:OCN.journal||{}}))}catch(e){}}
 export function ocLoad(){try{return JSON.parse(localStorage.getItem(OCSAVE))}catch(e){return null}}
 export function ocStart(beachId,cont){
   if(!G3.ok){alertMsg('Your device does not support the 3D view needed for the open ocean.');return}
@@ -57,8 +69,8 @@ export function ocStart(beachId,cont){
   if(!sv){for(let r=0;r<40&&depthAt(lat,lon)<8;r++){let best=null,bd=0;for(let a=0;a<16;a++){const la=lat+Math.sin(a/16*TAU)*.1,lo=lon+Math.cos(a/16*TAU)*.1,dd=depthAt(la,lo);if(dd>bd){bd=dd;best=[la,lo]}}[lat,lon]=best}}
   $s.OP=sv?{...sv}:{x:lon*UPD,y:-40,z:-lat*UPD,yaw:0,hp:100,food:80,air:100,en:100,age:0,dist:0,beach:b.id};
   Object.assign($s.OP,{vx:0,vy:0,vz:0,pitch:0,roll:0,u:0,inv:0,hidden:false,sleep:false,beach:b.id});
-  if(!(sv&&sv.size))$s.OP.size=sv?sizeFromAge(sv.age||0):5;$s.OP.alg=sv&&sv.alg||0;$s.OP.maxD=sv&&sv.maxD||0;$s.OP.barn=sv&&sv.barn||0;$s.OP.Tb=sv&&sv.Tb||seaSurfaceTemp(lat,lon);
-  OCN.journal=sv&&sv.journal?sv.journal:{};OCN.pp=[];OCN.pings=[];OCN.cleaning=null;OCN.hydro=false;
+  $s.OP.born=sv&&sv.born||(Date.now()-(sv&&sv.age||0)/365.25/TIME_SPEED*YEAR_MS);$s.OP.rescues=sv&&sv.rescues||0;$s.OP.look=sv&&sv.look||null;$s.OP.size=sizeAt(turtleYears($s.OP));$s.OP.age=turtleYears($s.OP)*365.25;$s.OP.alg=sv&&sv.alg||0;$s.OP.maxD=sv&&sv.maxD||0;$s.OP.barn=sv&&sv.barn||0;$s.OP.Tb=sv&&sv.Tb||seaSurfaceTemp(lat,lon);
+  OCN.journal=sv&&sv.journal?sv.journal:(()=>{try{return JSON.parse(localStorage.getItem('firsttide-journal'))||{}}catch(e){return {}}})();OCN.elder=0;OCN.pp=[];OCN.pings=[];OCN.cleaning=null;OCN.hydro=false;
   G3.turtleStage=null;
   OCN.trail=sv&&sv.trail?sv.trail:[[lat,lon]];OCN.disc=sv&&sv.disc?sv.disc:[];OCN.eaten=sv?sv.eaten||0:0;OCN.region=null;OCN.place=null;OCN.saveT=10;OCN.spawnT=0;OCN.trT=0;OCN.flash=0;
   {const dir=[0,0];for(let a=0;a<16;a++){const t=a/16*TAU;const dd=depthAt(lat+Math.sin(t)*.3,lon+Math.cos(t)*.3);if(dd>dir[1]){dir[0]=t;dir[1]=dd}}if(!sv)$s.OP.yaw=Math.atan2(-Math.sin(dir[0]),Math.cos(dir[0]))}
@@ -67,10 +79,10 @@ export function ocStart(beachId,cont){
   for(const id of ['menu','brief','result','pause','hud','sprint','hint','wmap'])$(id).classList.add('hidden');
   for(const id of ['ohud','sprint','driftB','eatB','hint'])$(id).classList.remove('hidden');
   glc.classList.remove('hidden');$('hint').textContent='Drag to steer: up to rise, down to dive';
-  ocTip('start',sv?`Welcome back. Day ${Math.floor($s.OP.age)+1} of your journey.`:`You made it to the open ocean off ${b.name}. Find food, surface to breathe, and ride the currents.`,4.5);
+  ocTip('start',sv?`Welcome back! Your turtle is ${fmtAge($s.OP)} and ${$s.OP.size.toFixed(1)} cm long.`:`You made it to the open ocean off ${b.name}. Find food, surface to breathe, and ride the currents.`,4.5);
   $s.last=performance.now();
 }
-window.__oc={tp(lat,lon,y){$s.OP.x=lon*UPD;$s.OP.z=-lat*UPD;$s.OP.y=y||-300;for(const [k,ch] of OCN.chunks){delMesh(ch.terr);if(ch.feat)ch.feat.forEach(delMesh)}OCN.chunks.clear();OCN.ents=[];for(let i=0;i<40;i++)chunksUpdate();for(let i=0;i<60;i++)spawnLife()},op:()=>$s.OP,ents:()=>OCN.ents,ocn:()=>OCN,pose(id,ang,dist,dy){const sp=SPECIES[id],L=sp.L,p=$s.OP,d=dist||L*1.6,fx=Math.cos(p.yaw),fz=Math.sin(p.yaw);OCN.ents=OCN.ents.filter(e=>!e.frozen);const e={id,sp,frozen:1,x:p.x+fx*d,y:p.y+(dy||0),z:p.z+fz*d,yaw:p.yaw+Math.PI/2+(ang||0),pitch:0,roll:0,ph:0,sc:1,vx:0,vy:0,vz:0,dist:d};OCN.ents.push(e);return e},eat:()=>ocEat(),bio:()=>{const la=-$s.OP.z/UPD,lo=wrapLon($s.OP.x/UPD),d=depthAt(la,lo);return [biomeAt(la,lo,d),d,floorY($s.OP.x,$s.OP.z),$s.OP.y]}};
+window.__oc={age(y){$s.OP.born=Date.now()-y/TIME_SPEED*YEAR_MS},tp(lat,lon,y){$s.OP.x=lon*UPD;$s.OP.z=-lat*UPD;$s.OP.y=y||-300;for(const [k,ch] of OCN.chunks){delMesh(ch.terr);if(ch.feat)ch.feat.forEach(delMesh)}OCN.chunks.clear();OCN.ents=[];for(let i=0;i<40;i++)chunksUpdate();for(let i=0;i<60;i++)spawnLife()},op:()=>$s.OP,ents:()=>OCN.ents,ocn:()=>OCN,pose(id,ang,dist,dy){const sp=SPECIES[id],L=sp.L,p=$s.OP,d=dist||L*1.6,fx=Math.cos(p.yaw),fz=Math.sin(p.yaw);OCN.ents=OCN.ents.filter(e=>!e.frozen);const e={id,sp,frozen:1,x:p.x+fx*d,y:p.y+(dy||0),z:p.z+fz*d,yaw:p.yaw+Math.PI/2+(ang||0),pitch:0,roll:0,ph:0,sc:1,vx:0,vy:0,vz:0,dist:d};OCN.ents.push(e);return e},eat:()=>ocEat(),bio:()=>{const la=-$s.OP.z/UPD,lo=wrapLon($s.OP.x/UPD),d=depthAt(la,lo);return [biomeAt(la,lo,d),d,floorY($s.OP.x,$s.OP.z),$s.OP.y]}};
 const mixc2=(hex,k)=>{const n=parseInt(hex.slice(1),16),f=v=>Math.round(clamp(v*(1+k),0,255));return '#'+[n>>16,(n>>8)&255,n&255].map(v=>f(v).toString(16).padStart(2,'0')).join('')};
 function alertMsg(t){ocTip(null,t,4)}
 export function ocRest(){const p=$s.OP;if(!p||$s.phase!=='ocean')return;if(p.sleep){p.sleep=false;return}if(OCN.canRest){p.sleep=true;$s.ODRIFT=false;ocTip('sleeping','Zzz. Sleeping under the ledge. Your breath lasts much longer while you rest. Steer to wake up.',4)}}
@@ -92,13 +104,13 @@ export function ocUpdate(dt){
   const fl0=floorY(p.x,p.z),nearFloor=p.y-fl0<p.size*3+60,dRealP=localToReal(p.y);
   /* ectotherm: body temperature follows the water (leatherbacks keep warmer thanks to their size), basking in the sun warms you */
   const Tw=waterTemp(lat,lon,p.y),bask=atSurf&&($s.ODRIFT||(p.rest&&!p.sleep)),lb=$s.B.species==='Leatherback'?Math.min(14,p.size*.09):0;
-  p.Tb+=((Tw+(bask?3:0)+lb)-p.Tb)*Math.min(1,dt*Math.min(ts,4)/(25+p.size*1.2));OCN.Tw=Tw;
+  p.Tb+=((Tw+(bask?3:0)+lb)-p.Tb)*Math.min(1,dt/(25+p.size*1.2));OCN.Tw=Tw;
   const M=clamp(Math.pow(2,(p.Tb-26)/10),.22,1.12);p.met=M;
   if(p.Tb<10){p.hp-=1.2*dt;ocTip('cold','Cold-stunned! Below about 10 °C sea turtles become sluggish and helpless. Swim up to warmer surface water, or head towards the tropics.',5)}
   else if(p.Tb<17)ocTip('chilly','Brr. The water is cold, so your body cools and your flipper strokes slow down. Turtles are ectotherms: their body is as warm as the water around them.',5);
   if(bask&&Tw<27)ocTip('bask','Basking: floating still at the sunny surface warms your body.',4);
   /* living shell: algae grows fastest in warm, sunlit water; barnacles settle on slow-moving turtles */
-  {const warm=clamp((Tw-14)/14,0,1),light=dRealP<15?1.2:.6,k=Math.min(ts,4);
+  {const warm=clamp((Tw-14)/14,0,1),light=dRealP<15?1.2:.6,k=1;
     p.alg=Math.min(1,p.alg+dt*k*.00055*warm*light);p.barn=Math.min(1,p.barn+dt*k*.00026*(.4+warm)*(p.rest||$s.ODRIFT||p.sleep?1.8:1));
     if(p.alg>.35)ocTip('alg','Algae is growing on your shell. It slows you down. Find a cleaning station on a reef, or rub your shell against a rock.',5);
     if(p.barn>.35)ocTip('barn','Barnacles have settled on your shell, adding weight and drag. Rubbing against rocks scrapes them off; cleaner fish help too.',5)}
@@ -157,15 +169,21 @@ export function ocUpdate(dt){
   /* needs */
   if(atSurf){p.air=Math.min(100,p.air+45*dt);OCN.brT=(OCN.brT||0)-dt;if(p.air<99&&OCN.brT<=0){OCN.brT=rnd(2.2,3.2);snd('pBreath','self',{vol:Math.min(12,p.size*.3)});ppEmit(0,p.x+Math.cos(p.yaw)*p.size*.6,-5,p.z+Math.sin(p.yaw)*p.size*.6,8,{r:p.size*.06,s:p.size/18*.8+.3})}if(p.air<60&&!OCN.breath)OCN.breath=1}else{OCN.breath=0;OCN.brT=.35;const cap=180+p.size*28,use=(OCN.depthZ>=1&&OCN.dive?1+Math.min(1.5,(dRealP-OCN.dive.r)/Math.max(1,OCN.dive.m-OCN.dive.r)):1)*(p.sleep?.06:$s.ODRIFT?.3:p.rest?.35:1)*(.5+.5*Math.min(1,M))*(keys.ShiftLeft||keys.ShiftRight||keys.Space||sprintBtn?1.8:1);p.air=Math.max(0,p.air-dt*use*100/cap);if(!OCN.tips.breathfact&&p.air<85)ocTip('breathfact','Sea turtles can hold their breath for a long time. Resting uses much less air than dashing. Bigger turtles can stay down longer.',5)}
   if(p.air<20&&!atSurf)ocTip('air','You are running out of air! Swim up to the surface to breathe.',3);
-  if(p.air<=0)p.hp-=9*dt;
-  p.food=Math.max(0,p.food-.22*dt*ts*(.5+.5*Math.min(1,M))*(p.sleep?.5:1));if(p.food<20)ocTip('hungry','You are hungry. Look for jellyfish, salps and tiny shrimp, especially in floating seaweed.',4);if(p.food<=0)p.hp-=1.5*dt*ts;
+  if(p.air<=0){p.hp-=6*dt;OCN.flash=Math.max(OCN.flash||0,.2)}
+  /* hunger: a full belly lasts about 20 minutes of swimming; starving drains health slowly, so there is always time to find food */
+  p.food=Math.max(0,p.food-.083*dt*(.5+.5*Math.min(1,M))*(p.sleep?.5:1));
+  if(p.food<30)ocTip('hungry'+(p.food<12?'2':''),p.food<12?'Very hungry! Your health will start to drop soon. Eat something: tap Eat near jellyfish, sargassum, seagrass or reef.':'You are getting hungry. Look for jellyfish, salps and tiny shrimp, especially in floating seaweed.',5);
+  if(p.food<=0){p.hp-=.25*dt;ocTip('starving','Starving! You are losing health. Find food now.',4)}
   /* depth limits from real dive records: past the routine depth air runs out faster; past the species record the pressure and lack of oxygen are deadly */
   {const DL=diveLimits(p),z=dRealP;p.maxD=Math.max(p.maxD||0,z);OCN.depthZ=z<=DL.r?0:z<=DL.m?1:2;OCN.dive=DL;
     if(OCN.depthZ===1)ocTip('deepdive'+stageOf(p),stageOf(p)===0?`Deep for a hatchling! Young turtles make most dives to just a few metres. You can go to about ${Math.round(DL.m)} m, but no deeper.`:`Deep dive. ${$s.B.species}s usually stay above about ${Math.round(DL.r)} m; going deeper burns through your air faster. The deepest one ever recorded went to ${Math.round(DL.m).toLocaleString()} m.`,6);
     if(OCN.depthZ===2){const over=z/DL.m-1;p.hp-=(4+60*over)*dt;OCN.flash=Math.max(OCN.flash||0,.25);
       ocTip(null,stageOf(p)===0?'Too deep for a hatchling! Swim up now!':`Deeper than any ${$s.B.species.toLowerCase()} has ever been recorded! The pressure is crushing and your oxygen is running out. Swim up!`,1.2)}}
-  if(p.food>30&&p.air>15&&p.inv<=0)p.hp=Math.min(100,p.hp+.5*dt*ts);
-  {const tsx=p.sleep?6:ts;p.age+=dt*tsx/180;const A=(ADULT_CM[$s.B.species]||90)*1.03,fed=p.food>30?1:.25;p.size+=(A-p.size)*(1-Math.exp(-GROW_K*dt*tsx/180*fed*Math.min(1,M)))}
+  if(p.hp>0&&p.food>30&&p.air>15&&p.inv<=0)p.hp=Math.min(100,p.hp+.5*dt);
+  if(p.hp<50)ocTip('hp50','Your health is low. Rest, eat and stay away from predators to heal.',4);
+  if(p.hp<25){ocTip('hp25','Health very low! Get to safety: surface for air, eat, and hide in seaweed or reef.',4);if((OCN.hbT=(OCN.hbT||0)-dt)<=0){OCN.hbT=1.1;blip(180,.12,'sine')}}
+  /* age and size follow the real calendar */
+  {const yrs=turtleYears(p);p.age=yrs*365.25;p.size=sizeAt(yrs);if(yrs>=(LIFESPAN[$s.B.species]||70)&&!OCN.elder){OCN.elder=1;ocDie('old')}}
   p.hidden=false;for(const ch of nearChunks(p.x,p.z)){for(const s of ch.sarg)if(atSurf&&Math.hypot(p.x-s[0],p.z-s[1])<s[2])p.hidden=true;for(const c of ch.cols)if(Math.hypot(p.x-c[0],p.y-c[1],p.z-c[2])<c[3]+p.size*4)p.hidden=true}
   if(p.sleep)p.hidden=true;
   if(p.hidden&&!p.sleep)ocTip('hide','Hidden! Predators lose track of you in seaweed and reef nooks.',3);
@@ -181,17 +199,28 @@ export function ocUpdate(dt){
   updateLife(dt);fxUpdate(dt);ppUpdate(dt);stationsTick(dt);pingsTick(dt);journalTick(dt);
   if(OCN.vents.length&&Math.random()<dt*20){for(const v of OCN.vents)if(Math.hypot(v[0]-p.x,v[2]-p.z)<3000){OCN.bub=OCN.bub||[];OCN.bub.push([v[0]+(Math.random()-.5)*60,v[1],v[2]+(Math.random()-.5)*60,2+Math.random()*4])}}
   if(OCN.bub){for(const b of OCN.bub)b[1]+=(40+b[3]*8)*dt;OCN.bub=OCN.bub.filter(b=>b[1]<-2).slice(-300)}
-  if(p.hp<=0)ocDie();
+  if(p.hp<=0)ocDie('hurt');
 
 }
-function ocDie(){
-  if($s.phase!=='ocean')return;$s.phase='odead';$s.ODRIFT=false;
-  const lat=-$s.OP.z/UPD,lon=wrapLon($s.OP.x/UPD);
-  try{localStorage.removeItem(OCSAVE)}catch(e){}
-  setTimeout(()=>{$('resP').innerHTML=`<div class="art" style="${art($s.B)}"></div><div class="pb"><h2>Your journey ended</h2>
-    <p>You survived ${Math.max(1,Math.floor($s.OP.age)+1)} days at sea and travelled about ${Math.round($s.OP.dist).toLocaleString()} km, reaching the ${esc(OCN.place||'open ocean')}. Very few hatchlings make it through their first year.</p>
-    <dl><dt>Size</dt><dd>${$s.OP.size.toFixed(1)} cm (${STAGES[stageOf($s.OP)].toLowerCase()})</dd><dt>Species in journal</dt><dd>${Object.keys(OCN.journal||{}).length}</dd><dt>Meals</dt><dd>${OCN.eaten||0}</dd><dt>Places discovered</dt><dd>${OCN.disc.length}</dd><dt>Last position</dt><dd>${fmtLL(lat,lon)}</dd></dl>
-    <div class="btns"><button class="btn alt" id="rMenu">Main menu</button><button class="btn" id="rAgain">Start again from ${esc($s.B.name)}</button></div></div>`;
+function ocDie(why){
+  if($s.phase!=='ocean')return;const P=$s.OP,lat=-P.z/UPD,lon=wrapLon(P.x/UPD);$s.ODRIFT=false;
+  const used=P.rescues||0,canRescue=why!=='old'&&used<MAX_RESCUES;$s.phase='odead';
+  if(canRescue){
+    /* like real stranding networks: the weak turtle is found, treated at a sea turtle hospital, and released where it was found */
+    P.rescues=used+1;const left=MAX_RESCUES-P.rescues;
+    Object.assign(P,{hp:100,food:85,air:100,en:100,alg:0,barn:0,y:-4,vx:0,vy:0,vz:0,sleep:false,inv:4});P.Tb=seaSurfaceTemp(lat,lon);OCN.cleaning=null;ocSave();
+    setTimeout(()=>{$('resP').innerHTML=`<div class="art" style="${art($s.B)}"></div><div class="pb"><h2>Rescued!</h2>
+      <p>Your turtle was found weak and floating near ${esc(OCN.place||'the open ocean')}, and was taken to a sea turtle hospital. Vets treated it, fed it and cleaned its shell, and now it is healthy and ready to go back to the sea where it was found.</p>
+      <p><b>${left>0?`${left} rescue${left===1?'':'s'} left.`:'That was the last rescue.'}</b> ${left>0?'Each turtle can only be rescued a few times, so take care!':'If your turtle runs out of health again, its journey ends for good. Eat well, breathe, and stay safe.'}</p>
+      <div class="btns"><button class="btn" id="rRel">Release back to the sea</button></div></div>`;
+      $('result').classList.remove('hidden');$('rRel').focus();$('rRel').onclick=()=>{$('result').classList.add('hidden');$s.phase='ocean';$s.last=performance.now();ocTip(null,'Released! Swim free, and look after yourself.',3)}},900);
+    return}
+  try{localStorage.removeItem(OCSAVE);localStorage.setItem('firsttide-journal',JSON.stringify(OCN.journal||{}))}catch(e){}
+  const old=why==='old';
+  setTimeout(()=>{$('resP').innerHTML=`<div class="art" style="${art($s.B)}"></div><div class="pb"><h2>${old?'A long, full life':'Your journey ended'}</h2>
+    <p>${old?`Your ${esc($s.B.species.toLowerCase())} lived to ${fmtAge(P)}, a full life for a sea turtle, and swam about ${Math.round(P.dist).toLocaleString()} km.`:`Your turtle lived to ${fmtAge(P)} and swam about ${Math.round(P.dist).toLocaleString()} km, reaching the ${esc(OCN.place||'open ocean')}. Only about one hatchling in a thousand survives to adulthood.`} Your Field Journal is kept for your next turtle.</p>
+    <dl><dt>Size</dt><dd>${P.size.toFixed(1)} cm (${STAGES[stageOf(P)].toLowerCase()})</dd><dt>Species in journal</dt><dd>${Object.keys(OCN.journal||{}).length}</dd><dt>Meals</dt><dd>${OCN.eaten||0}</dd><dt>Deepest dive</dt><dd>${Math.round(P.maxD||0)} m</dd><dt>Places discovered</dt><dd>${OCN.disc.length}</dd><dt>Last position</dt><dd>${fmtLL(lat,lon)}</dd></dl>
+    <div class="btns"><button class="btn alt" id="rMenu">Main menu</button><button class="btn" id="rAgain">Start a new hatchling at ${esc($s.B.name)}</button></div></div>`;
     $('result').classList.remove('hidden');$('rMenu').onclick=toMenu;$('rAgain').onclick=()=>ocStart($s.B.id,false)},900);
 }
 export const fmtLL=(lat,lon)=>`${Math.abs(lat).toFixed(2)}°${lat>=0?'N':'S'} ${Math.abs(lon).toFixed(2)}°${lon>=0?'E':'W'}`;

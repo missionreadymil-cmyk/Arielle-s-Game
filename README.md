@@ -9,11 +9,15 @@ Start as a hatchling on one of six real nesting beaches (Tortuguero, Archie Carr
 - **Easiest:** download `first-tide-single.html` and open it in a browser. One file, no install, no internet.
 - **From the source:** the modular version uses ES modules, which browsers only load over http. Serve the folder, e.g. `python3 -m http.server` then open http://localhost:8000, or turn on GitHub Pages for this repo.
 
-Controls: drag (or WASD / arrow keys) to steer · **Dash** for a burst · **Eat** (E) · **Drift** (F) · **Sleep** under a ledge (R) · **Listen** with the hydrophone (L) · **Journal** (J) · **Turtle eyes / Human eyes** (T) · **Map** (M).
+Controls: drag (or WASD / arrow keys) to steer · **Dash** for a burst · **Eat** (E) · **Drift** (F) · **Sleep** under a ledge (R) · **Listen** with the hydrophone (L) · **Journal** (J) · **Turtle eyes / Human eyes** (T) · **Style** (C) · camera **Eyes / Behind / Orbit** (V), zoom with + / − / wheel / pinch · **Map** (M).
 
 ## Life in the ocean
 
-- **Growing up:** hatchling → juvenile → sub-adult → adult, using each species' real adult shell length. Time is compressed: juvenile in about 4 game days, adult in about 3 game months. Your diet changes with your stage (green turtles turn to seagrass, leatherbacks stick to jellyfish).
+- **A turtle for life:** turtle time runs at 1.5× real time on the real calendar, so your turtle keeps growing between visits (its needs pause while the game is closed). Growth follows real size-at-age data: a green turtle is ~30 cm at 2-3 years and matures around 30 years; ridleys and leatherbacks mature faster. A full life can last decades.
+- **Rescues:** if your turtle runs out of health, it is taken to a sea turtle hospital and released where it was found, up to 3 times. After that, the next time is final. Old age ends a life peacefully. Your Field Journal carries over to your next turtle.
+- **Style:** give your turtle a shell design (sunburst, speckles, growth rings, racing stripe, marbled, starry, tiger bars, hearts) in colours from its own species' palette, and a lighter or darker shell. Each look has a short code so other players can see it.
+- **Other sea life:** regional reef, kelp and open-ocean fish, and other sea turtles (leatherbacks, olive and Kemp's ridleys, flatbacks, juvenile greens and loggerheads, hawksbills) where they really live.
+- **Growing up:** hatchling → juvenile → sub-adult → adult, using each species' real adult shell length. Your diet changes with your stage (green turtles turn to seagrass, leatherbacks stick to jellyfish).
 - **Swimming:** figure-eight power strokes give a burst of thrust on each downstroke, then a glide against quadratic drag. You bank into turns, and the air in your lungs sets your buoyancy (it squeezes smaller as you dive).
 - **Body temperature:** turtles are ectotherms. Your body follows the water temperature (warm mixed layer, cold below the thermocline, colder towards the poles). Cold slows your strokes, breathing and growth. Below about 10 °C you get cold-stunned. Bask at the sunny surface to warm up.
 - **Living shell:** algae and barnacles build up and add drag. Rub against rocks, or hold still at a reef cleaning station (wrasse, gobies or tangs depending on the region) to get cleaned.
@@ -46,6 +50,7 @@ js/world-ocean.js     chapter 2 world: geography raster, depth/currents/biomes, 
 js/turtle-biology.js  the player turtle: save/load, start, stroke physics, buoyancy, life stages + diet, body temperature,
                       shell fouling + cleaning, sleep, breath, hunger, energy, eating, injury
 js/journal.js         Field Journal: species seen/heard, places, turtle record
+js/style.js           turtle styling: shell designs, species palettes, look codes, style screen
 js/render-ocean.js    ocean frame, cameras, creature + player drawing, ocean HUD, world map
 tools/build-single.mjs  rebuilds first-tide-single.html from the modules (node tools/build-single.mjs)
 ```

@@ -184,21 +184,25 @@ export const nearChunks=(x,z)=>{const ci=Math.floor(x/CS),cj=Math.floor(z/CS),o=
 const spSpeed=sp=>sp.t==='jelly'||sp.t==='plastic'?4:sp.t==='shrimp'?8:sp.t==='conch'?.5:sp.t==='octopus'?6:clamp(sp.L*.45,8,170);
 function habY(sp,x,z,f){const h=sp.h;
   if(h==='surf')return -6;if(h==='surfz')return -60-Math.random()*80;if(h==='sarg')return -15-Math.random()*60;
-  if(h==='reef'||h==='kelp')return Math.min(-40,f+40+Math.random()*Math.min(350,sp.L*4+120));
+  if(h==='reef'||h==='kelp'||h==='grass')return Math.min(-40,f+40+Math.random()*Math.min(350,sp.L*4+120));
   if(h==='floor')return Math.min(-40,f+10+sp.L*.15);
   if(h==='deep')return f+80+Math.random()*300;
   return clamp(-150-Math.random()*1600,f+200,-80)}
 export function spawnLife(){
   const p=$s.OP,lat=-p.z/UPD,lon=wrapLon(p.x/UPD),reg=regionAt(lat,lon),list=LIFE[reg].split(' '),d=depthAt(lat,lon),bio=biomeAt(lat,lon,d),sd=sargDensity(lat,lon);
   let n=0;for(const e of OCN.ents)if(Math.hypot(e.x-p.x,e.z-p.z)<4200)n++;
-  const cap=bio==='reef'?16:bio==='kelp'||bio==='grass'?12:10;if(n>=cap)return;
-  const ok=id=>{const s=SPECIES[id],h=s.h;if(h==='reef')return bio==='reef';if(h==='kelp')return bio==='kelp';if(h==='floor')return d<120&&bio!=='deep';if(h==='sarg')return sd>0;if(h==='cold')return Math.abs(lat)>35;if(h==='deep')return d>800;return true};
+  /* real seas are busy: reefs and seagrass teem, the shelf is lively, the open ocean has fewer but bigger animals */
+  const cap=bio==='reef'?34:bio==='kelp'||bio==='grass'?26:d<120?22:d<400?18:13;if(n>=cap)return;if(n<cap*.6&&!OCN.sp2){OCN.sp2=1;spawnLife();OCN.sp2=0}
+  const ok=id=>{const s=SPECIES[id],h=s.h;if(h==='reef')return bio==='reef';if(h==='kelp')return bio==='kelp';if(h==='floor')return d<120&&bio!=='deep';if(h==='grass')return bio==='grass'||bio==='reef'||(d<40&&bio!=='deep');if(h==='sarg')return sd>0;if(h==='cold')return Math.abs(lat)>35;if(h==='deep')return d>800;return true};
   let pool=list.filter(ok);if(d>800&&Math.random()<.25)pool=DEEP_LIFE.slice();if(!pool.length)return;
   const food=pool.filter(id=>SPECIES[id].e||SPECIES[id].bad);
   const id=food.length&&Math.random()<.45?food[Math.floor(Math.random()*food.length)]:pool[Math.floor(Math.random()*pool.length)],sp=SPECIES[id];
   if(sp.bad&&Math.random()<.6)return;
   if((sp.t==='whale'||id==='whaleshark'||id==='basking')&&Math.random()<.7)return;
-  const ang=p.yaw+(Math.random()-.5)*2.6,dist=(sp.e?1200:2200)+Math.random()*1400;let x=p.x+Math.cos(ang)*dist,z=p.z+Math.sin(ang)*dist;
+  /* big animals are rarer than small ones: other turtles, sunfish and big sharks turn up now and then, not in crowds */
+  if((sp.t==='turtle'&&Math.random()<(id==='leatherA'?.75:.5))||(id==='mola'&&Math.random()<.6)||(sp.t==='shark'&&sp.L>250&&Math.random()<.4))return;
+  if(sp.t==='turtle'&&OCN.ents.filter(o=>o.sp.t==='turtle').length>=3)return;
+  const ang=p.yaw+(Math.random()-.5)*2.6,dist=(sp.e?1200:sp.L<40?900:2200)+Math.random()*(sp.L<40?1200:1400);let x=p.x+Math.cos(ang)*dist,z=p.z+Math.sin(ang)*dist;
   if(id==='clown'){const an=nearChunks(p.x,p.z).flatMap(c=>c.anem);if(an.length){const a=an[Math.floor(Math.random()*an.length)];x=a[0];z=a[2]}}
   const f=floorY(x,z);if(f>-90)return;const y=habY(sp,x,z,f);if(y<f+5)return;
   const e={id,sp,x,y,z,hx:x,hy:y,hz:z,range:homeRange(sp),bored:0,nCh:0,vx:0,vy:0,vz:0,yaw:Math.random()*TAU,pitch:0,ph:Math.random()*9,tt:0,cool:0,ty:y,mem:null,sc:.85+Math.random()*.3};
@@ -215,7 +219,7 @@ export function seaSurfaceTemp(lat,lon){let t=28.5*Math.cos(lat*Math.PI/180)**2;
 export function waterTemp(lat,lon,y){const sst=seaSurfaceTemp(lat,lon),d=localToReal(y),deep=Math.min(sst,4);return d<35?sst:deep+(sst-deep)*Math.exp(-(d-35)/110)}
 
 /* ---------- cleaning stations: the right cleaner for each ocean ---------- */
-function cleanerFor(lat,lon){if(lat>15&&lat<25&&lon>-162&&lon<-150)return 'cleantang';if(lon>-100&&lon<30)return 'cleanergoby';return 'cleanerwrasse'}
+function cleanerFor(lat,lon){if(lat>27&&lat<40&&lon>-126&&lon<-112)return 'senoritaC';if(lat>15&&lat<25&&lon>-162&&lon<-150)return 'cleantang';if(lon>-100&&lon<30)return 'cleanergoby';return 'cleanerwrasse'}
 export function stationsTick(dt){OCN.stT=(OCN.stT||0)-dt;if(OCN.stT>0)return;OCN.stT=1;const p=$s.OP;
   for(const ch of nearChunks(p.x,p.z))for(const st of ch.stations){if(Math.hypot(st.x-p.x,st.z-p.z)>3200)continue;if(st.ent&&OCN.ents.includes(st.ent))continue;
     const id=cleanerFor(-st.z/UPD,wrapLon(st.x/UPD)),sp=SPECIES[id];
@@ -255,7 +259,7 @@ export function pingsTick(dt){if(OCN.pings){for(const q of OCN.pings)q.t+=dt;OCN
     if(d<120&&Math.abs(lat)<40&&(bio==='reef'||bio==='rock'||bio==='kelp'||bio==='grass')){const a=Math.random()*TAU,r=300+Math.random()*1500,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r,y=floorY(x,z)+6;
       (OCN.pings=OCN.pings||[]).push({x,y,z,t:0,kind:'shrimp',src:'snapshrimp',eq:40});if(OCN.onHeard)OCN.onHeard('snapshrimp','shrimp')}}}}
 /* home ranges: reef and bottom animals stay near home; morays never leave their crevice */
-function homeRange(sp){if(sp.t==='eel')return 60;if(sp.t==='octopus'||sp.t==='conch')return 250;if(sp.h==='floor')return 900;if(sp.h==='reef'||sp.h==='kelp')return 1300;if(sp.h==='sarg')return 2200;return 1e9}
+function homeRange(sp){if(sp.t==='eel')return 60;if(sp.t==='octopus'||sp.t==='conch')return 250;if(sp.h==='floor')return 900;if(sp.h==='reef'||sp.h==='kelp'||sp.h==='grass')return 1300;if(sp.h==='sarg')return 2200;return 1e9}
 const reachOf=sp=>sp.t==='eel'?240:sp.h==='reef'||sp.h==='floor'||sp.h==='kelp'?650:1500;
 const chaseMax=sp=>sp.t==='eel'?1.2:sp.h==='reef'||sp.h==='floor'||sp.h==='kelp'?3.5:6;
 const isHunter=o=>!o.mem&&(o.sp.d||o.sp.t==='dolphin'||o.id==='ytuna'||o.id==='bftuna'||o.id==='mahi'||o.id==='gtrevally'||o.id==='barracuda');

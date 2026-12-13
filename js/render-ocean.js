@@ -6,7 +6,8 @@ import { G3, bindMesh, child, ctx, gl, glc, lin, lookAt, mat4mul, mixc, node, pa
 import { speciesMesh } from './meshes.js';
 import { AC, SND, bedSet, snd } from './audio-vox.js';
 import { CS, OCN, WD, biomeAt, currentAt, depthAt, floorY, localToReal, placeName, regionAt } from './world-ocean.js';
-import { STAGES, diveLimits, fmtLL, stageOf } from './turtle-biology.js';
+import { STAGES, diveLimits, fmtAge, fmtLL, stageOf } from './turtle-biology.js';
+import { lookReset, lookUniforms } from './style.js';
 const PINGC={whistle:[.4,1,1],clicks:[.4,1,1],squawk:[.4,1,1],dBlow:[.4,1,1],orca:[1,.55,.9],humpSong:[.75,.6,1],humpCall:[.75,.6,1],hBlow:[.75,.6,1],shrimp:[1,.88,.4],bark:[1,.7,.45],dugong:[.6,1,.6]};
 const pingCol=k=>PINGC[k]||[.6,1,.7];
 const smoothstep2=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
@@ -14,16 +15,21 @@ import { ch, cw, dpr, joy } from './main.js';
 
 function ocCamera(){
   const p=$s.OP,cp=Math.cos(p.pitch);let f=[cp*Math.cos(p.yaw),Math.sin(p.pitch),cp*Math.sin(p.yaw)],E;
-  if($s.OCAM==='eye'){const k=p.size/18,bob=Math.sin((p.stroke||0)*2)*k*.25,C=child(node(p.x,p.y,p.z,-p.yaw,0,p.pitch),9.4*k,4.4*k+bob,0);E=C.t.slice();if(p.y>-6)E[1]=Math.max(E[1],p.y+3);const pc=p.pitch-.2;f=[Math.cos(pc)*Math.cos(p.yaw),Math.sin(pc),Math.cos(pc)*Math.sin(p.yaw)]}
-  else{const back=p.size*7+25;E=[p.x-Math.cos(p.yaw)*back,p.y+p.size*2.2+8,p.z-Math.sin(p.yaw)*back];const fl=floorY(E[0],E[2]);if(E[1]<fl+15)E[1]=fl+15}
+  if($s.OCAM==='eye'&&$s.phase!=='ostyle'){const k=p.size/18,bob=Math.sin((p.stroke||0)*2)*k*.25,C=child(node(p.x,p.y,p.z,-p.yaw,0,p.pitch),9.4*k,4.4*k+bob,0);E=C.t.slice();if(p.y>-6)E[1]=Math.max(E[1],p.y+3);const pc=p.pitch-.2;f=[Math.cos(pc)*Math.cos(p.yaw),Math.sin(pc),Math.cos(pc)*Math.sin(p.yaw)]}
+  else if($s.OCAM==='chase'&&$s.phase!=='ostyle'){const Z=$s.OZ||1,back=(p.size*7+25)*Z;E=[p.x-Math.cos(p.yaw)*back,p.y+(p.size*2.2+8)*Math.sqrt(Z),p.z-Math.sin(p.yaw)*back];const fl=floorY(E[0],E[2]);if(E[1]<fl+15)E[1]=fl+15}
+  else{/* orbit: circle the turtle at any angle and distance; the style screen uses a close, slowly turning orbit */
+    const sty=$s.phase==='ostyle',Z=sty?.42:($s.OZ||1),a=p.yaw+($s.OANG||0)+(sty?Math.PI*.8+($s.styleA||0):0),el=sty?.42:($s.OEL??.3),d=(p.size*6+30)*Z;
+    E=[p.x-Math.cos(a)*Math.cos(el)*d,p.y+Math.sin(el)*d,p.z-Math.sin(a)*Math.cos(el)*d];const fl=floorY(E[0],E[2]);if(E[1]<fl+15)E[1]=fl+15}
+  /* outside cameras stay on the turtle's side of the surface, or the surface would hide it */
+  if($s.OCAM!=='eye'||$s.phase==='ostyle'){if(p.y<-6)E[1]=Math.min(E[1],-14);else E[1]=Math.max(E[1],12)}
   if(Math.abs(E[1])<12)E[1]=p.y>-6?12:-12;
   return {E,f}
 }
 export function ocRender(){
   const W=glc.width,Hh=glc.height,p=$s.OP,t=OCN.t;gl.viewport(0,0,W,Hh);
   const {E,f}=ocCamera(),under=E[1]<0,lat=-p.z/UPD,lon=wrapLon(p.x/UPD),al=Math.abs(lat);
-  const fwd=$s.OCAM==='eye'?f:[p.x-E[0],p.y-E[1]+p.size,p.z-E[2]],fl=Math.hypot(...fwd),fn=fwd.map(v=>v/fl);
-  const fov=$s.OCAM==='eye'?1.35:1.15,as=W/Hh,V=lookAt([0,0,0],fn,[0,1,0]),VP=mat4mul(persp(fov,as,.4,14000),V.m);
+  const fwd=$s.OCAM==='eye'&&$s.phase!=='ostyle'?f:[p.x-E[0],p.y-E[1]+p.size-($s.phase==='ostyle'?Math.hypot(p.x-E[0],p.z-E[2])*.62:0),p.z-E[2]],fl=Math.hypot(...fwd),fn=fwd.map(v=>v/fl);
+  const eyeCam=$s.OCAM==='eye'&&$s.phase!=='ostyle',fov=eyeCam?1.35:1.15,as=W/Hh,V=lookAt([0,0,0],fn,[0,1,0]),VP=mat4mul(persp(fov,as,.4,14000),V.m);
   const warm=al<25?1:al<40?.55:.15,surfC=mixc(lin('#1d7a90'),lin('#2a9fb2'),warm),deepC=lin('#05233a'),depthE=Math.max(0,-E[1]);
   SND.lis={x:E[0],y:E[1],z:E[2],yaw:Math.atan2(fn[2],fn[0]),under,upm:100,map:false};
   if(AC&&(OCN.bedT=(OCN.bedT||0)-1)<=0){OCN.bedT=12;const dm=depthE/100,dR=depthAt(lat,lon),bio=biomeAt(lat,lon,dR),hf=Math.max(1,(E[1]-floorY(E[0],E[2]))/100);
@@ -39,7 +45,7 @@ export function ocRender(){
   /* Beer-Lambert absorption coefficients per metre (red goes first), exp2 haze from suspended particles, and how deep the eye is in real metres */
   const ABS=[.45,.12,.05],fog2=under?.00034+murk*.0005:0,camD=under?localToReal(E[1]):0;
   /* through the turtle's eyes: its colour vision, switching to dim-light vision as sunlight fades with depth; short-sighted above water */
-  const eyeV=$s.OCAM==='eye',TV=turtleVision(true,smoothstep2(35,220,camD)),post=eyeV&&!under&&postBegin(W,Hh);
+  const eyeV=eyeCam,TV=turtleVision(true,smoothstep2(35,220,camD)),post=eyeV&&!under&&postBegin(W,Hh);
   /* daylight fades with depth: about 1% is left at 100 m in clear ocean, little beyond 200 m and none below 1,000 m.
      Murky coastal water dims faster. Eyes adapt (cube-root response), and turtle eyes work in dimmer light than ours */
   /* perceived brightness after the eye adapts: clear and blue through the top few tens of metres, dusky by ~200 m, near black past ~600 m */
@@ -62,7 +68,7 @@ export function ocRender(){
   const jel=[];
   for(const e of OCN.ents){if(!vis(e.cx??e.x,e.cz??e.z,e.sp.L*4))continue;if(e.sp.t==='jelly'||e.sp.t==='plastic'){jel.push(e);continue}
     if(e.mem)for(const m of e.mem)drawEnt(e,m.x,m.y,m.z,m.ph,R,m.yaw,m.pitch,m.roll);else drawEnt(e,e.x,e.y,e.z,e.ph,R,undefined,undefined,e.roll)}
-  if($s.OCAM!=='eye')drawPlayerTurtle(R);
+  if(!eyeCam)drawPlayerTurtle(R);
   if(OCN.bub)for(const b of OCN.bub)part(G3.bubM,node(...R(b[0],b[1],b[2])),0,0,0,0,0,0,b[3],b[3],b[3],[.8,.95,1],.7,1);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
   for(const e of jel){if(e.mem){for(const m of e.mem)drawJelly(e,m.x,m.y,m.z,m.ph,R)}else drawJelly(e,e.x,e.y,e.z,e.ph,R)}
@@ -108,12 +114,17 @@ export function ocRender(){
   gl.disable(gl.BLEND);gl.depthMask(true);
   /* head out of the water: the same rigid lens that focuses underwater leaves the turtle short-sighted in air */
   if(post)postEnd(.4,14000,60,1500,Hh*.014);
-  if($s.OCAM==='eye'){gl.clear(gl.DEPTH_BUFFER_BIT);useProg(G3.obj);setO(G3.obj);gl.uniformMatrix4fv(G3.obj.u.uVP,false,mat4mul(persp(2.05,as,.02,500),V.m));drawPlayerTurtle(R,true)}
+  if(eyeCam){gl.clear(gl.DEPTH_BUFFER_BIT);useProg(G3.obj);setO(G3.obj);gl.uniformMatrix4fv(G3.obj.u.uVP,false,mat4mul(persp(2.05,as,.02,500),V.m));drawPlayerTurtle(R,true)}
   /* overlay */
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);
   for(const e of OCN.ents)if(e.chasing){const dx=e.x-p.x,dz=e.z-p.z,rel=angDiff(Math.atan2(dz,dx),p.yaw);if(Math.abs(rel)<.45&&$s.OCAM==='eye')continue;
     const sx=Math.sin(rel),sy2=-Math.cos(rel),m=Math.min(cw/2/Math.max(Math.abs(sx),.01),ch/2/Math.max(Math.abs(sy2),.01))-46,pulse=.6+.4*Math.sin(t*10);
     ctx.save();ctx.translate(cw/2+sx*m,ch/2+sy2*m);ctx.rotate(Math.atan2(sy2,sx));ctx.fillStyle=`rgba(255,90,70,${pulse})`;ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-8,-14);ctx.lineTo(-2,0);ctx.lineTo(-8,14);ctx.closePath();ctx.fill();ctx.restore()}
+  /* when zoomed out, a small marker keeps your own turtle easy to find */
+  if(!eyeCam&&$s.phase==='ocean'){const q=R(p.x,p.y+p.size*.9,p.z),c=[0,1,2,3].map(i=>VP[i]*q[0]+VP[4+i]*q[1]+VP[8+i]*q[2]+VP[12+i]);
+    if(c[3]>0){const sx=(c[0]/c[3]*.5+.5)*cw,sy=(1-(c[1]/c[3]*.5+.5))*ch,px=p.size/c[3]*ch/(2*Math.tan(fov/2));
+      if(px<26){const a=clamp((26-px)/14,0,1)*.9;ctx.save();ctx.globalAlpha=a;ctx.fillStyle='#ffd27a';ctx.strokeStyle='rgba(6,21,43,.8)';ctx.lineWidth=3;ctx.font='600 13px Fredoka,sans-serif';ctx.textAlign='center';
+        ctx.beginPath();ctx.moveTo(sx,sy-6);ctx.lineTo(sx-7,sy-16);ctx.lineTo(sx+7,sy-16);ctx.closePath();ctx.stroke();ctx.fill();ctx.strokeText('You',sx,sy-21);ctx.fillText('You',sx,sy-21);ctx.restore()}}}
   /* hydrophone direction cues: arrows at the screen edge point towards sounds you can't see */
   if(OCN.hydro&&OCN.pings){const yawC=Math.atan2(fn[2],fn[0]);for(const q of OCN.pings){if(q.t>1.6)continue;const rel=angDiff(Math.atan2(q.z-E[2],q.x-E[0]),yawC);if(Math.abs(rel)<.5)continue;
     const sx=Math.sin(rel),sy2=-Math.cos(rel),m=Math.min(cw/2/Math.max(Math.abs(sx),.01),ch/2/Math.max(Math.abs(sy2),.01))-40,c=pingCol(q.kind),a=(1-q.t/1.6)*.9;
@@ -127,7 +138,7 @@ export function ocRender(){
 }
 function drawEnt(e,x,y,z,ph,R,yw,pt,rl){
   const sp=e.sp,m=speciesMesh(e.id),s=e.sc,sw=Math.sin(ph*(e.chasing?2:1)),n=node(...R(x,y,z),-(yw===undefined?e.yaw:yw),rl||0,pt===undefined?e.pitch:pt);
-  if(m.turtle){const k=sp.L/18,U=G3.obj.u;gl.uniform1f(U.uSpecies,0);gl.uniform1f(U.uCost,sp.H&&sp.H.ridged?5:4);part(m.body,n,0,0,0,0,0,0,k,k,k);for(const sd of [-1,1]){const a=sd*(1.7-sw*.6);part(m.ff,n,3*k,-.3*k,sd*4.6*k,-a,sd*sw*.4,0,k,k,k);part(m.fr,n,-6.3*k,-.5*k,sd*3.4*k,-sd*2.55,0,0,k,k,k)}gl.uniform1f(U.uSpecies,$s.B.big?1:0);gl.uniform1f(U.uCost,{'Loggerhead':5,'Green turtle':4,"Kemp's ridley":5,'Olive ridley':6}[$s.B.species]||5);return}
+  if(m.turtle){const k=sp.L/18,U=G3.obj.u;gl.uniform1f(U.uSpecies,sp.H&&sp.H.big?1:0);gl.uniform1f(U.uCost,sp.H&&sp.H.ridged?5:4);part(m.body,n,0,0,0,0,0,0,k,k,k);for(const sd of [-1,1]){const a=sd*(1.7-sw*.6);part(m.ff,n,3*k,-.3*k,sd*4.6*k,-a,sd*sw*.4,0,k,k,k);part(m.fr,n,-6.3*k,-.5*k,sd*3.4*k,-sd*2.55,0,0,k,k,k)}gl.uniform1f(U.uSpecies,$s.B.big?1:0);gl.uniform1f(U.uCost,{'Loggerhead':5,'Green turtle':4,"Kemp's ridley":5,'Olive ridley':6}[$s.B.species]||5);return}
   if(sp.t==='ray'){part(m.body,n,0,0,0,0,0,0,s,s,s);const fl=Math.sin(ph*.8)*.35;part(m.wing,n,0,0,sp.L*.12*s,0,-fl,0,s,s,s);part(m.wing,n,0,0,-sp.L*.12*s,0,fl,0,s,s,-s);return}
   if(m.mam){const w=Math.sin(ph*m.rate*(e.chasing?1.6:1)),air=e.st==='air'||e.st==='breach';
     part(m.body,n,0,0,0,0,0,w*.03*(air?.3:1),s,s,s);part(m.tail,n,m.tailX*s,0,0,0,0,w*(air?.12:.34),s,s,s);
@@ -137,7 +148,7 @@ function drawEnt(e,x,y,z,ph,R,yw,pt,rl){
 }
 function drawJelly(e,x,y,z,ph,R){const m=speciesMesh(e.id),s=e.sc,pu=1+Math.sin(ph*1.6)*.12;part(m.body,node(...R(x,y,z),e.yaw*.2,0,e.sp.t==='plastic'?Math.sin(ph*.4)*.6:0),0,0,0,0,0,0,s*pu,s/pu,s*pu,null,e.sp.t==='plastic'?.15:.35,e.sp.t==='plastic'?.75:.6)}
 function drawPlayerTurtle(R,eye){const p=$s.OP,k=p.size/18,ph=$s.ODRIFT?OCN.t*2:p.sleep?OCN.t*.3:(p.stroke||0),f=Math.sin(ph),n=child(node(...R(p.x,p.y,p.z),-p.yaw,0,p.pitch),0,0,0,0,(p.roll||0)*(eye?.35:1),0),ws=eye&&ch>cw?.5:1,fx=eye?5:3,sweep=eye?1.25:.95;
-  const U=G3.obj.u;gl.uniform1f(U.uBarn,p.barn||0);gl.uniform1f(U.uAlg,p.alg||0);if(!eye)part(G3.turtle,n,0,0,0,0,0,0,k,k,k);gl.uniform1f(U.uBarn,0);gl.uniform1f(U.uAlg,0);
+  const U=G3.obj.u;gl.uniform1f(U.uBarn,p.barn||0);gl.uniform1f(U.uAlg,p.alg||0);lookUniforms(U,p.look,stageOf(p));if(!eye)part(G3.turtle,n,0,0,0,0,0,0,k,k,k);lookReset(U);gl.uniform1f(U.uBarn,0);gl.uniform1f(U.uAlg,0);
   /* figure-eight front flipper stroke: flap (sin), fore-aft sweep (sin 2φ), and feathering (cos) so the blade cuts edge-on on the recovery */
   const tuck=p.sleep?.7:1,sw2=Math.sin(ph*2)*.22*tuck,fea=Math.cos(ph)*.45*tuck,yawR=(p.roll||0);
   for(const s of [-1,1]){const a=s*(1.5-f*sweep*tuck);part(G3.flipF,n,fx*k,(eye?-1.1:-.3)*k,s*(eye?5.6:4.6)*k*ws,-a+sw2*s,s*f*.85*tuck,-.1+fea*.4,k,k,k*ws);
@@ -150,7 +161,7 @@ export function ocHud(){
   {const DL=diveLimits(p),z=localToReal(Math.min(0,p.y));set('oDepth',z/DL.m*100,0);$('oDepth').parentNode.classList.toggle('deep',z>DL.r);$('oDepth').parentNode.classList.toggle('danger',z>DL.m*.9);$('oDepthL').textContent=`${Math.round(z)} m`}
   set('oWarm',clamp((p.Tb-8)/20,0,1)*100,40);set('oShell',100-Math.min(100,((p.alg||0)+(p.barn||0))/1.2*100),45);
   const lat=-p.z/UPD,lon=wrapLon(p.x/UPD),dReal=depthAt(lat,lon);
-  const txt=`${OCN.place||''} · ${fmtLL(lat,lon)} · ${Math.round(localToReal(Math.min(0,p.y)))} m down · seafloor ${dReal>.5?Math.round(dReal).toLocaleString()+' m':'shore'} · day ${Math.floor(p.age)+1} · ${STAGES[stageOf(p)].toLowerCase()} ${p.size.toFixed(1)} cm · water ${(OCN.Tw??0).toFixed(0)} °C, you ${(p.Tb??0).toFixed(0)} °C${$s.ODRIFT?' · drifting':''}${p.sleep?' · asleep':''}${OCN.cleaning?' · being cleaned':''}`;
+  const txt=`${OCN.place||''} · ${fmtLL(lat,lon)} · ${Math.round(localToReal(Math.min(0,p.y)))} m down · seafloor ${dReal>.5?Math.round(dReal).toLocaleString()+' m':'shore'} · ${fmtAge(p)} · ${STAGES[stageOf(p)].toLowerCase()} ${p.size.toFixed(1)} cm · water ${(OCN.Tw??0).toFixed(0)} °C, you ${(p.Tb??0).toFixed(0)} °C${$s.ODRIFT?' · drifting':''}${p.sleep?' · asleep':''}${OCN.cleaning?' · being cleaned':''}`;
   if(txt!==OCN.lastHud){OCN.lastHud=txt;$('oInfo').textContent=txt}
 }
 
@@ -178,7 +189,7 @@ export function wmDraw(){
   for(const dd of OCN.disc){if(NAMED.find(n=>n.n===dd.n))continue;const x=X(dd.lon),y=Y(dd.lat);g.fillStyle='#7dffb0';g.beginPath();g.arc(x,y,3,0,TAU);g.fill()}
   const pl=-$s.OP.z/UPD,plo=wrapLon($s.OP.x/UPD),px=X(plo),py=Y(pl);g.save();g.translate(px,py);g.rotate($s.OP.yaw);g.fillStyle='#fff';g.strokeStyle='#0b2440';g.lineWidth=2;g.beginPath();g.moveTo(11,0);g.lineTo(-7,-7);g.lineTo(-3,0);g.lineTo(-7,7);g.closePath();g.fill();g.stroke();g.restore();
   g.strokeStyle='rgba(255,255,255,.7)';g.beginPath();g.arc(px,py,14+3*Math.sin(performance.now()/300),0,TAU);g.stroke();
-  const reg=regionAt(pl,plo);$('wmInfo').innerHTML=WM.sel?WM.sel:`<b>You are here:</b> ${esc(placeName(pl,plo,reg))}<br>${fmtLL(pl,plo)} · day ${Math.floor($s.OP.age)+1} · ${Math.round($s.OP.dist).toLocaleString()} km travelled · ${OCN.disc.length} discoveries<br><span class="dim2">Arrows show surface currents. Orange: nesting beaches. Diamonds: famous sites (green once discovered).</span>`;
+  const reg=regionAt(pl,plo);$('wmInfo').innerHTML=WM.sel?WM.sel:`<b>You are here:</b> ${esc(placeName(pl,plo,reg))}<br>${fmtLL(pl,plo)} · ${fmtAge($s.OP)} · ${Math.round($s.OP.dist).toLocaleString()} km travelled · ${OCN.disc.length} discoveries<br><span class="dim2">Arrows show surface currents. Orange: nesting beaches. Diamonds: famous sites (green once discovered).</span>`;
 }
 export function wmPick(cx,cy){const c=$('wmc'),r=c.getBoundingClientRect(),ppd=WM.z*r.width/360,lo=wrapLon(WM.lon+(cx-r.left-r.width/2)/ppd),la=clamp(WM.lat-(cy-r.top-r.height/2)/ppd,-89,89);
   const d=depthAt(la,lo),reg=regionAt(la,lo),[u,v]=currentAt(la,lo),sp=Math.hypot(u,v);

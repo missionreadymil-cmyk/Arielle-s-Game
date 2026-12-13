@@ -6,7 +6,7 @@ import { $, FACTS, SPECIES, UPD, esc, wrapLon } from './config.js';
 import { OCN } from './world-ocean.js';
 import { blip } from './audio-vox.js';
 import { ocTip } from './main.js';
-import { STAGES, diveLimits, stageOf } from './turtle-biology.js';
+import { MAX_RESCUES, STAGES, diveLimits, fmtAge, stageOf } from './turtle-biology.js';
 
 const EXTRA = { snapshrimp: 'Snapping shrimp' };
 const SOUNDS = { whistle: 'whistles', clicks: 'echolocation clicks', squawk: 'squawks', orca: 'pulsed calls', humpSong: 'song', humpCall: 'social calls',
@@ -49,13 +49,13 @@ export function journalOpen() {
   const shell = 1 - Math.min(1, (p.alg + p.barn) / 1.2);
   const card = id => {
     const e = J[id], f = FACTS[id] || (SPECIES[id] ? `${SPECIES[id].n} (${SPECIES[id].t === 'fish' ? 'fish' : SPECIES[id].t}).` : '');
-    const tags = [e.seen ? `<span class="jt seen">Seen day ${e.seen}</span>` : '', e.heard ? `<span class="jt heard">Heard day ${e.heard}${e.sounds ? ': ' + esc(e.sounds.join(', ')) : ''}</span>` : ''].join('');
+    const tags = [e.seen ? `<span class="jt seen">Seen at age ${e.seen < 365 ? e.seen + ' d' : (e.seen / 365.25).toFixed(1) + ' yr'}</span>` : '', e.heard ? `<span class="jt heard">Heard at age ${e.heard < 365 ? e.heard + ' d' : (e.heard / 365.25).toFixed(1) + ' yr'}${e.sounds ? ': ' + esc(e.sounds.join(', ')) : ''}</span>` : ''].join('');
     return `<li><h4>${esc(e.n)}</h4><div class="jm">${esc(e.place)}</div>${tags}<p>${esc(f)}</p></li>`;
   };
   $('jBody').innerHTML = `
     <section class="jlife"><h3>Your turtle</h3><dl>
       <dt>Species</dt><dd>${esc($s.B.species)}</dd><dt>Life stage</dt><dd>${STAGES[stageOf(p)]}</dd><dt>Size</dt><dd>${p.size.toFixed(1)} cm</dd>
-      <dt>Days at sea</dt><dd>${Math.floor(p.age) + 1}</dd><dt>Body temperature</dt><dd>${p.Tb.toFixed(1)} °C (water ${(OCN.Tw ?? p.Tb).toFixed(1)} °C)</dd>
+      <dt>Age</dt><dd>${fmtAge(p)}</dd><dt>Rescues left</dt><dd>${MAX_RESCUES - (p.rescues || 0)} of ${MAX_RESCUES}</dd><dt>Body temperature</dt><dd>${p.Tb.toFixed(1)} °C (water ${(OCN.Tw ?? p.Tb).toFixed(1)} °C)</dd>
       <dt>Shell</dt><dd>${shell > .85 ? 'Clean' : shell > .55 ? 'A little algae' : shell > .3 ? 'Fouled: algae and barnacles' : 'Heavily fouled'}</dd>
       <dt>Deepest dive</dt><dd>${Math.round(p.maxD || 0)} m (you can reach about ${Math.round(diveLimits(p).m)} m; usual ${Math.round(diveLimits(p).r)} m)</dd><dt>Distance</dt><dd>${Math.round(p.dist).toLocaleString()} km</dd><dt>Meals</dt><dd>${OCN.eaten || 0}</dd></dl></section>
     <section><h3>Species <span class="jc">${ids.length} found · ${ids.filter(i => J[i].heard).length} heard</span></h3>

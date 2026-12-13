@@ -9,6 +9,8 @@ import { start, update, withTime } from './beach.js';
 import { draw2D, render3D } from './beach-render.js';
 import { ocEat, ocLoad, ocRest, ocSave, ocStart, ocUpdate } from './turtle-biology.js';
 import { journalClose, journalOpen } from './journal.js';
+import { styleClose, styleOpen } from './style.js';
+import { stageOf } from './turtle-biology.js';
 import { WM, ocHud, ocRender, wmClose, wmDraw, wmOpen, wmPick } from './render-ocean.js';
 
 export function art(b){
@@ -34,15 +36,24 @@ addEventListener('keydown',e=>{
   keys[e.code]=true;
   if($s.phase==='play'||$s.phase==='intro'){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='Escape'||e.code==='KeyP')pause(true);if(e.code==='KeyV')setView(view==='eye'?'map':'eye');if(e.code==='KeyT')eyesToggle()}
   else if($s.phase==='pause'&&(e.code==='Escape'||e.code==='KeyP'))pause(false);
-  else if($s.phase==='ocean'){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyM')wmOpen();if(e.code==='KeyV')ocCam();if(e.code==='KeyF')ocDrift();if(e.code==='KeyE')ocEat();if(e.code==='KeyR')ocRest();if(e.code==='KeyT')eyesToggle();if(e.code==='KeyL')ocListen();if(e.code==='KeyJ')journalOpen();if(e.code==='Escape'||e.code==='KeyP')ocPause(true)}
+  else if($s.phase==='ocean'){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyM')wmOpen();if(e.code==='KeyV')ocCam();if(e.code==='KeyF')ocDrift();if(e.code==='KeyE')ocEat();if(e.code==='KeyR')ocRest();if(e.code==='KeyT')eyesToggle();if(e.code==='KeyC')styleOpen(stageOf($s.OP));if(e.code==='Equal'||e.code==='NumpadAdd')camZoom(1/1.35);if(e.code==='Minus'||e.code==='NumpadSubtract')camZoom(1.35);if(e.code==='KeyL')ocListen();if(e.code==='KeyJ')journalOpen();if(e.code==='Escape'||e.code==='KeyP')ocPause(true)}
   else if($s.phase==='omap'&&(e.code==='KeyM'||e.code==='Escape'))wmClose();
   else if($s.phase==='ojournal'&&(e.code==='KeyJ'||e.code==='Escape'))journalClose();
+  else if($s.phase==='ostyle'&&e.code==='Escape')styleClose(false);
   else if($s.phase==='opause'&&(e.code==='Escape'||e.code==='KeyP'))ocPause(false);
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
-cv.addEventListener('pointerdown',e=>{if($s.phase!=='play'&&$s.phase!=='intro'&&$s.phase!=='ocean')return;joy={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-cv.addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){joy.x=e.clientX;joy.y=e.clientY}});
-const endJoy=e=>{if(joy&&e.pointerId===joy.id)joy=null};
+/* touch: one finger steers (or circles the orbit camera), two fingers pinch to zoom */
+const PT=new Map();let pinch0=0;
+cv.addEventListener('pointerdown',e=>{if($s.phase!=='play'&&$s.phase!=='intro'&&$s.phase!=='ocean')return;PT.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(PT.size===2&&$s.phase==='ocean'){joy=null;const [a,b]=[...PT.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);return}
+  if($s.phase==='ocean'&&$s.OCAM==='orbit'){$s.orb={id:e.pointerId,x:e.clientX,y:e.clientY};return}
+  joy={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY}});
+cv.addEventListener('pointermove',e=>{if(PT.has(e.pointerId))PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(PT.size===2&&pinch0>0){const [a,b]=[...PT.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(d>10){camZoom(pinch0/d);pinch0=d}return}
+  if($s.orb&&e.pointerId===$s.orb.id){$s.OANG=($s.OANG||0)-(e.clientX-$s.orb.x)*.008;$s.OEL=Math.max(-1.2,Math.min(1.35,($s.OEL??.3)+(e.clientY-$s.orb.y)*.006));$s.orb.x=e.clientX;$s.orb.y=e.clientY;return}
+  if(joy&&e.pointerId===joy.id){joy.x=e.clientX;joy.y=e.clientY}});
+const endJoy=e=>{PT.delete(e.pointerId);if(PT.size<2)pinch0=0;if($s.orb&&e.pointerId===$s.orb.id)$s.orb=null;if(joy&&e.pointerId===joy.id)joy=null};
 cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);
 const sp=$('sprint');
 sp.addEventListener('pointerdown',e=>{e.preventDefault();sprintBtn=true;sp.classList.add('on')});
@@ -67,7 +78,15 @@ export function eyesToggle(){$s.eyes=$s.eyes==='human'?'turtle':'human';try{loca
 function eyesLabel(){for(const id of ['eyesB','oEyesB']){const b=$(id);if(!b)continue;b.textContent=$s.eyes==='human'?'Human eyes':'Turtle eyes';b.classList.toggle('human',$s.eyes==='human');b.setAttribute('aria-pressed',$s.eyes==='human')}}
 eyesLabel();
 function ocListen(){if(!OCN.active)return;OCN.hydro=SND.hydro=!OCN.hydro;const b=$('oListenB');b.classList.toggle('on',OCN.hydro);b.setAttribute('aria-pressed',OCN.hydro);if(OCN.hydro)ocTip('listen','Listening with a hydrophone. Sounds show up as rings where they came from; arrows at the edge point to sounds behind you. Track them down to add the animal to your Field Journal.',6)}
-function ocCam(){$s.OCAM=$s.OCAM==='eye'?'chase':'eye';$('oCamB').textContent=$s.OCAM==='eye'?'Behind':'Eyes'}
+/* cameras: through the turtle's eyes -> behind it -> orbit (drag to circle around, zoom to pan out and watch it swim) */
+const CAMS=['eye','chase','orbit'],CAMN={eye:'Eyes',chase:'Behind',orbit:'Orbit'};
+function ocCam(){$s.OCAM=CAMS[(CAMS.indexOf($s.OCAM)+1)%3];camUI();
+  if($s.OCAM==='orbit')ocTip('orbit','Orbit camera: drag to circle around your turtle, and zoom out with + and − (or the mouse wheel or a pinch) to watch it swim. It keeps swimming ahead; use the arrow keys to steer.',6)}
+function camUI(){$('oCamB').textContent=CAMN[CAMS[(CAMS.indexOf($s.OCAM)+1)%3]];$('zoomUI').classList.toggle('hidden',$s.OCAM==='eye'||$s.phase!=='ocean')}
+export function camZoom(k){$s.OZ=Math.min(6,Math.max(.45,($s.OZ||1)*k))}
+$('oZin').onclick=()=>camZoom(1/1.35);$('oZout').onclick=()=>camZoom(1.35);
+$('oStyleB').onclick=()=>styleOpen(stageOf($s.OP));$('stDone').onclick=()=>styleClose(true);$('stCancel').onclick=()=>styleClose(false);
+cv.addEventListener('wheel',e=>{if($s.phase==='ocean'&&$s.OCAM!=='eye'){e.preventDefault();camZoom(Math.exp(e.deltaY*.0015))}},{passive:false});
 function ocDrift(){if(!$s.OP)return;if($s.OP.y<-14){ocTip(null,'Swim up to the surface to drift with the current.',2.5);return}$s.ODRIFT=!$s.ODRIFT;$('driftB').classList.toggle('on',$s.ODRIFT);if($s.ODRIFT)ocTip('drift','Drifting with the current. Days pass quickly; you still get hungry. Steer to stop.',4)}
 $('oMapB').onclick=wmOpen;$('oCamB').onclick=ocCam;$('oPauseB').onclick=()=>ocPause(true);$('driftB').onclick=ocDrift;$('eatB').onclick=()=>ocEat();$('restB').onclick=ocRest;$('oListenB').onclick=ocListen;$('oJournalB').onclick=journalOpen;$('jClose').onclick=journalClose;$('wmClose').onclick=wmClose;
 $('wmZin').onclick=()=>{WM.z=Math.min(60,WM.z*1.6);wmDraw()};$('wmZout').onclick=()=>{WM.z=Math.max(1,WM.z/1.6);wmDraw()};$('wmMe').onclick=()=>{WM.lat=-$s.OP.z/UPD;WM.lon=wrapLon($s.OP.x/UPD);WM.sel=null;wmDraw()};
@@ -75,7 +94,7 @@ $('wmZin').onclick=()=>{WM.z=Math.min(60,WM.z*1.6);wmDraw()};$('wmZout').onclick
  c.addEventListener('pointermove',e=>{if(!dr)return;const ppd=WM.z*c.getBoundingClientRect().width/360,dx=e.clientX-dr.x,dy=e.clientY-dr.y;dr.m=Math.max(dr.m,Math.hypot(dx,dy));WM.lon=wrapLon(dr.lon-dx/ppd);WM.lat=clamp(dr.lat+dy/ppd,-85,85);wmDraw()});
  c.addEventListener('pointerup',e=>{if(dr&&dr.m<6)wmPick(e.clientX,e.clientY);dr=null});
  c.addEventListener('wheel',e=>{e.preventDefault();WM.z=clamp(WM.z*(e.deltaY<0?1.2:1/1.2),1,60);wmDraw()},{passive:false});}
-function renderCh2(){const sv=ocLoad();$('ch2').innerHTML=(sv?`<button class="btn cont" id="contB">Continue your journey · day ${Math.floor(sv.age)+1}</button>`:'')+`<div class="grid">${BEACHES.map((b,i)=>`<button class="card" data-o="${i}"><div class="art" style="${art(b)};height:70px"></div><div class="cb"><h3>From ${esc(b.name)}</h3><div class="meta">${esc(b.species)} · ${esc(b.place)}</div></div></button>`).join('')}</div>`;
+function renderCh2(){const sv=ocLoad();$('ch2').innerHTML=(sv?`<button class="btn cont" id="contB">Continue your journey${sv.born?` · ${(()=>{const y=(Date.now()-sv.born)/(365.25*864e5)*1.5;return y<1?Math.floor(y*365.25)+' days old':Math.floor(y)+' years old'})()}`:''}</button>`:'')+`<div class="grid">${BEACHES.map((b,i)=>`<button class="card" data-o="${i}"><div class="art" style="${art(b)};height:70px"></div><div class="cb"><h3>From ${esc(b.name)}</h3><div class="meta">${esc(b.species)} · ${esc(b.place)}</div></div></button>`).join('')}</div>`;
   if(sv)$('contB').onclick=()=>{audioInit();ocStart(null,true)};for(const c of $('ch2').querySelectorAll('[data-o]'))c.onclick=()=>{audioInit();ocStart(BEACHES[+c.dataset.o].id,false)}}
 $('jumpB').onclick=()=>$('ch2').previousElementSibling.previousElementSibling.scrollIntoView({behavior:'smooth'});
 $('grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;brief(BEACHES[+c.dataset.i])});
@@ -112,7 +131,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if($s.phas
 export function toMenu(){
   if(OCN.active&&$s.phase!=='odead')ocSave();OCN.active=false;$s.ODRIFT=false;
   $s.phase='menu';renderCh2();
-  for(const id of ['hud','sprint','hint','pause','result','tip','ohud','driftB','eatB','restB','journal','wmap'])$(id).classList.add('hidden');
+  for(const id of ['hud','sprint','hint','pause','result','tip','ohud','driftB','eatB','restB','journal','wmap','style','zoomUI'])$(id).classList.add('hidden');
   glc.classList.add('hidden');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
   $('menu').classList.remove('hidden');if(surfG)surfG.gain.value=0;
 }
@@ -151,6 +170,7 @@ function loop(now){
   if($s.phase==='ocean'){ocUpdate(dt);ocRender();ocHud()}
   else if($s.phase==='opause'||$s.phase==='odead')ocRender();
   else if($s.phase==='omap'||$s.phase==='ojournal'){}
+  else if($s.phase==='ostyle'){$s.styleA=($s.styleA||0)+dt*.35;OCN.t+=dt;ocRender()}
   else if($s.S&&$s.phase!=='menu'){
     if($s.phase==='play'||$s.phase==='intro'||$s.phase==='won'||$s.phase==='lost')update($s.phase==='won'||$s.phase==='lost'?dt*.5:dt);
     if(view==='eye'&&G3.ok)render3D();else draw2D();

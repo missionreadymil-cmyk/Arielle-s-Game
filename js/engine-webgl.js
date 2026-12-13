@@ -104,7 +104,22 @@ export function glInit(){
     return {p,u,aP:gl.getAttribLocation(p,'aP'),aN:gl.getAttribLocation(p,'aN'),aC:gl.getAttribLocation(p,'aC'),aM:gl.getAttribLocation(p,'aM')}}
   G3.obj=prog(`attribute vec3 aP,aN,aC;attribute float aM;uniform mat4 uVP,uM;uniform mat3 uNM;uniform float uTv;uniform vec2 uOffv;varying vec3 vW,vN,vO,vC;varying float vM;
     void main(){vec4 w=uM*vec4(aP,1.);if(aM>18.5&&aM<19.95){float sw=(aM-19.)*1.1;vec2 q=w.xz+uOffv;w.x+=sin(uTv*1.1+q.x*.004+q.y*.003)*sw*60.;w.z+=cos(uTv*.9+q.y*.004)*sw*40.;}vW=w.xyz;vN=uNM*aN;vO=aP;vC=aC;vM=aM;gl_Position=uVP*w;}`,
-    HP+`varying vec3 vW,vN,vO,vC;varying float vM;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg;uniform vec2 uOff;${COMMON}${LIGHT}
+    HP+`varying vec3 vW,vN,vO,vC;varying float vM;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg;uniform vec4 uPat;uniform vec3 uPatC;uniform vec2 uOff;${COMMON}${LIGHT}
+    /* player shell designs: x pattern, y strength, z shell shade */
+    vec3 cellv(vec2 x){vec2 n=floor(x),f=fract(x),mr=vec2(8.);float h=0.,md=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),o=hash2(n+g)*.7+.15,r=g+o-f;float d=dot(r,r);if(d<md){md=d;mr=r;h=hash(n+g);}}return vec3(mr,h);}
+    float dot2(vec2 v){return dot(v,v);}
+    float heartD(vec2 p){p.x=abs(p.x);if(p.y+p.x>1.)return sqrt(dot2(p-vec2(.25,.75)))-.3536;return sqrt(min(dot2(p-vec2(0.,1.)),dot2(p-.5*max(p.x+p.y,0.))))*sign(p.x-p.y);}
+    float shellPat(vec3 o){float k=uPat.x,m=0.;vec2 q=o.xz;
+      if(k<.5)return 0.;
+      if(k<1.5){vec3 c=cellv(q*.42+1.3);float a=atan(c.y,c.x);m=smoothstep(.55,.85,sin(a*9.+c.z*6.)*.5+.5)*smoothstep(.08,.4,length(c.xy));}
+      else if(k<2.5){vec3 v=voronoi(q*2.1);m=smoothstep(.24,.12,v.x)*step(.42,v.z);}
+      else if(k<3.5){vec3 c=cellv(q*.42+1.3);m=smoothstep(.3,.08,abs(fract(length(c.xy)*6.5)-.5)*2.)*smoothstep(.05,.2,length(c.xy));}
+      else if(k<4.5){m=smoothstep(1.45,1.05,abs(o.z))+smoothstep(.5,.2,abs(abs(o.z)-4.3))*.8;}
+      else if(k<5.5){float f=fbm(q*.33+3.7);m=1.-smoothstep(.0,.12,abs(sin(f*16.+o.x*.35)));}
+      else if(k<6.5){vec3 v=voronoi(q*1.35+.7);m=step(.68,v.z)*smoothstep(.17,.05,v.x);}
+      else if(k<7.5){m=smoothstep(.56,.74,sin(o.x*1.5+fbm(q*.5)*2.5)*.5+.5);}
+      else{vec2 g=q*.34,c=fract(g+vec2(.5,.25*mod(floor(g.x),2.)))-.5;m=smoothstep(.03,-.03,heartD(vec2(c.y,c.x+.02)*3.2+vec2(0.,.42)));}
+      return clamp(m,0.,1.);}
     /* local ocean depth (cm units, compressed below 3.2 m) -> real metres */
     float realD(float l){l=max(l,0.)/100.;return l<3.2?l:3.2+12.*(exp((l-3.2)/6.6)-1.);}
     float scute(vec3 o,out float cid){float ax=o.x/9.,az=o.z/7.4,r=length(vec2(ax,az*1.04)),d;
@@ -119,6 +134,7 @@ export function glInit(){
           /* scute micro-texture: growth rings and fine pitting bend the normal */
           float b0=noise(o.xz*5.),bx=noise(o.xz*5.+vec2(.07,0.))-b0,bz=noise(o.xz*5.+vec2(0.,.07))-b0;n=normalize(n+vec3(bx,0.,bz)*2.2);
           n=normalize(n+vec3(cos(d*260.),0.,sin(d*260.))*.035*seam);
+          if(uPat.x>.5||abs(uPat.z-1.)>.01){col*=uPat.z>0.?uPat.z:1.;float pm=shellPat(o)*uPat.y;col=mix(col,uPatC*(.82+.36*noise(o.xz*4.)),pm);}
           /* filamentous algae: soft green-brown tufts that thicken as uAlg grows */
           if(uAlg>.01){float fil=noise(vec2(o.x*1.1+noise(o.xz*.7)*2.,o.z*9.)),pat=fbm(o.xz*.32+5.3);float ag=smoothstep(1.02-uAlg*1.05,1.12-uAlg*1.05,pat+fil*.18);
             col=mix(col,mix(vec3(.07,.15,.04),vec3(.26,.34,.1),fil),ag*.92);seam=mix(seam,1.,ag);}

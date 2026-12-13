@@ -50,14 +50,21 @@
     <div class="ob"><span class="lab">Warmth</span><div class="bar warm"><i id="oWarm"></i></div></div>
     <div class="ob"><span class="lab">Shell</span><div class="bar shell"><i id="oShell"></i></div></div>
     <span class="sp"></span>
-    <button class="hb eyesB" id="oEyesB" title="Turtle eyes or human eyes (T)">Turtle eyes</button><button class="hb" id="oListenB" aria-pressed="false" title="Listen (L)">Listen</button><button class="hb" id="oJournalB" title="Field journal (J)">Journal</button><button class="hb" id="oMapB">Map</button><button class="hb" id="oCamB">Behind</button><button class="hb" id="oPauseB" aria-label="Pause">II</button>
+    <button class="hb eyesB" id="oEyesB" title="Turtle eyes or human eyes (T)">Turtle eyes</button><button class="hb" id="oStyleB" title="Style your turtle (C)">Style</button><button class="hb" id="oListenB" aria-pressed="false" title="Listen (L)">Listen</button><button class="hb" id="oJournalB" title="Field journal (J)">Journal</button><button class="hb" id="oMapB">Map</button><button class="hb" id="oCamB">Behind</button><button class="hb" id="oPauseB" aria-label="Pause">II</button>
   </div>
   <div id="oInfo"></div>
 </div>
+<div id="zoomUI" class="hidden"><button class="hb" id="oZin" aria-label="Zoom in">+</button><button class="hb" id="oZout" aria-label="Zoom out">−</button></div>
 <button id="driftB" class="hidden">Drift</button><button id="restB" class="hidden">Sleep</button><button id="eatB" class="hidden" aria-label="Eat">Eat</button>
 <div id="wmap" class="screen hidden"><canvas id="wmc" aria-label="World map"></canvas>
   <div class="wmui"><button class="hb" id="wmZin" aria-label="Zoom in">+</button><button class="hb" id="wmZout" aria-label="Zoom out">−</button><button class="hb" id="wmMe">Me</button><button class="hb" id="wmClose">Close map</button></div>
   <div id="wmInfo"></div></div>
+<div id="style" class="hidden" role="dialog" aria-modal="true" aria-labelledby="stTitle"><div class="stpanel">
+  <div class="jhead"><h2 id="stTitle">Style your turtle</h2><span id="stCode" class="jm"></span></div>
+  <h3>Shell design</h3><div class="chips" id="stPat"></div>
+  <h3>Design colour <span class="jm">from your species' own colours</span></h3><div class="chips" id="stCol"></div>
+  <h3>Shell shade</h3><div class="chips" id="stShade"></div>
+  <div class="btns"><button class="btn alt" id="stCancel">Cancel</button><button class="btn" id="stDone">Done</button></div></div></div>
 <div id="journal" class="screen dim hidden"><div class="panel jpanel" role="dialog" aria-modal="true" aria-labelledby="jTitle">
   <div class="jhead"><h2 id="jTitle">Field Journal</h2><button class="hb" id="jClose">Close</button></div><div id="jBody"></div></div></div>
 <div id="brief" class="screen dim hidden"><div class="panel" id="briefP"></div></div>

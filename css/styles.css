@@ -93,3 +93,18 @@ dt{color:var(--soft)}dd{margin:0}
 .bar.depth.danger i{background:linear-gradient(90deg,#d65252,#ff9a7a);animation:dpulse .6s ease-in-out infinite alternate}@keyframes dpulse{to{opacity:.55}}
 #oDepthL{min-width:42px;text-align:right}
 .hb.eyesB.human{background:rgba(255,255,255,.85);color:#06152b}
+
+/* style screen: a bottom sheet so the turtle stays visible above it */
+#style{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;padding:0 10px max(10px,env(safe-area-inset-bottom))}
+.stpanel{width:min(720px,100%);max-height:52vh;overflow:auto;background:rgba(6,21,43,.9);color:#fff;border-radius:18px 18px 12px 12px;padding:14px 16px;font-family:Fredoka,sans-serif;backdrop-filter:blur(6px)}
+.stpanel h2{margin:0;font-size:20px}.stpanel h3{margin:12px 0 6px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:600 14px Fredoka,sans-serif;cursor:pointer}
+.chip.on{background:#ffd27a;color:#2a1606;border-color:#ffd27a}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.35);cursor:pointer}.sw.on{border-color:#ffd27a;box-shadow:0 0 0 3px rgba(255,210,122,.45)}
+.stpanel .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+#zoomUI{position:fixed;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
+#zoomUI.hidden{display:none}
+body.styling #ohud,body.styling #driftB,body.styling #eatB,body.styling #restB,body.styling #sprint,body.styling #zoomUI,body.styling #tip,body.styling #hint{display:none!important}
+.stpanel{max-height:46vh}.stpanel h3{margin:8px 0 5px}
+@media (max-height:560px){.chip{min-height:34px;padding:0 11px;font-size:13px}.sw{width:36px;height:36px}.stpanel h3{font-size:13px;margin:6px 0 4px}}
