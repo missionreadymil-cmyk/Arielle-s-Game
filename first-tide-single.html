@@ -701,6 +701,14 @@ function glInit(){
       else if(m>23.5&&m<24.5){col*=.9+.15*noise(o.xz*.3+o.y*.3);spec=.5;rough=40.;}
       else if(m>24.5&&m<25.5){float nn=noise(o.xz*.4+o.y*.4);col*=.7+.45*nn;col=mix(col,col.gbr*.9+.1,smoothstep(.75,.95,noise(o.xz*.07+o.y*.05))*.35);sss=.5;spec=.25;}
       else if(m>13.5&&m<14.5){col*=.8+.3*noise(o.xy*2.5+o.z*2.)+.08*noise(o.yz*9.);spec=.06;rough=8.;sss=.3;}
+      /* human-made: 26 ship hull steel (plate seams, slime band at the waterline), 27 netting, 28 paint/concrete, 29 rig steel under marine growth */
+      else if(m>25.5&&m<26.5){float sx=abs(fract(o.x*.001)-.5),sy=abs(fract(o.y*.0035)-.5);col*=1.-.16*smoothstep(.485,.5,max(sx,sy));float wl=vW.y-uSurf;
+        col=mix(col,vec3(.13,.2,.08),smoothstep(-30.,-200.,wl)*smoothstep(-1400.,-400.,wl)*.6*noise(o.xz*.01+o.y*.02));col*=.86+.24*noise(o.xz*.004+o.y*.01);spec=.55;rough=35.;}
+      else if(m>26.5&&m<27.5){vec2 q=vec2(o.x+o.z,o.x-o.z+o.y)*.05;vec2 f=abs(fract(q)-.5);if(min(f.x,f.y)>.06)discard;spec=.1;rough=8.;}
+      else if(m>27.5&&m<28.5){col*=.86+.24*noise(o.xz*.02+o.y*.02);float g=smoothstep(uSurf+40.,uSurf-220.,vW.y);col=mix(col,vec3(.2,.25,.18)*(.7+.6*noise(o.xz*.08+o.y*.08)),g*.6);spec=.35;rough=30.;}
+      else if(m>28.5&&m<29.5){float g=smoothstep(uSurf+30.,uSurf-160.,vW.y);vec3 v=voronoi(vec2(o.x+o.z,o.y)*.06);
+        vec3 grow=mix(vec3(.07,.08,.11),vec3(.86,.78,.66),step(.72,v.z))*(.55+.7*smoothstep(0.,.35,v.x));grow=mix(grow,vec3(.92,.46,.24),step(.9,v.z)*.85);grow=mix(grow,vec3(.55,.3,.6),step(.82,v.z)*step(v.z,.86));
+        col=mix(col*(.85+.2*noise(o.xz*.05)),grow,g);n=normalize(n+vec3(.0,.25,.0)*g*smoothstep(.3,0.,v.x));spec=mix(.6,.15,g);rough=mix(40.,10.,g);}
       else{em=uNight*.9;col=mix(col,vec3(.8,1.,.45)*3.,uNight);spec=2.;rough=120.;}
       float sh=shadowAt(vW);vec3 c=shade(col,n,spec,rough,sss,sh);
       if(uUnder>.5){float dpL=max(uSurf-vW.y,0.),dR=realD(dpL);
@@ -883,7 +891,7 @@ function ocInitGL(){
       gl_PointSize=clamp(260./max(gl_Position.w,1.),1.,5.)*(1.+vG*1.5);vA=(1.-smoothstep(150.,400.,length(p)))*.5;}`,
     `precision mediump float;varying float vA,vG;uniform float uLit;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;float a=(1.-d*2.);
       gl_FragColor=vec4(mix(vec3(.85,.92,.9)*uLit,vec3(.35,1.,.9),min(1.,vG*2.)),min(1.,vA*a*(uLit+vG*3.)));}`);
-  {const P=[],I=[],N=72;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u=i/N*2-1,v=j/N*2-1;P.push(Math.sign(u)*u*u*9000,0,Math.sign(v)*v*v*9000)}for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;I.push(a,b,a+1,b,b+1,a+1)}G3.osm=G3.mk(P,null,I);G3.perm.push(G3.osm)}
+  {const P=[],I=[],N=72;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u=i/N*2-1,v=j/N*2-1;P.push(Math.sign(u)*u*u*24000,0,Math.sign(v)*v*v*24000)}for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;I.push(a,b,a+1,b,b+1,a+1)}G3.osm=G3.mk(P,null,I);G3.perm.push(G3.osm)}
   {const P=[];for(let i=0;i<500;i++)P.push(Math.random()*800,Math.random()*800,Math.random()*800);G3.ptb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,G3.ptb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(P),gl.STATIC_DRAW)}
   {const b=batch();addTo(b,BOXR||(prims(),BOXR),{col:WHITE,mat:0});G3.rayM=bake(b);G3.perm.push(...G3.rayM)}
   {const b=batch();addTo(b,SPHL,{col:WHITE,mat:0});G3.bubM=bake(b);G3.perm.push(...G3.bubM)}
@@ -989,6 +997,13 @@ const VOX={
  dugong:{w:140,play(o,t){const n=Math.floor(rnd(2,6));for(let i=0;i<n;i++)tone(o,t+i*.09,.06,'sine',[[0,rnd(3000,5000)],[.06,rnd(5000,8000)]],0,0,.005,.03,.7);return n*.09+.1}},
  /* fish */
  grunt:{w:130,play(o,t){const d=rnd(.08,.25);pulses(o,t,d,rnd(25,45),rnd(25,45),.006,60,1,rnd(140,260));return d+.1}},
+ /* ships: large container ships and tankers radiate about 186 dB re 1 µPa (McKenna et al. 2012): a deep engine rumble,
+    propeller blade-rate beats and a cavitation hiss; low frequencies carry for many kilometres */
+ shipNoise:{w:186,a:90,play(o,t){nb(o,t,2.4,'lowpass',150,0,.5,.7,1);pulses(o,t,2.4,6.5,6.5,.03,30,.45);tone(o,t,2.4,'sine',[[0,46],[2.4,47]],0,0,.5,.7,.5);nb(o,t,2.4,'bandpass',1900,.8,.5,.7,.12);return 2.6}},
+ /* fishing boats: a diesel thrum, around 175 dB underwater */
+ fishBoat:{w:176,a:88,play(o,t){tone(o,t,2,'sawtooth',[[0,58],[2,61]],170,1.2,.3,.4,.55);nb(o,t,2,'lowpass',320,0,.3,.4,.6);return 2.2}},
+ /* small outboard engines: a high whine, around 170 dB underwater; fast boats are a major cause of turtle injuries */
+ outboard:{w:172,a:96,play(o,t){const f=rnd(150,190);tone(o,t,1.3,'sawtooth',[[0,f],[1.3,f*1.08]],900,1.5,.15,.3,.6,[5,4]);nb(o,t,1.3,'bandpass',2600,.9,.15,.3,.2);return 1.4}},
  boom:{w:142,play(o,t){tone(o,t,.25,'sine',[[0,rnd(70,95)],[.25,rnd(55,70)]],0,0,.02,.3,1);return .6}},
  crunch:{w:132,play(o,t){const n=Math.floor(rnd(3,7));for(let i=0;i<n;i++)nb(o,t+i*rnd(.06,.12),.02,'bandpass',rnd(2200,4200),1.4,.001,.03,1);return n*.12}},
  whoop:{w:126,play(o,t){tone(o,t,.22,'sine',[[0,rnd(250,350)],[.22,rnd(700,950)]],0,0,.02,.05,.8);return .3}},
@@ -2339,6 +2354,585 @@ function vent(bt,R,x,y,z,cols,big){const rb=big?900:450,h=big?600:280,rs=[];for(
   for(let i=0;i<8;i++){const a=R()*TAU,d=rb*(.6+R()*.6);rock(bt,R,x+Math.cos(a)*d,floorY(x+Math.cos(a)*d,z+Math.sin(a)*d),z+Math.sin(a)*d,60+R()*80,cols,lin('#2a2624'))}
   return [x,y+h*.75,z]}
 
+/* ===== human-data.js ===== */
+/* First Tide - human-data.js
+   The human ocean, placed from real-world geography: shipping routes and chokepoints, fishing grounds by gear type,
+   offshore oil and gas fields, offshore wind farms, sea bridges, undersea tunnels and subsea cables.
+   Coordinates are [lat, lon]. Boxes are [latMin, latMax, lonMin, lonMax]. */
+
+/* ---------- shipping routes (waypoints follow the real lanes and chokepoints) ----------
+   mix: c container, t tanker, b bulk carrier, r car carrier, v cruise ship. traffic: relative ships per hour */
+const LANES = [
+  { n: 'Asia–Europe via Suez', mix: 'cccctbr', traffic: 5, pts: [[31.2, 122.6], [24.6, 119.6], [21.6, 114.6], [12, 110.5], [1.25, 104.1], [3.2, 100.6], [5.9, 95.3], [5.6, 80.6], [11.8, 51.6], [12.5, 43.4], [20, 38.6], [27.5, 33.8], [29.9, 32.6], [31.5, 32.3], [34, 25], [37.3, 11.6], [37.6, 5], [35.95, -5.6], [37, -9.6], [43.5, -9.8], [48.6, -5.7], [50.1, -1], [51.05, 1.6], [52.0, 3.8], [54.1, 7.5]] },
+  { n: 'Asia–Europe via the Cape of Good Hope', mix: 'cctb', traffic: 3, pts: [[5.6, 80.6], [-5, 78], [-25, 50], [-35.3, 22], [-34.7, 17.8], [-28, 12], [-10, 2], [5, -14], [15, -19.5], [28, -16.2], [36.5, -11], [43.5, -9.8]] },
+  { n: 'Transpacific', mix: 'ccccbr', traffic: 4, pts: [[31.2, 122.6], [33.6, 129.5], [34.8, 139.8], [38.5, 150], [45, 170], [49.5, -175], [50.5, -160], [48.5, -135], [44, -127], [33.7, -118.3]] },
+  { n: 'Transpacific (Vancouver)', mix: 'cccb', traffic: 2, pts: [[45, 170], [51, -170], [52, -150], [48.4, -125.2]] },
+  { n: 'US West Coast–Panama', mix: 'ccrt', traffic: 2, pts: [[33.7, -118.3], [23, -110], [14, -97], [8.6, -79.6]] },
+  { n: 'Panama–US East Coast', mix: 'cctbv', traffic: 3, pts: [[9.4, -79.9], [14, -77], [20, -73.8], [26, -75.5], [32, -77.5], [36.9, -75.6], [40.4, -73.8]] },
+  { n: 'Gulf of Mexico–Caribbean', mix: 'ttcb', traffic: 3, pts: [[29.3, -94.7], [27.2, -91.5], [24.6, -87.5], [21.8, -85.8], [17.5, -81], [9.4, -79.9]] },
+  { n: 'Florida Straits', mix: 'tcbv', traffic: 3, pts: [[24.6, -87.5], [24.2, -82.5], [25.6, -79.9], [28.5, -79.8], [32, -77.5]] },
+  { n: 'North Atlantic', mix: 'ccctb', traffic: 3, pts: [[40.4, -73.8], [41, -60], [44.5, -40], [48.5, -18], [49.6, -6], [50.1, -1]] },
+  { n: 'Persian Gulf–Asia (oil)', mix: 'tttc', traffic: 4, pts: [[26.7, 50.3], [26.5, 52.5], [26.4, 56.4], [24.5, 59], [15, 64], [7.5, 77.5], [5.9, 95.3]] },
+  { n: 'Persian Gulf–Red Sea', mix: 'ttc', traffic: 2, pts: [[24.5, 59], [16, 55], [11.8, 51.6]] },
+  { n: 'Brazil–Europe', mix: 'bbtc', traffic: 2, pts: [[-24.1, -46.2], [-23.2, -42.5], [-13, -37.5], [-5, -33], [5, -28], [15, -24], [28, -16.2]] },
+  { n: 'Australia–China (iron ore and coal)', mix: 'bbbt', traffic: 3, pts: [[-20.2, 118.6], [-15, 117.5], [-8.9, 115.8], [-3, 118.5], [5, 119.8], [13, 120.5], [20.2, 121.2], [26, 122.3], [31.2, 122.6]] },
+  { n: 'East Australia–Japan', mix: 'bbc', traffic: 2, pts: [[-32.9, 151.9], [-25, 155.5], [-10, 157], [10, 148], [30, 141], [34.8, 139.8]] },
+  { n: 'Black Sea–Mediterranean', mix: 'tbc', traffic: 2, pts: [[44, 33.5], [41.3, 29.2], [40.2, 26.3], [38.5, 25.4], [36.3, 23.2], [34, 25]] },
+  { n: 'North Sea–Baltic', mix: 'ctrb', traffic: 3, pts: [[54.1, 7.5], [57.2, 7.5], [57.9, 10.6], [56.2, 12.6], [55.0, 13.5], [56, 18], [59.4, 22], [59.8, 26.5]] },
+  { n: 'Caribbean cruise loop', mix: 'vvvc', traffic: 2, pts: [[25.75, -80.0], [25.0, -77.4], [21.5, -71.5], [18.5, -66.2], [18.3, -64.9], [17.0, -62.6], [14.1, -61], [12.5, -69.9], [17, -76], [20.4, -86.9], [24.3, -82.5], [25.75, -80.0]] },
+  { n: 'Mediterranean cruise route', mix: 'vvc', traffic: 1, pts: [[41.35, 2.2], [43.2, 5.4], [43.6, 7.4], [40.8, 14.2], [38, 15.6], [37.6, 23.5], [36.4, 25.4]] },
+];
+const SHIP_FACTS = {
+  c: 'Container ships carry the boxes of goods you buy. The biggest are about 400 m long, longer than four football fields.',
+  t: 'Oil tankers carry crude oil from the Persian Gulf and elsewhere. A loaded supertanker sits more than 20 m deep in the water.',
+  b: 'Bulk carriers haul loose cargo like iron ore, coal and grain. Most trips from Australia carry iron ore to China.',
+  r: 'Car carriers are giant floating car parks, stacking thousands of cars on a dozen decks.',
+  v: 'Cruise ships are floating hotels. Their propellers churn the water just like a cargo ship\'s.',
+};
+
+/* ---------- fishing grounds by gear (real fisheries and the turtle rules that apply) ---------- */
+const FISHERIES = [
+  { n: 'US Gulf of Mexico shrimp trawl fishery', g: 'trawl', ted: 1, box: [26.0, 30.2, -97.4, -82.6] },
+  { n: 'Bay of Campeche shrimp trawl fishery', g: 'trawl', ted: 1, box: [18.5, 22.0, -93.0, -89.5] },
+  { n: 'US South Atlantic shrimp trawl fishery', g: 'trawl', ted: 1, box: [29.0, 35.5, -81.4, -75.6] },
+  { n: 'North Sea bottom trawl fishery', g: 'trawl', box: [51.0, 61.0, -3.0, 9.0] },
+  { n: 'Northwest Atlantic groundfish trawl fishery', g: 'trawl', box: [41.0, 47.0, -70.0, -48.0] },
+  { n: 'East China Sea and Yellow Sea trawl fishery', g: 'trawl', box: [25.0, 38.0, 119.0, 126.0] },
+  { n: 'Northwest Africa trawl fishery', g: 'trawl', box: [12.0, 22.0, -19.0, -16.2] },
+  { n: 'Patagonian shelf trawl fishery', g: 'trawl', box: [-48.0, -38.0, -64.0, -57.0] },
+  { n: 'Hawaii shallow-set swordfish longline fishery', g: 'longline', circle: 1, box: [25.0, 38.0, -170.0, -140.0] },
+  { n: 'Hawaii deep-set tuna longline fishery', g: 'longline', box: [15.0, 25.0, -165.0, -150.0] },
+  { n: 'Northwest Atlantic pelagic longline fishery', g: 'longline', circle: 1, box: [30.0, 45.0, -75.0, -40.0] },
+  { n: 'Mediterranean swordfish longline fishery', g: 'longline', box: [35.0, 42.0, 0.0, 20.0] },
+  { n: 'South Pacific tuna longline fishery', g: 'longline', box: [-25.0, -10.0, 160.0, 180.0] },
+  { n: 'Western Pacific tuna purse seine fishery', g: 'seine', box: [-10.0, 10.0, 140.0, 180.0] },
+  { n: 'Indian Ocean tuna purse seine fishery', g: 'seine', box: [-10.0, 10.0, 45.0, 75.0] },
+  { n: 'Peru anchoveta purse seine fishery', g: 'seine', box: [-18.0, -5.0, -82.0, -76.5] },
+  { n: 'Baja California coastal gillnet fishery', g: 'gillnet', box: [22.0, 32.0, -117.5, -109.0] },
+  { n: 'Peru artisanal gillnet fishery', g: 'gillnet', box: [-18.0, -3.5, -81.5, -76.0] },
+  { n: 'Bay of Bengal gillnet fishery', g: 'gillnet', box: [15.0, 22.5, 80.0, 92.0] },
+  { n: 'Mediterranean coastal gillnet fishery', g: 'gillnet', box: [31.0, 44.0, 0.0, 36.0] },
+  { n: 'Arafura Sea (ghost net hotspot)', g: 'ghost', box: [-12.0, -9.0, 130.0, 142.0] },
+  { n: 'North Pacific garbage patch (ghost nets)', g: 'ghost', box: [28.0, 40.0, -155.0, -135.0] },
+];
+const FISH_FACTS = {
+  trawl: 'Trawlers drag a funnel-shaped net along the bottom. Turtles caught inside can drown if they cannot get out.',
+  ted: 'This trawl has a turtle excluder device (TED): a metal grid in the net that guides turtles out of an escape hatch. US shrimp trawlers must use them, and they let out about 97% of turtles.',
+  longline: 'Longliners set a fishing line many kilometres long, with thousands of baited hooks hanging from it. Turtles bite the bait and get hooked.',
+  circle: 'This fishery has to use circle hooks with fish bait, which catch on the jaw instead of being swallowed. After Hawaii\'s swordfish fleet switched in 2004, it caught about 90% fewer loggerheads and over 80% fewer leatherbacks.',
+  seine: 'Purse seiners circle a school of tuna with a huge net and pull the bottom closed like a drawstring purse. Many fish around floating objects (FADs) that also attract turtles.',
+  gillnet: 'Gillnets hang like invisible walls in the water. They are one of the biggest causes of turtle deaths in coastal waters.',
+  ghost: 'A ghost net: fishing net lost or dumped at sea that keeps catching animals for years. Turtles are its most common victims.',
+  panga: 'Small fishing boats with outboard motors work most tropical coasts. Their propellers are a real danger to turtles at the surface.',
+};
+
+/* ---------- offshore oil and gas (k: jacket fixed platforms, s: spar/TLP deepwater floaters, f: FPSO production ships) ---------- */
+const OILFIELDS = [
+  { n: 'US Gulf of Mexico shelf oil and gas fields', k: 'jacket', dens: .5, box: [27.6, 29.6, -94.5, -88.6] },
+  { n: 'US Gulf of Mexico deepwater fields', k: 'spar', dens: .12, box: [26.0, 28.4, -94.5, -87.5] },
+  { n: 'Bay of Campeche (Cantarell) oil fields', k: 'jacket', dens: .35, box: [19.0, 20.3, -92.8, -91.4] },
+  { n: 'North Sea oil and gas fields', k: 'jacket', dens: .22, box: [53.0, 61.5, 1.0, 5.0] },
+  { n: 'Campos and Santos Basins (pre-salt)', k: 'fpso', dens: .12, box: [-25.5, -21.0, -43.5, -39.5] },
+  { n: 'Persian Gulf offshore fields', k: 'jacket', dens: .4, box: [24.2, 29.5, 48.5, 54.0] },
+  { n: 'Niger Delta offshore fields', k: 'jacket', dens: .3, box: [3.6, 5.0, 4.5, 8.0] },
+  { n: 'Angola deepwater fields', k: 'fpso', dens: .12, box: [-8.5, -5.0, 10.5, 12.5] },
+  { n: 'Bass Strait (Gippsland) fields', k: 'jacket', dens: .25, box: [-38.8, -38.0, 147.5, 148.6] },
+  { n: 'North West Shelf gas fields', k: 'jacket', dens: .15, box: [-20.5, -19.0, 115.0, 117.0] },
+  { n: 'Bohai Bay oil fields', k: 'jacket', dens: .3, box: [37.6, 40.0, 118.5, 121.0] },
+  { n: 'Gulf of Thailand gas fields', k: 'jacket', dens: .25, box: [6.0, 10.0, 101.0, 103.0] },
+  { n: 'Offshore Sarawak and Brunei fields', k: 'jacket', dens: .2, box: [4.0, 7.0, 113.0, 116.0] },
+  { n: 'Santa Barbara Channel platforms', k: 'jacket', dens: .25, box: [34.0, 34.45, -120.5, -119.3] },
+  { n: 'Cook Inlet platforms', k: 'jacket', dens: .25, box: [60.5, 61.1, -151.8, -151.2] },
+  { n: 'Trinidad offshore gas fields', k: 'jacket', dens: .25, box: [9.6, 11.0, -61.0, -60.0] },
+];
+const OIL_FACTS = {
+  jacket: 'An offshore oil platform standing on steel legs. Below the water its legs are covered in corals, mussels and sponges, and fish crowd around them like a reef.',
+  spar: 'A deepwater platform that floats, held in place by mooring lines anchored to the seabed far below.',
+  fpso: 'An FPSO: a ship that pumps up oil through risers from wells deep below, stores it, and loads it onto tankers.',
+  pipe: 'A pipeline on the seabed carries oil or gas from the platforms to shore.',
+};
+
+/* ---------- offshore wind farms (operating) ---------- */
+const WINDFARMS = [
+  { n: 'Hornsea wind farms (UK)', box: [53.75, 54.1, 1.55, 2.35], f: 'Hornsea 2 was the biggest offshore wind farm in the world when it opened in 2022.' },
+  { n: 'Dogger Bank wind farm (UK)', box: [54.7, 55.1, 1.8, 2.8], f: 'Being built on a sandbank in the middle of the North Sea, it is set to be one of the largest offshore wind farms in the world.' },
+  { n: 'London Array (UK)', box: [51.58, 51.72, 1.35, 1.62] },
+  { n: 'Walney wind farms (UK)', box: [53.95, 54.12, -3.65, -3.3] },
+  { n: 'Gemini wind farm (Netherlands)', box: [54.0, 54.1, 5.9, 6.1] },
+  { n: 'Borssele wind farms (Netherlands)', box: [51.6, 51.75, 2.85, 3.1] },
+  { n: 'Belgian offshore wind zone', box: [51.55, 51.72, 2.55, 2.95] },
+  { n: 'German Bight wind farms', box: [54.25, 54.65, 6.1, 7.1] },
+  { n: 'Horns Rev wind farms (Denmark)', box: [55.45, 55.65, 7.65, 8.0] },
+  { n: 'Kriegers Flak wind farm (Denmark)', box: [54.98, 55.1, 12.75, 13.0] },
+  { n: 'Rudong offshore wind farms (China)', box: [32.25, 32.8, 121.2, 121.85] },
+  { n: 'Changhua offshore wind farms (Taiwan)', box: [24.0, 24.3, 120.05, 120.4] },
+  { n: 'Block Island Wind Farm (USA)', box: [41.1, 41.14, -71.54, -71.5], f: 'The first offshore wind farm in the United States: five turbines, switched on in 2016.' },
+  { n: 'South Fork Wind (USA)', box: [40.95, 41.01, -71.16, -71.05] },
+  { n: 'Vineyard Wind 1 (USA)', box: [40.94, 41.06, -70.6, -70.4] },
+  { n: 'Hywind Scotland (floating)', box: [57.46, 57.5, -1.39, -1.33], float: 1, f: 'The world\'s first floating wind farm (2017): its turbines float on long spar buoys moored to the seabed.' },
+];
+const WIND_FACT = 'An offshore wind turbine. Its steel foundation is soon covered in mussels and anemones, and fish gather around it like a reef.';
+
+/* ---------- sea bridges and bridge-tunnels: a-b endpoints, kind, deck clearance (m), tower height (m), main span position (0..1) ---------- */
+const BRIDGES = [
+  { n: 'Chesapeake Bay Bridge–Tunnel', a: [36.92, -76.11], b: [37.12, -75.97], k: 'trestle', deck: 8, tunnels: [[.22, .32], [.55, .66]], islands: [.22, .32, .55, .66], hi: [.85, .9], f: 'A 28 km crossing (1964) of low bridges, two 1.6 km tunnels under the shipping channels, and four artificial islands. Loggerheads and Kemp\'s ridleys feed around its pilings every summer.' },
+  { n: 'Øresund Bridge', a: [55.565, 12.92], b: [55.59, 12.75], k: 'cable', deck: 57, tower: 204, main: .55, f: 'Links Sweden and Denmark (2000): 7.8 km of bridge to the artificial island of Peberholm, then the Drogden Tunnel.' },
+  { n: 'Great Belt East Bridge', a: [55.343, 11.1], b: [55.333, 10.97], k: 'susp', deck: 65, tower: 254, main: .5, f: 'Its 1,624 m main span (1998) is one of the longest in the world. The railway crosses in a tunnel bored under the seabed.' },
+  { n: 'Hong Kong–Zhuhai–Macau Bridge', a: [22.3, 113.93], b: [22.21, 113.58], k: 'cable', deck: 40, tower: 160, main: .62, tunnels: [[.05, .3]], islands: [.05, .3], f: 'The world\'s longest sea crossing (2018), 55 km including a 6.7 km immersed tunnel between two artificial islands. Chinese white dolphins live in these waters.' },
+  { n: 'Seven Mile Bridge', a: [24.71, -81.11], b: [24.68, -81.23], k: 'trestle', deck: 20, f: 'An 11 km bridge (1982) through the Florida Keys. Turtles swim beneath it between the Gulf and the Atlantic.' },
+  { n: 'Confederation Bridge', a: [46.24, -63.7], b: [46.15, -63.82], k: 'girder', deck: 40, main: .5, f: 'At 12.9 km (1997), the longest bridge over ice-covered water in the world.' },
+  { n: 'King Fahd Causeway', a: [26.18, 50.22], b: [26.18, 50.45], k: 'trestle', deck: 10, f: 'A 25 km chain of bridges and causeways (1986) linking Saudi Arabia and Bahrain.' },
+  { n: 'Hangzhou Bay Bridge', a: [30.66, 121.03], b: [30.3, 121.15], k: 'cable', deck: 47, tower: 180, main: .3, f: 'A 36 km bridge (2008) across a bay famous for its tidal bore.' },
+  { n: 'Jiaozhou Bay Bridge', a: [36.15, 120.35], b: [36.08, 120.12], k: 'trestle', deck: 15, f: 'More than 25 km long (2011), across the bay at Qingdao.' },
+  { n: 'Incheon Bridge', a: [37.43, 126.69], b: [37.45, 126.55], k: 'cable', deck: 74, tower: 238, main: .5, f: 'A 21 km bridge (2009) to Incheon airport.' },
+  { n: 'Second Penang Bridge', a: [5.3, 100.33], b: [5.24, 100.44], k: 'trestle', deck: 30, f: 'A 24 km bridge (2014) to Penang Island.' },
+  { n: 'Rio–Niterói Bridge', a: [-22.875, -43.2], b: [-22.86, -43.12], k: 'girder', deck: 72, main: .5, f: 'A 13 km bridge (1974) across Guanabara Bay.' },
+  { n: 'Rion–Antirrion Bridge', a: [38.32, 21.77], b: [38.37, 21.78], k: 'cable', deck: 52, tower: 164, main: .5, f: 'Built (2004) in deep water in an earthquake zone, its piers rest on beds of gravel so they can shift safely.' },
+  { n: 'Busan–Geoje Fixed Link', a: [35.03, 128.84], b: [34.98, 128.66], k: 'cable', deck: 50, tower: 155, main: .7, tunnels: [[.05, .45]], islands: [.05], f: 'Its immersed tunnel (2010) lies up to 48 m deep, among the deepest of its kind.' },
+  { n: 'Tokyo Bay Aqua-Line', a: [35.53, 139.77], b: [35.41, 139.91], k: 'trestle', deck: 15, tunnels: [[0, .6]], islands: [.6], f: 'A tunnel under Tokyo Bay (1997) joins a 4.4 km bridge at Umihotaru, a rest-stop island in the middle of the bay.' },
+  { n: 'Sunshine Skyway Bridge', a: [27.58, -82.65], b: [27.66, -82.67], k: 'cable', deck: 55, tower: 131, main: .5, f: 'Crosses the mouth of Tampa Bay (1987); manatees and turtles swim beneath it.' },
+  { n: 'Golden Gate Bridge', a: [37.81, -122.477], b: [37.832, -122.481], k: 'susp', deck: 67, tower: 227, main: .5, f: 'Opened in 1937 with a 1,280 m main span across the entrance to San Francisco Bay.' },
+  { n: 'Akashi Kaikyō Bridge', a: [34.63, 135.02], b: [34.6, 135.0], k: 'susp', deck: 65, tower: 298, main: .5, f: 'Its 1,991 m main span (1998) was the longest in the world until 2022.' },
+  { n: '1915 Çanakkale Bridge', a: [40.35, 26.64], b: [40.32, 26.69], k: 'susp', deck: 70, tower: 318, main: .5, f: 'Across the Dardanelles, it has had the longest suspension span in the world, 2,023 m, since 2022.' },
+];
+
+/* ---------- undersea tunnels: immersed tubes lie in a trench on the seabed under rock armour; bored tunnels run far below the seabed ---------- */
+const TUNNELS = [
+  { n: 'Drogden Tunnel', a: [55.6, 12.74], b: [55.615, 12.655], k: 'immersed', f: 'A 4 km immersed tunnel (2000): concrete sections sunk into a trench in the seabed and covered with rock, so ships pass over it.' },
+  { n: 'Marmaray Tunnel', a: [41.012, 28.98], b: [41.025, 29.015], k: 'immersed', f: 'A railway tube (2013) laid about 60 m deep across the Bosphorus, the deepest immersed tunnel in the world when built.' },
+  { n: 'Channel Tunnel', a: [51.09, 1.15], b: [50.92, 1.78], k: 'bored', f: 'Far beneath you, 38 km of railway tunnel (1994) runs through the chalk under the seabed, up to 75 m below the sea surface.' },
+  { n: 'Seikan Tunnel', a: [41.4, 140.3], b: [41.2, 140.4], k: 'bored', f: 'A 54 km railway tunnel (1988) bored deep under the Tsugaru Strait, 240 m below sea level.' },
+  { n: 'Eurasia Tunnel', a: [41.0, 28.99], b: [41.0, 29.03], k: 'bored', f: 'A road tunnel (2016) bored beneath the Bosphorus seabed.' },
+  { n: 'Great Belt railway tunnel', a: [55.34, 11.08], b: [55.33, 10.98], k: 'bored', f: 'Trains cross under the Great Belt in a tunnel bored through the seabed (1997).' },
+];
+
+/* ---------- subsea cables and pipelines (approximate routes) ---------- */
+const CABLES = [
+  { n: 'Transatlantic internet cable (New York–Cornwall)', k: 'cable', pts: [[40.6, -73.0], [41.5, -60], [45, -40], [49, -20], [50.1, -5.6]] },
+  { n: 'Transatlantic internet cable (Virginia Beach–Bilbao)', k: 'cable', pts: [[36.85, -75.9], [38, -60], [41, -40], [43.5, -15], [43.4, -3.0]] },
+  { n: 'Transpacific internet cable (Oregon–Japan)', k: 'cable', pts: [[45.4, -124.1], [45, -150], [40, 180], [36, 160], [35.0, 140.0]] },
+  { n: 'Asia–Europe internet cable', k: 'cable', pts: [[1.3, 104.0], [5.9, 95.3], [6, 80], [12, 51], [20, 38.5], [29.9, 32.6], [31.5, 32.3], [36, 20], [43.3, 5.4]] },
+  { n: 'Langeled gas pipeline (Norway–UK)', k: 'pipe', pts: [[62.8, 6.9], [61, 3.5], [58.5, 2.3], [56, 1.0], [53.9, -0.1]] },
+  { n: 'Gulf of Mexico pipeline network', k: 'pipe', pts: [[28.2, -90.5], [28.9, -90.2], [29.2, -90.0]] },
+];
+const CABLE_FACT = 'An undersea internet cable. Cables like this, about as thick as a garden hose out here, carry almost all of the internet traffic between continents.';
+const PIPE_FACT = 'A gas pipeline lying on the seabed, coated in concrete to keep it from floating.';
+
+/* ---------- narrow straits the coarse world grid (0.25°, ~28 km) fills in as land: centre line, real width (km) and depth (m) ---------- */
+const STRAITS = [
+  { n: 'Øresund', w: 14, d: 15, pts: [[56.1, 12.62], [56.03, 12.62], [55.8, 12.66], [55.58, 12.82], [55.35, 12.75], [55.15, 12.7]] },
+  { n: 'Great Belt', w: 16, d: 30, pts: [[55.95, 10.95], [55.6, 11.0], [55.34, 11.03], [55.1, 11.0], [54.8, 11.0]] },
+  { n: 'Golden Gate', w: 2.2, d: 60, pts: [[37.79, -122.6], [37.81, -122.5], [37.82, -122.45], [37.8, -122.38], [37.7, -122.3]] },
+  { n: 'Bosphorus', w: 1.6, d: 65, pts: [[41.25, 29.13], [41.18, 29.08], [41.1, 29.06], [41.04, 29.02], [41.0, 28.99], [40.95, 28.98]] },
+  { n: 'Akashi Strait', w: 4, d: 100, pts: [[34.6, 134.85], [34.62, 134.98], [34.62, 135.08], [34.6, 135.2]] },
+  { n: 'Rion–Antirrion strait', w: 2.5, d: 65, pts: [[38.28, 21.55], [38.33, 21.72], [38.35, 21.8], [38.36, 21.95]] },
+  { n: 'Tokyo Bay', w: 14, d: 35, pts: [[35.15, 139.72], [35.3, 139.75], [35.45, 139.82], [35.58, 139.9]] },
+  { n: 'Northumberland Strait', w: 14, d: 20, pts: [[45.8, -62.4], [46.05, -63.2], [46.2, -63.76], [46.45, -64.3]] },
+  { n: 'Gulf of Bahrain', w: 20, d: 10, pts: [[26.5, 50.25], [26.18, 50.34], [25.85, 50.38]] },
+  { n: 'Hangzhou Bay', w: 26, d: 10, pts: [[30.45, 120.7], [30.48, 121.1], [30.55, 121.6], [30.65, 122.1]] },
+  { n: 'Jiaozhou Bay', w: 14, d: 8, pts: [[35.98, 120.3], [36.1, 120.24], [36.2, 120.22]] },
+  { n: 'Guanabara Bay', w: 9, d: 15, pts: [[-23.0, -43.15], [-22.88, -43.16], [-22.75, -43.15]] },
+];
+
+/* ===== human.js ===== */
+/* First Tide - human.js
+   The human ocean: ships on real shipping lanes, fishing boats and their gear, oil platforms, wind turbines,
+   bridges, undersea tunnels and cables. Hulls, legs, piers and towers are true size; like the rest of the world,
+   the distances between them are squeezed to fit the compressed map (1 degree is about 111 m here).
+   Hazards follow what really hurts turtles: propeller and hull strikes, trawl nets (with or without turtle excluder
+   devices), longline hooks (circle or J hooks), gillnets and ghost nets. */
+
+/* real metres below the surface -> local depth (inverse of localToReal) */
+const toLocalY = m => -100 * (m < 3.2 ? m : 3.2 + 6.6 * Math.log(1 + (m - 3.2) / 12));
+const G = (la, lo) => [lo * UPD, -la * UPD];
+const C = h => lin(h);
+const rgnBox = (b, la, lo) => la >= b[0] && la <= b[1] && lo >= b[2] && lo <= b[3];
+/* distance from point to a polyline given in [lat,lon], in game units; returns {d, x, z, dir} of nearest point */
+function nearLine(pts, x, z) {
+  let best = { d: 1e18 };
+  for (let i = 0; i < pts.length - 1; i++) {
+    let [ax, az] = G(...pts[i]), [bx, bz] = G(...pts[i + 1]);
+    if (Math.abs(bx - ax) > 180 * UPD) { if (bx > ax) bx -= 360 * UPD; else bx += 360 * UPD; }
+    for (const sh of [-360 * UPD, 0, 360 * UPD]) {
+      const px = x - sh, dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1, t = clamp(((px - ax) * dx + (z - az) * dz) / l2, 0, 1);
+      const qx = ax + dx * t, qz = az + dz * t, d = Math.hypot(px - qx, z - qz);
+      if (d < best.d) best = { d, x: qx + sh, z: qz, dir: Math.atan2(dz, dx), i, t, len: Math.sqrt(l2) };
+    }
+  }
+  return best;
+}
+
+/* ================= MESHES ================= */
+/* a ship hull: bow toward +x, waterline at y=0, keel at -D (local units), deck at +F. Below the waterline: red antifouling paint */
+function hull(bt, L, B, D, F, top, opt = {}) {
+  const ns = 22, P = [], I = [], red = C(opt.bottom || '#7c2a22'), boot = C('#1c1c1e'), topc = C(top);
+  const sec = s => { /* half-width and bottom at station s (0 stern .. 1 bow) */
+    const bow = s > .78 ? 1 - Math.pow((s - .78) / .22, 1.6) : 1, stern = s < .1 ? .82 + 1.8 * s : 1;
+    return { w: B / 2 * Math.max(.02, bow) * stern, d: D * (s < .06 ? .55 + 7.5 * s : 1) * (s > .95 ? .7 : 1) };
+  };
+  const prof = [[-1, 1], [-1, .15], [-.97, -.55], [-.85, -.92], [-.55, -1], [0, -1], [.55, -1], [.85, -.92], [.97, -.55], [1, .15], [1, 1]];
+  for (let i = 0; i <= ns; i++) {
+    const s = i / ns, { w, d } = sec(s), x = s * L - L / 2, rake = s > .9 ? (s - .9) * L * .25 : 0;
+    for (const [zz, yy] of prof) P.push(x + (yy > 0 ? rake * yy : 0), yy > 0 ? yy * F : yy * d, zz * w);
+  }
+  const np = prof.length;
+  for (let i = 0; i < ns; i++) for (let j = 0; j < np - 1; j++) { const a = i * np + j, b = a + np; I.push(a, b, a + 1, b, b + 1, a + 1); }
+  /* transom and deck caps */
+  const sb = P.length / 3; for (const [zz, yy] of prof) P.push(-L / 2, yy > 0 ? yy * F : yy * sec(0).d, zz * sec(0).w);
+  for (let j = 1; j < np - 1; j++) I.push(sb, sb + j + 1, sb + j);
+  const db = P.length / 3; for (let i = 0; i <= ns; i++) { const s = i / ns, { w } = sec(s), x = s * L - L / 2; P.push(x, F, -w, x, F, w); }
+  for (let i = 0; i < ns; i++) { const a = db + i * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  addTo(bt, { P, I, N: normalsOf(P, I) }, { col: (x, y) => y < -D * .06 ? red : y < D * .04 ? boot : (y > F * .995 ? C(opt.deck || '#5a5a52') : topc), mat: 26 });
+  /* bulbous bow, rudder and propeller */
+  if (!opt.small) {
+    addTo(bt, SPHQ(), { t: [L / 2 - L * .02, -D * .62, 0], s: [L * .045, D * .28, B * .09], col: red, mat: 26 });
+    addTo(bt, BOXR, { t: [-L / 2 + L * .012, -D * .55, 0], s: [L * .025, D * .75, B * .02], col: red, mat: 26 });
+  }
+  const pr = opt.small ? D * .35 : D * .32, px = -L / 2 + L * (opt.small ? .03 : .045), py = -D * (opt.small ? .7 : .6);
+  addTo(bt, loft([ring(px - pr * .4, py, 0, pr * .18), ring(px + pr * .4, py, 0, pr * .12)], 8, true), { col: C('#b08a3a'), mat: 26 });
+  for (let k = 0; k < (opt.small ? 3 : 5); k++) { const a = k / (opt.small ? 3 : 5) * TAU; addTo(bt, deform(SPHQ(), (x, y, z) => [x * .08, y, z * .45]), { t: [px, py + Math.cos(a) * pr * .55, Math.sin(a) * pr * .55], R: rot3(0, a, .35), s: [pr, pr * .5, pr * .5], col: C('#c09a48'), mat: 8 }); }
+}
+function normalsOf(P, I) { const N = new Array(P.length).fill(0); for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3]; const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2]; const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; for (const k of [a, b, c]) { N[k] += nx; N[k + 1] += ny; N[k + 2] += nz; } } for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; } return N; }
+const box = (bt, x, y, z, sx, sy, sz, col, mat = 28) => addTo(bt, BOXR, { t: [x, y + sy / 2, z], s: [sx, sy, sz], col: typeof col === 'string' ? C(col) : col, mat });
+const cyl = (bt, a, b, r, col, mat = 29, seg = 8) => addTo(bt, loft([ring(a[0], a[1], a[2], r), ring(b[0], b[1], b[2], r)], seg, true), { col: typeof col === 'string' ? C(col) : col, mat });
+
+/* real ship dimensions (m): length, beam, draft, freeboard, colours */
+const SHIPS = {
+  c: { n: 'Container ship', L: 366, B: 51, D: 15, F: 12, top: ['#1d3b5c', '#7a2a2a', '#2a4a3a', '#3a3a40'], kn: 18 },
+  t: { n: 'Oil tanker', L: 330, B: 60, D: 21, F: 9, top: ['#1c1c1e', '#5a1e1a', '#2a3a2a'], kn: 13 },
+  b: { n: 'Bulk carrier', L: 290, B: 45, D: 18, F: 9, top: ['#1c2a48', '#2a2a2c', '#6a1e1a'], kn: 13 },
+  r: { n: 'Car carrier', L: 200, B: 32, D: 10, F: 32, top: ['#e8e6e0', '#3a4a6a'], kn: 19 },
+  v: { n: 'Cruise ship', L: 330, B: 40, D: 9, F: 16, top: ['#f4f4f2'], kn: 19 },
+  trawl: { n: 'Fishing trawler', L: 32, B: 9, D: 4.5, F: 3.5, top: ['#2a5a8a', '#8a2a24', '#2a6a4a', '#e8e4da'], kn: 3.5, small: 1 },
+  longline: { n: 'Longline fishing boat', L: 38, B: 9, D: 4, F: 3.5, top: ['#e8e4da', '#3a6a9a'], kn: 1.5, small: 1 },
+  seine: { n: 'Tuna purse seiner', L: 75, B: 14, D: 7, F: 5, top: ['#e8e4da', '#3a5a8a', '#2a2a2c'], kn: 2, small: 1 },
+  panga: { n: 'Small fishing boat', L: 7.5, B: 2, D: .45, F: .9, top: ['#e8e4da', '#3a8aa8', '#d8c040', '#c84a3a'], kn: 25, small: 1 },
+};
+const meshCache = {};
+function shipMesh(k, v) {
+  const key = k + v; if (meshCache[key]) return meshCache[key];
+  if (!BOXR) prims();
+  const S = SHIPS[k], R = rngS(7 + v * 101 + k.charCodeAt(0)), L = S.L * 100, B = S.B * 100, D = -toLocalY(S.D), F = S.F * 100, top = S.top[v % S.top.length], bt = batch();
+  hull(bt, L, B, D, F, top, { small: S.small, bottom: k === 'panga' ? '#d8d4c8' : undefined, deck: k === 'v' ? '#e0d8c8' : undefined });
+  const deckY = F;
+  if (k === 'c') { /* container bays and a deckhouse */
+    const hx = L * .18; box(bt, -L / 2 + hx, deckY, 0, L * .035, 2600, B * .8, '#f0f0ea'); box(bt, -L / 2 + hx - L * .02, deckY + 2600, 0, L * .02, 500, B * .9, '#e8e8e2'); cyl(bt, [-L / 2 + L * .1, deckY, 0], [-L / 2 + L * .1, deckY + 2400, 0], 500, '#c8302a', 28);
+    const cols = ['#c8302a', '#2a5aa8', '#3a8a4a', '#d8a020', '#8a8a8a', '#e8e8e0', '#5a3a8a', '#d06030', '#205a6a', '#9a2a3a'];
+    for (let x = -L / 2 + L * .24; x < L / 2 - L * .12; x += 1400) { const tiers = 3 + Math.floor(R() * 6), wb = B * (x > L / 2 - L * .2 ? .7 : .92); for (let r = -3; r <= 3; r++) for (let tt = 0; tt < tiers - (Math.abs(r) === 3 ? 2 : 0); tt++) box(bt, x, deckY + tt * 260, r * wb / 7, 1240, 255, wb / 7.2, cols[Math.floor(R() * cols.length)], 28); }
+  } else if (k === 't') { /* tanker: pipes on deck, deckhouse aft, funnel */
+    box(bt, -L / 2 + L * .08, deckY, 0, L * .07, 2400, B * .75, '#f0f0ea'); cyl(bt, [-L / 2 + L * .05, deckY, 0], [-L / 2 + L * .05, deckY + 3400, 0], 450, '#2a2a2c', 28);
+    for (const z of [-.15, 0, .15]) cyl(bt, [-L / 2 + L * .16, deckY + 120, z * B], [L / 2 - L * .12, deckY + 120, z * B], 60, '#8a8a7a', 28);
+    box(bt, L * .02, deckY, 0, 400, 500, B * .9, '#8a8a7a');
+  } else if (k === 'b') { /* bulk carrier: hatch covers and cranes */
+    box(bt, -L / 2 + L * .07, deckY, 0, L * .065, 2200, B * .78, '#f0f0ea'); cyl(bt, [-L / 2 + L * .05, deckY, 0], [-L / 2 + L * .05, deckY + 3000, 0], 400, '#1c1c1e', 28);
+    for (let i = 0; i < 7; i++) { const x = -L / 2 + L * (.2 + i * .1); box(bt, x, deckY, 0, L * .07, 250, B * .72, '#6a2a22'); if (i % 2 === 0 && i < 6) { cyl(bt, [x + L * .05, deckY, B * .3], [x + L * .05, deckY + 2200, B * .3], 160, '#d8c040', 28); cyl(bt, [x + L * .05, deckY + 2200, B * .3], [x + L * .1, deckY + 1200, -B * .1], 70, '#d8c040', 28); } }
+  } else if (k === 'r') { box(bt, -L * .02, deckY - F * .02, 0, L * .97, 200, B * .99, '#d8d6d0'); box(bt, L * .36, deckY, 0, L * .1, 300, B * .8, '#f0f0ea'); }
+  else if (k === 'v') { /* cruise ship: decks, lifeboats, funnel */
+    for (let i = 0; i < 9; i++) { const w = B * (.98 - i * .03), l = L * (.82 - i * .045); box(bt, -L * .05 + i * L * .006, deckY + i * 300, 0, l, 300, w, i % 2 ? '#2a3a4a' : '#f4f4f2'); }
+    for (let x = -L * .35; x < L * .3; x += 1600) for (const s of [-1, 1]) box(bt, x, deckY + 380, s * B * .52, 1000, 300, 280, '#e8782a');
+    cyl(bt, [-L * .28, deckY + 2700, 0], [-L * .3, deckY + 4200, 0], 700, '#1e3a6a', 28);
+  } else if (k === 'trawl') { /* wheelhouse forward, A-frame gantry aft */
+    box(bt, L * .12, deckY, 0, L * .18, 300, B * .6, '#f0f0ea'); box(bt, L * .12, deckY + 300, 0, L * .14, 250, B * .5, '#e8e8e0');
+    for (const s of [-1, 1]) cyl(bt, [-L * .42, deckY, s * B * .4], [-L * .38, deckY + 700, s * B * .2], 30, '#d86a2a', 28);
+    cyl(bt, [-L * .38, deckY + 700, -B * .2], [-L * .38, deckY + 700, B * .2], 30, '#d86a2a', 28); cyl(bt, [L * .05, deckY, 0], [L * .05, deckY + 1500, 0], 25, '#c8c8c0', 28);
+  } else if (k === 'longline') { box(bt, L * .15, deckY, 0, L * .2, 320, B * .6, '#f0f0ea'); cyl(bt, [-L * .25, deckY + 150, -B * .3], [-L * .25, deckY + 150, B * .3], 120, '#3a5a8a', 28); }
+  else if (k === 'seine') { box(bt, L * .2, deckY, 0, L * .2, 500, B * .6, '#f0f0ea'); cyl(bt, [L * .15, deckY, 0], [L * .15, deckY + 2200, 0], 50, '#c8c8c0', 28); box(bt, -L * .3, deckY, 0, L * .25, 200, B * .7, '#2a2a2c'); }
+  else if (k === 'panga') { box(bt, -L / 2 - 20, -40, 0, 50, 110, 40, '#1c1c1e'); cyl(bt, [-L / 2 - 20, -40, 0], [-L / 2 - 20, -D * 1.1, 0], 12, '#2a2a2c', 28); }
+  const m = bake(bt); G3.perm.push(...m); return meshCache[key] = m;
+}
+/* trawl net: a mesh cone from the mouth (+x) to the cod end (-x); optional turtle excluder grid near the cod end */
+let NETM = null, NETTED = null;
+function netMesh(ted) {
+  if (ted ? NETTED : NETM) return ted ? NETTED : NETM;
+  const bt = batch(), rs = []; for (let i = 0; i <= 8; i++) { const t = i / 8, r = 900 * (1 - t) + 110 * t; rs.push(ring(-t * 4200, 0, 0, r * .55, r)); }
+  addTo(bt, loft(rs, 14, false), { col: C('#2e5a3a'), mat: 27 });
+  addTo(bt, loft([ring(0, 0, 0, 900 * .55, 900), ring(30, 0, 0, 900 * .55, 900)], 14, false), { col: C('#d8c040'), mat: 28 });
+  if (ted) { const x = -3400, r = 280; for (let k = -3; k <= 3; k++) cyl(bt, [x, -r * .55, k * r / 3.5], [x - 120, r * .55, k * r / 3.5], 8, '#c8c8c0', 28); addTo(bt, loft([ring(x - 60, 0, 0, r * .6, r), ring(x - 40, 0, 0, r * .6, r)], 12, false), { col: C('#a8a8a0'), mat: 28 }); }
+  const m = bake(bt); G3.perm.push(...m); return ted ? (NETTED = m) : (NETM = m);
+}
+/* ghost net or gillnet tangle, and a longline float */
+let GHOSTM = null;
+function ghostMesh() { if (GHOSTM) return GHOSTM; const bt = batch(), R = rngS(42); for (let i = 0; i < 6; i++) addTo(bt, deform(SPHQ(), (x, y, z) => [x * (1 + R()), y * (.4 + R() * .6), z * (1 + R())]), { t: [(R() - .5) * 300, (R() - .5) * 100, (R() - .5) * 300], s: [260, 160, 220], col: C(['#3a6a5a', '#2a4a6a', '#5a6a3a'][i % 3]), mat: 27 }); for (let i = 0; i < 5; i++) addTo(bt, SPHL, { t: [(R() - .5) * 500, 60, (R() - .5) * 500], s: [30, 30, 30], col: C('#e87a2a'), mat: 28 }); const m = bake(bt); G3.perm.push(...m); return GHOSTM = m; }
+
+/* ================= STATIC STRUCTURES (built into world chunks) ================= */
+/* growth-covered steel jacket platform standing on the seabed */
+function jacket(bt, x, fy, z, R, cols, small) {
+  const W = small ? 1400 : 2000 + R() * 600, topY = 2200 + R() * 800, yaw = R() * TAU, legs = [];
+  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const lx = a * W / 2, lz = b * W / 2, ca = Math.cos(yaw), sa = Math.sin(yaw); legs.push([x + lx * ca - lz * sa, z + lx * sa + lz * ca]); }
+  const batter = 1.25; /* legs splay out toward the seabed */
+  for (const [lx, lz] of legs) { const bx = x + (lx - x) * batter, bz = z + (lz - z) * batter; cyl(bt, [bx, fy, bz], [lx, topY, lz], 70, '#d8c040', 29); for (let y = fy; y < -200; y += 300) cols.push([bx + (lx - bx) * (y - fy) / (topY - fy), y, bz + (lz - bz) * (y - fy) / (topY - fy), 90]); }
+  const lv = [fy + (0 - fy) * .2, fy + (0 - fy) * .5, fy + (0 - fy) * .8, -60];
+  for (const y of lv) for (let i = 0; i < 4; i++) { const f = (y - fy) / (topY - fy), p = legs[i], q = legs[(i + 1) % 4], P1 = [x + (p[0] - x) * (batter - (batter - 1) * f), y, z + (p[1] - z) * (batter - (batter - 1) * f)], Q1 = [x + (q[0] - x) * (batter - (batter - 1) * f), y, z + (q[1] - z) * (batter - (batter - 1) * f)]; cyl(bt, P1, Q1, 30, '#d8c040', 29); }
+  for (let i = 0; i < lv.length - 1; i++) for (let k = 0; k < 4; k++) { const f0 = (lv[i] - fy) / (topY - fy), f1 = (lv[i + 1] - fy) / (topY - fy), p = legs[k], q = legs[(k + 1) % 4], s0 = batter - (batter - 1) * f0, s1 = batter - (batter - 1) * f1; cyl(bt, [x + (p[0] - x) * s0, lv[i], z + (p[1] - z) * s0], [x + (q[0] - x) * s1, lv[i + 1], z + (q[1] - z) * s1], 22, '#d8c040', 29); }
+  /* topsides: deck, modules, crane, flare boom, helideck */
+  box(bt, x, topY, z, W * 1.3, 120, W * 1.3, '#5a5a56'); box(bt, x - W * .2, topY + 120, z, W * .6, 900, W * .7, '#d8d4c8'); box(bt, x + W * .3, topY + 120, z + W * .2, W * .4, 600, W * .4, '#c84a2a');
+  box(bt, x + W * .35, topY + 1020, z - W * .3, W * .5, 60, W * .5, '#3a6a3a'); cyl(bt, [x - W * .6, topY + 120, z - W * .6], [x - W * 1.4, topY + 1800, z - W * 1.2], 40, '#c8c8c0', 28);
+  cyl(bt, [x + W * .1, topY + 1020, z + W * .1], [x + W * .1, topY + 2200, z + W * .1], 40, '#d8c040', 28);
+  /* a ring of fallen shell and rubble below, like real platform bases */
+  for (let i = 0; i < 18; i++) addTo(bt, SPHL, { t: [x + (R() - .5) * W * 1.8, fy + 4, z + (R() - .5) * W * 1.8], s: [30 + R() * 50, 12, 30 + R() * 50], col: C('#b8a888'), mat: 0 });
+  return topY;
+}
+function spar(bt, x, fy, z, R, cols) { /* floating deepwater platform with mooring lines */
+  const r = 1800, bot = toLocalY(150); cyl(bt, [x, bot, z], [x, 1800, z], r, '#d8c040', 29, 16); for (let y = bot; y < -100; y += 800) cols.push([x, y, z, r + 60]);
+  box(bt, x, 1800, z, 6000, 2000, 6000, '#d8d4c8'); cyl(bt, [x + 2500, 3800, z], [x + 2500, 6500, z], 60, '#c8c8c0', 28);
+  for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + R() * .2, ex = x + Math.cos(a) * 30000, ez = z + Math.sin(a) * 30000; cyl(bt, [x + Math.cos(a) * r, bot + 600, z + Math.sin(a) * r], [ex, Math.max(fy, floorY(ex, ez)), ez], 18, '#3a3a3a', 28, 5); }
+}
+function fpso(bt, x, fy, z, R, cols) { /* a moored production ship with risers to the seabed */
+  const L = 30000, B = 5400, D = -toLocalY(20), yaw = R() * TAU, b2 = batch();
+  hull(b2, L, B, D, 2600, '#3a3a40', {}); for (let i = 0; i < 8; i++) box(b2, -L * .3 + i * 2600, 2600, 0, 2000, 900, 3600, i % 2 ? '#c8c8c0' : '#a8a8a0');
+  for (const g of b2.gs) { const P = g.P, ca = Math.cos(yaw), sa = Math.sin(yaw); for (let i = 0; i < P.length; i += 3) { const px = P[i], pz = P[i + 2]; P[i] = x + px * ca - pz * sa; P[i + 2] = z + px * sa + pz * ca; } const N = g.N; for (let i = 0; i < N.length; i += 3) { const nx = N[i], nz = N[i + 2]; N[i] = nx * ca - nz * sa; N[i + 2] = nx * sa + nz * ca; } bt.gs.push(g); }
+  bt.gs.push({ P: [], N: [], C: [], M: [], I: [] });
+  const tx = x + Math.cos(yaw) * L * .4, tz = z + Math.sin(yaw) * L * .4; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, ex = tx + Math.cos(a) * 26000, ez = tz + Math.sin(a) * 26000; cyl(bt, [tx, -D, tz], [ex, Math.max(fy, floorY(ex, ez)), ez], 20, '#3a3a3a', 28, 5); }
+  for (let i = 0; i < 4; i++) cyl(bt, [tx + i * 150, -D, tz], [tx + i * 900, fy, tz + i * 500], 40, '#e8a030', 28, 6);
+  for (let s = -L / 2; s < L / 2; s += 1500) cols.push([x + Math.cos(yaw) * s, -D * .5, z + Math.sin(yaw) * s, B * .5]);
+}
+function turbine(bt, x, fy, z, R, cols, floating) {
+  const r = 380, hub = 11000, blade = 8000;
+  if (floating) { const bot = toLocalY(80); cyl(bt, [x, bot, z], [x, 1000, z], 720, '#d8c040', 29, 14); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU, ex = x + Math.cos(a) * 22000, ez = z + Math.sin(a) * 22000; cyl(bt, [x, bot * .5, z], [ex, floorY(ex, ez), ez], 22, '#3a3a3a', 28, 5); } for (let y = bot; y < 0; y += 700) cols.push([x, y, z, 780]); }
+  else {
+    cyl(bt, [x, fy - 50, z], [x, 1800, z], r * 1.9 / 2 * 2, '#d8c040', 29, 14); for (let y = fy; y < 0; y += 600) cols.push([x, y, z, r * 1.9 + 60]);
+    for (let i = 0; i < 26; i++) { const a = R() * TAU, d = 700 + R() * 900; addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py * .55, pz]), { t: [x + Math.cos(a) * d, fy + 20, z + Math.sin(a) * d], s: [90 + R() * 90, 70 + R() * 60, 90 + R() * 90], col: C('#6a645a'), mat: 0 }); }
+  }
+  box(bt, x, 1800, z, 1400, 120, 1400, '#d8c040'); cyl(bt, [x, 1900, z], [x, hub, z], 300, '#e8e8e4', 28, 12);
+  box(bt, x + 400, hub - 200, z, 1600, 600, 600, '#e8e8e4'); const ph = R() * TAU;
+  for (let i = 0; i < 3; i++) { const a = ph + i / 3 * TAU, ex = x + 1300, ey = hub + Math.cos(a) * blade, ez = z + Math.sin(a) * blade; addTo(bt, loft([ring(x + 1300, hub, z, 180), ring(ex, ey, ez, 35)], 6, true), { col: C('#f0f0ec'), mat: 28 }); }
+}
+function pierPair(bt, x, fy, z, deckY, dir, wide, cols, col = '#b8b4a8') {
+  const px = -Math.sin(dir), pz = Math.cos(dir), w = wide * .32;
+  for (const s of [-1, 1]) { cyl(bt, [x + px * s * w, fy - 40, z + pz * s * w], [x + px * s * w, deckY - 150, z + pz * s * w], 160, col, 28, 10); for (let y = fy; y < -100; y += 300) cols.push([x + px * s * w, y, z + pz * s * w, 200]); }
+  addTo(bt, BOXR, { t: [x, deckY - 180, z], R: rot3(-dir, 0, 0), s: [260, 160, wide * .9], col: C(col), mat: 28 });
+}
+function deckSpan(bt, a, b, deckY, wide, col = '#9a968c') {
+  const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), yaw = Math.atan2(dz, dx);
+  addTo(bt, BOXR, { t: [(a[0] + b[0]) / 2, deckY - 100, (a[1] + b[1]) / 2], R: rot3(-yaw, 0, 0), s: [L, 200, wide], col: C(col), mat: 28 });
+  for (const s of [-1, 1]) addTo(bt, BOXR, { t: [(a[0] + b[0]) / 2 - Math.sin(yaw) * s * wide * .48, deckY + 60, (a[1] + b[1]) / 2 + Math.cos(yaw) * s * wide * .48], R: rot3(-yaw, 0, 0), s: [L, 120, 40], col: C('#c8c4b8'), mat: 28 });
+}
+/* immersed-tube tunnel: a rock-armoured mound along the seabed */
+function berm(bt, a, b, R, cols) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), n = Math.max(2, Math.ceil(L / 300));
+  for (let i = 0; i <= n; i++) { const t = i / n, x = a[0] + dx * t, z = a[1] + dz * t, fy = floorY(x, z); if (fy > -60) continue; for (let k = 0; k < 3; k++) addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py * .45, pz]), { t: [x + (R() - .5) * 260, fy + 30, z + (R() - .5) * 900], s: [120 + R() * 120, 90 + R() * 60, 120 + R() * 120], col: C(['#6a645a', '#7a7468', '#5a554c'][k]), mat: 0 }); }
+}
+function seabedLine(bt, a, b, rad, col) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), n = Math.max(2, Math.ceil(L / 220)), rs = [];
+  for (let i = 0; i <= n; i++) { const x = a[0] + dx * i / n, z = a[1] + dz * i / n, fy = floorY(x, z); if (fy > -40) { if (rs.length > 1) addTo(bt, loft(rs.splice(0), 6, false), { col: C(col), mat: 28 }); rs.length = 0; continue; } rs.push(ring(x, fy + rad * .7, z, rad)); }
+  if (rs.length > 1) addTo(bt, loft(rs, 6, false), { col: C(col), mat: 28 });
+}
+/* clip a [lat,lon] polyline to a chunk and call fn(a,b) for each piece (game coords) */
+function clipLine(pts, ch, CS, fn) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    let [ax, az] = G(...pts[i]), [bx, bz] = G(...pts[i + 1]); if (Math.abs(bx - ax) > 180 * UPD) continue;
+    const x0 = ch.x0, z0 = ch.z0, x1 = x0 + CS, z1 = z0 + CS; let t0 = 0, t1 = 1; const dx = bx - ax, dz = bz - az;
+    for (const [p, q] of [[-dx, ax - x0], [dx, x1 - ax], [-dz, az - z0], [dz, z1 - az]]) { if (p === 0) { if (q < 0) { t0 = 2; break; } } else { const r = q / p; if (p < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r); } }
+    if (t0 < t1) fn([ax + dx * t0, az + dz * t0], [ax + dx * t1, az + dz * t1], i);
+  }
+}
+
+/* called while a chunk's features are built */
+function humanFeatures(ch, bt, CS, cols) {
+  const R = rngS(((ch.ci * 73856093) ^ (ch.cj * 19349663)) >>> 0), cx = ch.x0 + CS / 2, cz = ch.z0 + CS / 2, lat = -cz / UPD, lon = wrapLon(cx / UPD), d = depthAt(lat, lon);
+  ch.rigs = ch.rigs || []; ch.nets = ch.nets || []; ch.hooks = ch.hooks || [];
+  const spot = (minM) => { for (let k = 0; k < 8; k++) { const x = ch.x0 + R() * CS, z = ch.z0 + R() * CS, fy = floorY(x, z); if (fy < toLocalY(minM)) return [x, fy, z]; } return null; };
+  /* oil and gas */
+  for (const f of OILFIELDS) if (rgnBox(f.box, lat, lon) && R() < f.dens) {
+    const s = spot(f.k === 'jacket' ? 8 : 200); if (!s) break; const [x, fy, z] = s;
+    if (f.k === 'jacket') { jacket(bt, x, fy, z, R, cols, d < 30); const a = R() * TAU; seabedLine(bt, [x, z], [x + Math.cos(a) * CS, z + Math.sin(a) * CS], 45, '#5a5a52'); }
+    else if (f.k === 'spar') spar(bt, x, fy, z, R, cols); else fpso(bt, x, fy, z, R, cols);
+    ch.rigs.push([x, z, f.k]); ch.pois.push({ n: f.n, t: 'rig', x, y: fy, z, f: OIL_FACTS[f.k] }); break;
+  }
+  /* offshore wind: turbines on a grid in world coordinates so neighbouring chunks line up */
+  for (const w of WINDFARMS) if (rgnBox(w.box, lat, lon)) {
+    const sp = 3200; for (let gx = Math.ceil(ch.x0 / sp) * sp; gx < ch.x0 + CS; gx += sp) for (let gz = Math.ceil(ch.z0 / sp) * sp; gz < ch.z0 + CS; gz += sp) {
+      const la = -gz / UPD, lo = wrapLon(gx / UPD); if (!rgnBox(w.box, la, lo)) continue; const fy = floorY(gx, gz); if (fy > -150) continue;
+      turbine(bt, gx, fy, gz, R, cols, w.float); ch.rigs.push([gx, gz, 'wind']); ch.pois.push({ n: w.n, t: 'wind', x: gx, y: fy, z: gz, f: w.f || WIND_FACT });
+    }
+  }
+  /* bridges: piers at fixed spacing along the crossing, only where the game's sea is */
+  for (const br of BRIDGES) {
+    const [ax, az] = G(...br.a), [bx, bz] = G(...br.b), L = Math.hypot(bx - ax, bz - az), dir = Math.atan2(bz - az, bx - ax);
+    if (Math.max(ax, bx) < ch.x0 - 3000 || Math.min(ax, bx) > ch.x0 + CS + 3000 || Math.max(az, bz) < ch.z0 - 3000 || Math.min(az, bz) > ch.z0 + CS + 3000) continue;
+    const spc = br.k === 'trestle' ? 700 : 1100, n = Math.max(4, Math.round(L / spc)), wide = br.k === 'trestle' ? 1100 : 2600, at = t => [ax + (bx - ax) * t, az + (bz - az) * t];
+    const inTun = t => (br.tunnels || []).some(([u, v]) => t > u && t < v), deckAt = t => { let y = (br.deck || 10) * 100; if (br.main !== undefined) { const m = Math.abs(t - br.main); y = Math.max(y * .45, y * (1 - Math.max(0, m - .12) * 2.2)); } if (br.hi && t > br.hi[0] - .04 && t < br.hi[1] + .04) y = Math.max(y, 3000); return y; };
+    let placed = false;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, [x, z] = at(t); if (x < ch.x0 || x >= ch.x0 + CS || z < ch.z0 || z >= ch.z0 + CS) continue; const fy = floorY(x, z);
+      if ((br.islands || []).some(u => Math.abs(u - t) < .5 / n) && fy < -30) { /* artificial island of rock with a road */ for (let k = 0; k < 40; k++) { const a = R() * TAU, r = R() * 2400; const qx = x + Math.cos(a) * r, qz = z + Math.sin(a) * r * .5, qf = floorY(qx, qz); addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py * .7, pz]), { t: [qx, Math.min(0, qf) + (300 - qf) * .5 * (1 - r / 2400), qz], s: [400 + R() * 300, Math.max(200, (300 - qf) * .5), 400 + R() * 300], col: C('#7a7468'), mat: 0 }); } box(bt, x, 300, z, 3600, 80, 1400, '#8a8a84'); placed = true; continue; }
+      if (inTun(t) || fy > -60) continue;
+      const dy = deckAt(t); pierPair(bt, x, fy, z, dy, dir, wide, cols); placed = true;
+      if (i < n && !inTun(t + 1 / n)) { const [x2, z2] = at((i + 1) / n); deckSpan(bt, [x, z], [x2, z2], (dy + deckAt((i + 1) / n)) / 2, wide); }
+    }
+    /* towers and cables over the main span */
+    if (br.tower && br.main !== undefined) for (const tt of br.k === 'susp' ? [br.main - .12, br.main + .12] : [br.main - .1, br.main + .1]) {
+      const [x, z] = at(tt); if (x < ch.x0 || x >= ch.x0 + CS || z < ch.z0 || z >= ch.z0 + CS) continue; const fy = floorY(x, z), H = br.tower * 100, dy = deckAt(tt), px = -Math.sin(dir), pz = Math.cos(dir); if (fy > -60) continue;
+      for (const s of [-1, 1]) { cyl(bt, [x + px * s * wide * .45, Math.min(fy, -80) - 40, z + pz * s * wide * .45], [x + px * s * wide * .3, H, z + pz * s * wide * .3], 320, br.k === 'susp' && br.n.startsWith('Golden') ? '#b0432a' : '#c8c4b8', 28, 10); for (let y = fy; y < -100; y += 300) cols.push([x + px * s * wide * .45, y, z + pz * s * wide * .45, 360]); }
+      box(bt, x, H * .62, z, 400, 300, wide * .8, '#c8c4b8');
+      for (let k = 1; k <= 8; k++) for (const s of [-1, 1]) for (const w of [-1, 1]) { const ex = x + Math.cos(dir) * s * k * 900, ez = z + Math.sin(dir) * s * k * 900; cyl(bt, [x + px * w * wide * .3, H * (.95 - k * .03), z + pz * w * wide * .3], [ex + px * w * wide * .45, dy, ez + pz * w * wide * .45], 14, '#e0ddd4', 28, 4); }
+      placed = true;
+    }
+    if (br.tunnels) for (const [u, v] of br.tunnels) { const A = at(u), B = at(v); clipLine([[-A[1] / UPD, A[0] / UPD], [-B[1] / UPD, B[0] / UPD]], ch, CS, (p, q) => { berm(bt, p, q, R, cols); placed = true; }); }
+    if (placed) { const [x, z] = at(.5); ch.pois.push({ n: br.n, t: 'bridge', x: Math.min(Math.max(x, ch.x0), ch.x0 + CS), y: 0, z: Math.min(Math.max(z, ch.z0), ch.z0 + CS), f: br.f }); }
+  }
+  /* tunnels */
+  for (const tu of TUNNELS) clipLine([tu.a, tu.b], ch, CS, (p, q) => { if (floorY((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) > -60) return; if (tu.k === 'immersed') berm(bt, p, q, R, cols); ch.pois.push({ n: tu.n, t: 'tunnel', x: (p[0] + q[0]) / 2, y: floorY((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), z: (p[1] + q[1]) / 2, f: tu.f }); });
+  /* cables and pipelines */
+  for (const cb of CABLES) clipLine(cb.pts, ch, CS, (p, q) => { seabedLine(bt, p, q, cb.k === 'pipe' ? 55 : 4, cb.k === 'pipe' ? '#6a6a62' : '#2a2a2a'); ch.pois.push({ n: cb.n, t: 'cable', x: (p[0] + q[0]) / 2, y: floorY((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), z: (p[1] + q[1]) / 2, f: cb.k === 'pipe' ? PIPE_FACT : CABLE_FACT }); });
+  /* static fishing gear: gillnets, longlines and ghost nets */
+  for (const f of FISHERIES) if (rgnBox(f.box, lat, lon)) {
+    if (f.g === 'gillnet' && d < 90 && R() < .35) { const s = spot(4); if (!s) continue; const [x, fy, z] = s, a = R() * TAU, len = 2600, h = Math.min(500, -fy - 60); const P = [], I = [];
+      for (let i = 0; i <= 12; i++) { const t = i / 12, px = x + Math.cos(a) * (t - .5) * len, pz = z + Math.sin(a) * (t - .5) * len, py = floorY(px, pz); P.push(px, py, pz, px, py + h, pz); if (i < 12) { const b = i * 2; I.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); } addTo(bt, SPHL, { t: [px, py + h, pz], s: [18, 14, 18], col: C('#e8782a'), mat: 28 }); }
+      addTo(bt, { P, I, N: normalsOf(P, I) }, { col: C('#5a7a6a'), mat: 27 }); ch.nets.push({ k: 'gillnet', x, z, a, len, y0: fy, y1: fy + h, n: f.n }); ch.pois.push({ n: 'Gillnet', t: 'net', x, y: fy, z, f: FISH_FACTS.gillnet }); }
+    if (f.g === 'ghost' && R() < .3) { const x = ch.x0 + R() * CS, z = ch.z0 + R() * CS, y = -80 - R() * 300; if (floorY(x, z) < y - 200) { ch.nets.push({ k: 'ghost', x, z, y, r: 420, n: f.n }); ch.pois.push({ n: 'Ghost net', t: 'net', x, y, z, f: FISH_FACTS.ghost }); } }
+    if (f.g === 'longline' && d > 200 && R() < .45) { /* mainline at the surface with floats; branch lines with baited hooks */
+      const a = R() * TAU, x0 = ch.x0 + R() * CS, z0 = ch.z0 + R() * CS, len = CS * 1.6, deep = f.circle ? toLocalY(40) : toLocalY(120);
+      cyl(bt, [x0 - Math.cos(a) * len / 2, -30, z0 - Math.sin(a) * len / 2], [x0 + Math.cos(a) * len / 2, -30, z0 + Math.sin(a) * len / 2], 2.5, '#e8e8d8', 28, 4);
+      for (let i = 0; i < 9; i++) { const t = (i + .5) / 9 - .5, hx = x0 + Math.cos(a) * t * len, hz = z0 + Math.sin(a) * t * len, hy = deep * (.7 + R() * .3);
+        if (i % 3 === 0) addTo(bt, SPHL, { t: [hx, -10, hz], s: [40, 40, 40], col: C('#e8782a'), mat: 28 }); else { cyl(bt, [hx, -30, hz], [hx, hy, hz], 1.5, '#d8d8c8', 28, 4); addTo(bt, SPHL, { t: [hx, hy - 8, hz], s: [7, 14, 7], col: C('#c8b090'), mat: 28 }); ch.hooks.push({ x: hx, y: hy - 8, z: hz, circle: !!f.circle, n: f.n }); } }
+      ch.pois.push({ n: 'Longline', t: 'net', x: x0, y: -30, z: z0, f: FISH_FACTS.longline + (f.circle ? ' ' + FISH_FACTS.circle : '') });
+    }
+  }
+}
+
+/* ================= VESSELS ================= */
+const fishAt = (la, lo) => FISHERIES.filter(f => rgnBox(f.box, la, lo));
+function shipsTick(dt) {
+  OCN.ships = OCN.ships || [];
+  const p = $s.OP, lat = -p.z / UPD, lon = wrapLon(p.x / UPD), d = depthAt(lat, lon);
+  OCN.shT = (OCN.shT || 0) - dt;
+  if (OCN.shT <= 0) {
+    OCN.shT = 1.5;
+    /* cargo ships on nearby lanes */
+    if (OCN.ships.filter(s => s.big).length < 2) for (const ln of LANES) {
+      const nl = nearLine(ln.pts, p.x, p.z); if (nl.d > 5000) continue;
+      if (Math.random() > ln.traffic * .025) continue;
+      const k = ln.mix[Math.floor(Math.random() * ln.mix.length)], S = SHIPS[k], fwd = Math.random() < .5 ? 1 : -1, dir = nl.dir + (fwd < 0 ? Math.PI : 0), off = (fwd > 0 ? 1 : -1) * (300 + Math.random() * 1800);
+      const back = 26000, x = nl.x - Math.cos(dir) * back - Math.sin(dir) * off, z = nl.z - Math.sin(dir) * back + Math.cos(dir) * off;
+      OCN.ships.push({ k, v: Math.floor(Math.random() * 4), x, z, yaw: dir, spd: S.kn * 51.4, L: S.L * 100, B: S.B * 100, D: -toLocalY(S.D), big: 1, lane: ln.n, life: 0, sndT: 0 }); break;
+    }
+    /* fishing boats in their grounds */
+    const fs = fishAt(lat, lon);
+    if (OCN.ships.filter(s => !s.big).length < 3) for (const f of fs) {
+      if (f.g === 'trawl' && d < 600 && Math.random() < .12) { const a = Math.random() * TAU, r = 9000; OCN.ships.push({ k: 'trawl', v: Math.floor(Math.random() * 4), x: p.x - Math.cos(a) * r, z: p.z - Math.sin(a) * r, yaw: a + (Math.random() - .5) * .6, spd: SHIPS.trawl.kn * 51.4, L: 3200, B: 900, D: -toLocalY(4.5), ted: !!f.ted, fish: f.n, life: 0, sndT: 0 }); break; }
+      if (f.g === 'seine' && Math.random() < .05) { const a = Math.random() * TAU, r = 7000; OCN.ships.push({ k: 'seine', v: Math.floor(Math.random() * 3), x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r, yaw: a + 1.6, spd: SHIPS.seine.kn * 51.4, L: 7500, B: 1400, D: -toLocalY(7), fish: f.n, life: 0, sndT: 0 }); break; }
+    }
+    /* small boats along tropical and subtropical coasts */
+    if (d < 60 && Math.abs(lat) < 35 && OCN.ships.filter(s => s.k === 'panga').length < 1 && Math.random() < .08) { const a = Math.random() * TAU; OCN.ships.push({ k: 'panga', v: Math.floor(Math.random() * 4), x: p.x - Math.cos(a) * 12000, z: p.z - Math.sin(a) * 12000 + (Math.random() - .5) * 3000, yaw: a, spd: SHIPS.panga.kn * 51.4, L: 750, B: 200, D: 45, life: 0, sndT: 0 }); }
+  }
+  for (const s of OCN.ships) {
+    s.life += dt; const fx = Math.cos(s.yaw), fz = Math.sin(s.yaw);
+    if (s.k === 'panga') s.yaw += Math.sin(s.life * .4) * .08 * dt; if (s.k === 'trawl') s.yaw += Math.sin(s.life * .05) * .03 * dt;
+    if (s.k === 'seine') s.yaw += .04 * dt; /* purse seiners circle the school */
+    s.x += fx * s.spd * dt; s.z += fz * s.spd * dt;
+    /* noise: big ships rumble with blade-rate beats; small boats whine */
+    if ((s.sndT -= dt) <= 0) { s.sndT = s.k === 'panga' ? 1.2 : 2.2; snd(s.k === 'panga' ? 'outboard' : s.big ? 'shipNoise' : 'fishBoat', [s.x - fx * s.L * .45, -s.D * .6, s.z - fz * s.L * .45], { src: 'vessel' }); }
+    /* foam at the bow and stern, and propeller wash bubbles */
+    if (Math.random() < dt * (s.big ? 6 : 3)) { (OCN.fx = OCN.fx || []).push({ k: 'foam', x: s.x + fx * s.L * .5, y: 0, z: s.z + fz * s.L * .5, s0: s.B * .3, s1: s.B * 1.2, t: 0, T: 4 }); OCN.fx.push({ k: 'foam', x: s.x - fx * s.L * .5, y: 0, z: s.z - fz * s.L * .5, s0: s.B * .4, s1: s.B * 1.6, t: 0, T: 7 }); }
+    const dp = Math.hypot(s.x - p.x, s.z - p.z);
+    if (dp < 6000 && Math.random() < dt * 8) ppEmit(0, s.x - fx * s.L * .5, -s.D * .6, s.z - fz * s.L * .5, 4, { r: s.B * .3, s: 1.5 });
+    /* first sighting: add to the places discovered */
+    if (dp < s.L * .5 + 3500 && !s.seen) { s.seen = 1; const S = SHIPS[s.k], key = S.n + (s.lane ? ' · ' + s.lane : s.fish ? ' · ' + s.fish : ''); if (!OCN.disc.find(q => q.n === key)) { OCN.disc.push({ n: key, t: 'ship', lat: -s.z / UPD, lon: wrapLon(s.x / UPD) }); } ocTip(null, s.lane ? `A ${S.n.toLowerCase()} passes overhead on the ${s.lane} shipping route. ${SHIP_FACTS[s.k] || ''}` : s.k === 'trawl' ? `A trawler is dragging its net nearby. ${s.ted ? FISH_FACTS.ted : FISH_FACTS.trawl}` : s.k === 'seine' ? FISH_FACTS.seine : FISH_FACTS.panga); }
+  }
+  OCN.ships = OCN.ships.filter(s => Math.hypot(s.x - p.x, s.z - p.z) < 60000 && s.life < 240);
+  hazards(dt);
+}
+
+/* where a trawl net is: towed behind and below the boat, near the bottom on the shelf */
+function netPose(s) { const fx = Math.cos(s.yaw), fz = Math.sin(s.yaw), tow = 9000, x = s.x - fx * tow, z = s.z - fz * tow, fl = floorY(x, z); return { x, z, y: Math.max(fl + 600, toLocalY(120)), fx, fz }; }
+
+/* ================= HAZARDS ================= */
+function hazards(dt) {
+  const p = $s.OP, c = OCN.caught;
+  if (c) { holdCaught(dt); return; }
+  if ((OCN.freeT || 0) > 0) return;
+  for (const s of OCN.ships) {
+    const fx = Math.cos(s.yaw), fz = Math.sin(s.yaw), dx = p.x - s.x, dz = p.z - s.z, lx = dx * fx + dz * fz, lz = -dx * fz + dz * fx;
+    /* hull and propeller strikes */
+    if (Math.abs(lx) < s.L / 2 + p.size && Math.abs(lz) < s.B / 2 + p.size && p.y > -s.D - p.size) {
+      const prop = lx < -s.L * .38 && p.y > -s.D * .95;
+      if (OCN.hitT === undefined || OCN.hitT <= 0) { OCN.hitT = 2; $s.OP.hp -= prop ? (s.k === 'panga' ? 35 : 45) : 15; OCN.flash = .7; snd('pHurt', 'self');
+        ocTip(null, prop ? 'Propeller strike! Boat propellers are one of the biggest dangers to sea turtles near the surface. Dive when you hear an engine coming.' : 'Bumped by a hull! Stay deeper when ships pass overhead.'); }
+      p.vx += -fz * Math.sign(lz || 1) * 260; p.vz += fx * Math.sign(lz || 1) * 260; p.vy -= 120;
+    }
+    /* trawl nets: swimming into the mouth means being caught */
+    if (s.k === 'trawl') { const n = netPose(s), qx = p.x - n.x, qz = p.z - n.z, along = -(qx * n.fx + qz * n.fz), side = Math.abs(-qx * n.fz + qz * n.fx), up = Math.abs(p.y - n.y);
+      if (along > 0 && along < 4200 && side < 900 * (1 - along / 4200 * .8) && up < 500) catchTurtle({ k: 'trawl', s, ted: s.ted, deep: localToReal(n.y) }); }
+    /* purse seine: the circling net */
+  }
+  if (OCN.hitT > 0) OCN.hitT -= dt;
+  for (const ch of nearChunksOf(p.x, p.z)) {
+    for (const n of ch.nets || []) {
+      if (n.k === 'gillnet') { const qx = p.x - n.x, qz = p.z - n.z, along = qx * Math.cos(n.a) + qz * Math.sin(n.a), side = -qx * Math.sin(n.a) + qz * Math.cos(n.a); if (Math.abs(along) < n.len / 2 && Math.abs(side) < p.size + 25 && p.y > n.y0 && p.y < n.y1) catchTurtle({ k: 'gillnet', n }); }
+      else if (n.k === 'ghost' && Math.hypot(p.x - n.x, p.y - n.y, p.z - n.z) < n.r + p.size) catchTurtle({ k: 'ghost', n });
+    }
+  }
+}
+const nearChunksOf = (x, z) => { const o = []; for (const ch of OCN.chunks.values()) if (Math.abs(ch.x0 + 1200 - x) < 3600 && Math.abs(ch.z0 + 1200 - z) < 3600) o.push(ch); return o; };
+/* longline bait: biting it means being hooked (called from Eat) */
+function nearestHook(p, reach) { let best = null, bd = reach; for (const ch of nearChunksOf(p.x, p.z)) for (const h of ch.hooks || []) { const d = Math.hypot(h.x - p.x, h.y - p.y, h.z - p.z); if (d < bd) { bd = d; best = h; } } return best; }
+function biteHook(h) { $s.OP.hp -= h.circle ? 8 : 22; OCN.flash = .6; snd('pHurt', 'self'); catchTurtle({ k: 'hook', h }); }
+
+function catchTurtle(c) {
+  if (OCN.caught || (OCN.freeT || 0) > 0) return; const p = $s.OP;
+  OCN.caught = { ...c, t: 0, prog: 0, x: p.x, y: p.y, z: p.z }; $s.ODRIFT = false; snd('pHurt', 'self');
+  const msg = c.k === 'trawl' ? (c.ted ? 'Caught in a shrimp trawl! Swim toward the grid: a turtle excluder device will guide you out.' : 'Caught in a trawl net! Tap Dash (Space) again and again to struggle free before your air runs out.')
+    : c.k === 'hook' ? (c.h.circle ? 'Hooked on a longline! It is a circle hook, caught in your jaw. Struggle (tap Dash) or wait for the crew to cut you free.' : 'Hooked on a longline! Tap Dash again and again to pull free.')
+      : c.k === 'ghost' ? 'Tangled in a ghost net! Tap Dash again and again to wriggle free.' : 'Tangled in a gillnet! Tap Dash again and again to wriggle free before your air runs out.';
+  ocTip(null, msg, 5);
+}
+function holdCaught(dt) {
+  const c = OCN.caught, p = $s.OP; c.t += dt;
+  /* held in place (or dragged along with the trawl) */
+  if (c.k === 'trawl' && OCN.ships.includes(c.s)) { const n = netPose(c.s); c.x = n.x - n.fx * 3400; c.y = n.y; c.z = n.z - n.fz * 3400; }
+  p.x += (c.x - p.x) * Math.min(1, dt * 4); p.y += (c.y - p.y) * Math.min(1, dt * 4); p.z += (c.z - p.z) * Math.min(1, dt * 4); p.vx *= .5; p.vy *= .5; p.vz *= .5;
+  const struggle = keyPress(); if (struggle) { c.prog += c.k === 'ghost' ? .07 : .1; p.en = Math.max(0, p.en - 4); }
+  let free = c.prog >= 1, why = 'You struggled free!';
+  if (c.k === 'trawl' && c.ted && c.t > 3) { free = true; why = 'You slipped out through the turtle excluder device (TED) escape hatch. That is exactly what it is for.'; }
+  if (c.k === 'hook' && c.h.circle && c.t > 9) { free = true; why = 'The crew hauled in the line and cut you free with a dehooker, as the rules for this fishery require.'; }
+  if (c.k === 'trawl' && !c.ted && c.t > 25) { free = true; const bends = c.deep > 20; if (bends) { p.hp -= 25; why = `The net was hauled up and the crew released you, but coming up fast from ${Math.round(c.deep)} m gave you decompression sickness (the bends). Scientists only discovered turtles get the bends in 2014, from turtles caught in nets.`; } else why = 'The crew hauled the net up, untangled you and put you back in the sea.'; }
+  if (free) { OCN.caught = null; OCN.freeT = 6; p.vx += (Math.random() - .5) * 300; p.vz += (Math.random() - .5) * 300; ocTip(null, why, 5); }
+}
+let lastDash = false;
+function keyPress() { const now = !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || sprintBtn); const edge = now && !lastDash; lastDash = now; return edge; }
+function humanTimers(dt) { if (OCN.freeT > 0) OCN.freeT -= dt; }
+
+/* ================= DRAWING ================= */
+function drawShips(R, E, under) {
+  if (!OCN.ships) return;
+  for (const s of OCN.ships) {
+    const dx = s.x - E[0], dz = s.z - E[2]; if (Math.hypot(dx, dz) > (under ? 7000 : 14000) + s.L / 2) continue;
+    const n = node(...R(s.x, 0, s.z), -s.yaw, s.k === 'panga' ? Math.sin(s.life * 3) * .03 : 0, s.k === 'panga' ? .06 : 0);
+    part(shipMesh(s.k, s.v), n, 0, 0, 0, 0, 0, 0, 1, 1, 1);
+    if (s.k === 'trawl') { const q = netPose(s); const nn = node(...R(q.x, q.y, q.z), -s.yaw, 0, 0); part(netMesh(s.ted), nn, 0, 0, 0, 0, 0, 0, 1, 1, 1);
+      for (const sd of [-1, 1]) { const a = R(s.x - Math.cos(s.yaw) * s.L * .45, -50, s.z - Math.sin(s.yaw) * s.L * .45), b = R(q.x - Math.sin(s.yaw) * sd * 700, q.y, q.z + Math.cos(s.yaw) * sd * 700); warp(a, b); } }
+  }
+  for (const ch of OCN.chunks.values()) for (const n of ch.nets || []) if (n.k === 'ghost') part(ghostMesh(), node(...R(n.x, n.y, n.z), n.x * .001, 0, 0), 0, 0, 0, 0, 0, 0, 1, 1, 1);
+}
+let WARPM = null;
+function warp(a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz); if (!WARPM) { if (!BOXR) prims(); const bt = batch(); addTo(bt, BOXR, { col: [1, 1, 1], mat: 28 }); WARPM = bake(bt); G3.perm.push(...WARPM); } const yaw = Math.atan2(dz, dx), pitch = Math.atan2(dy, Math.hypot(dx, dz)); part(WARPM, node((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, -yaw, 0, pitch), 0, 0, 0, 0, 0, 0, L, 3, 3, [.15, .15, .15]); }
+
+/* ================= MAP ================= */
+function mapHuman(g, X, Y, ppd) {
+  g.save(); g.lineWidth = Math.max(1, Math.min(3, ppd * .08));
+  g.strokeStyle = 'rgba(255,210,122,.45)'; g.setLineDash([6, 5]);
+  for (const ln of LANES) { g.beginPath(); ln.pts.forEach(([la, lo], i) => { const x = X(lo), y = Y(la); if (i && Math.abs(lo - ln.pts[i - 1][1]) > 180) g.moveTo(x, y); else if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); }
+  g.setLineDash([]);
+  if (ppd > 6) {
+    g.fillStyle = 'rgba(255,140,80,.55)'; for (const f of OILFIELDS) { const [a, b, c, d] = f.box; g.fillRect(X(c), Y(b), (d - c) * ppd, (b - a) * ppd); }
+    g.fillStyle = 'rgba(160,230,255,.6)'; for (const w of WINDFARMS) { const [a, b, c, d] = w.box; g.fillRect(X(c), Y(b), Math.max(3, (d - c) * ppd), Math.max(3, (b - a) * ppd)); }
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; for (const br of BRIDGES) { g.beginPath(); g.moveTo(X(br.a[1]), Y(br.a[0])); g.lineTo(X(br.b[1]), Y(br.b[0])); g.stroke(); }
+    g.setLineDash([3, 3]); for (const tu of TUNNELS) { g.beginPath(); g.moveTo(X(tu.a[1]), Y(tu.a[0])); g.lineTo(X(tu.b[1]), Y(tu.b[0])); g.stroke(); } g.setLineDash([]);
+  }
+  g.restore();
+}
+
+/* test hook: place a vessel near the turtle, or list nearby structures */
+window.__hum = {
+  ship(k, ahead = 9000, side = 0, opts = {}) { OCN.ships = OCN.ships || []; const p = $s.OP, S = SHIPS[k], a = p.yaw; const s = { k, v: 0, x: p.x + Math.cos(a) * ahead - Math.sin(a) * side, z: p.z + Math.sin(a) * ahead + Math.cos(a) * side, yaw: a + Math.PI, spd: S.kn * 51.4, L: S.L * 100, B: S.B * 100, D: -toLocalY(S.D), big: 'ctbrv'.includes(k) ? 1 : 0, life: 0, sndT: 0, ...opts }; OCN.ships.push(s); return s; },
+  ships: () => (OCN.ships || []).map(s => ({ k: s.k, d: Math.round(Math.hypot(s.x - $s.OP.x, s.z - $s.OP.z)), lane: s.lane })),
+  near: () => { const o = []; for (const ch of OCN.chunks.values()) { for (const r of ch.rigs || []) o.push(r[2]); for (const q of ch.pois) if (['bridge', 'tunnel', 'cable', 'net', 'rig', 'wind'].includes(q.t)) o.push(q.t + ':' + q.n); } return [...new Set(o)]; },
+  rig: () => { for (const ch of OCN.chunks.values()) for (const r of ch.rigs || []) return r; return null; },
+  caught: () => OCN.caught && { k: OCN.caught.k, prog: OCN.caught.prog, t: OCN.caught.t },
+  fy: (x, z) => floorY(x, z),
+};
+
 /* ===== journal.js ===== */
 /* First Tide - journal.js
    The Field Journal: every species you see or hear (through the hydrophone) is logged with where and when,
@@ -2353,7 +2947,7 @@ const nameOf = id => SPECIES[id] ? SPECIES[id].n : EXTRA[id] || id;
 /* log a sighting or a sound; the first time is announced */
 function jLog(id, how, kind) {
   const p = $s.OP; if (!p || !id) return;
-  const sp = SPECIES[id]; if (sp && (sp.t === 'plastic' || sp.bad)) return;
+  const sp = SPECIES[id]; if (sp && (sp.t === 'plastic' || sp.bad)) return; if (!sp && !EXTRA[id]) return;
   const J = OCN.journal || (OCN.journal = {}), day = Math.floor(p.age) + 1;
   let e = J[id];
   if (!e) {
@@ -2440,6 +3034,8 @@ function ocFood(){const p=$s.OP,fx=Math.cos(p.pitch)*Math.cos(p.yaw),fy=Math.sin
   for(const e of OCN.ents){const sp=e.sp;if(!sp.e)continue;const pts=e.mem||[e];for(const m of pts){const dx=m.x-p.x,dy=m.y-p.y,dz=m.z-p.z,d=Math.hypot(dx,dy,dz);if(d<bd&&(dx*fx+dy*fy+dz*fz)/(d||1)>-.2){bd=d;best={m,sp,d}}}}return best}
 function ocEat(){const p=$s.OP;if(!p||$s.phase!=='ocean'||p.hp<=0)return 'off';if((OCN.eatCd||0)>0)return 'cd';OCN.eatCd=.6;
   const f=ocFood(),reach=p.size*6+260;
+  /* baited longline hooks look exactly like food: biting one means being hooked */
+  {const h=nearestHook(p,reach);if(h&&(!f||Math.hypot(h.x-p.x,h.y-p.y,h.z-p.z)<f.d)){p.yaw=Math.atan2(h.z-p.z,h.x-p.x);snd('pLunge','self');biteHook(h);return 'hook'}}
   if(f&&f.d<reach+f.sp.L){const dx=f.m.x-p.x,dy=f.m.y-p.y,dz=f.m.z-p.z,d=f.d||1;p.yaw=Math.atan2(dz,dx);p.pitch=clamp(Math.atan2(dy,Math.hypot(dx,dz)),-1.3,1.3);
     const v=Math.max(320,d*3.2);p.vx=dx/d*v;p.vy=dy/d*v;p.vz=dz/d*v;OCN.lunge=.55;snd('pLunge','self');return 'lunge'}
   const lat=-p.z/UPD,lon=wrapLon(p.x/UPD),fl=floorY(p.x,p.z),bio=biomeAt(lat,lon,depthAt(lat,lon));
@@ -2593,7 +3189,7 @@ function ocUpdate(dt){
   OCN.saveT-=dt;if(OCN.saveT<=0){OCN.saveT=10;ocSave()}
   chunksUpdate();
   if(!$s.ODRIFT){OCN.spawnT-=dt;if(OCN.spawnT<=0){OCN.spawnT=.35;spawnLife()}}else OCN.ents=OCN.ents.filter(e=>e.dist<2500);
-  updateLife(dt);fxUpdate(dt);ppUpdate(dt);stationsTick(dt);pingsTick(dt);journalTick(dt);
+  updateLife(dt);fxUpdate(dt);ppUpdate(dt);shipsTick(dt);humanTimers(dt);stationsTick(dt);pingsTick(dt);journalTick(dt);
   if(OCN.vents.length&&Math.random()<dt*20){for(const v of OCN.vents)if(Math.hypot(v[0]-p.x,v[2]-p.z)<3000){OCN.bub=OCN.bub||[];OCN.bub.push([v[0]+(Math.random()-.5)*60,v[1],v[2]+(Math.random()-.5)*60,2+Math.random()*4])}}
   if(OCN.bub){for(const b of OCN.bub)b[1]+=(40+b[3]*8)*dt;OCN.bub=OCN.bub.filter(b=>b[1]<-2).slice(-300)}
   if(p.hp<=0)ocDie('hurt');
@@ -2685,7 +3281,12 @@ function worldBuild(){
 }
 function sampleGrid(arr,lat,lon){const W=WD.W,H=WD.H,fx=(wrapLon(lon)+180)*4-.5,fy=(90-lat)*4-.5,x0=Math.floor(fx),y0=clamp(Math.floor(fy),0,H-2),tx=fx-x0,ty=clamp(fy-y0,0,1);
   const xa=((x0%W)+W)%W,xb=(xa+1)%W,a=arr[y0*W+xa],b=arr[y0*W+xb],c=arr[(y0+1)*W+xa],d=arr[(y0+1)*W+xb];return a+(b-a)*tx+(c-a)*ty+(a-b-c+d)*tx*ty}
-const depthAt=(lat,lon)=>sampleGrid(WD.dep,lat,lon);
+/* the world grid is ~28 km per cell, which closes narrow real straits; carve them back with their real width and depth */
+const STR=STRAITS.map(st=>{const la=st.pts.map(q=>q[0]),lo=st.pts.map(q=>q[1]),pad=st.w/111;return {...st,b:[Math.min(...la)-pad,Math.max(...la)+pad,Math.min(...lo)-pad*1.5,Math.max(...lo)+pad*1.5]}});
+function straitDepth(lat,lon){let best=0;for(const st of STR){const b=st.b;if(lat<b[0]||lat>b[1]||lon<b[2]||lon>b[3])continue;const kx=111*Math.cos(lat*Math.PI/180),h=st.w/2;
+  for(let i=0;i<st.pts.length-1;i++){const [a0,o0]=st.pts[i],[a1,o1]=st.pts[i+1],ax=(o1-o0)*kx,ay=(a1-a0)*111,px=(lon-o0)*kx,py=(lat-a0)*111,l2=ax*ax+ay*ay||1,t=Math.max(0,Math.min(1,(px*ax+py*ay)/l2)),d=Math.hypot(px-ax*t,py-ay*t);
+    if(d<h)best=Math.max(best,st.d*Math.sqrt(1-(d/h)**2))}}return best}
+const depthAt=(lat,lon)=>{const d=sampleGrid(WD.dep,lat,lon);return d>=60?d:Math.max(d,straitDepth(lat,lon))};
 function currentAt(lat,lon){const fx=(wrapLon(lon)+179)/2,fy=(89-lat)/2,x0=Math.floor(fx),y0=clamp(Math.floor(fy),0,WD.CH-2),tx=fx-x0,ty=clamp(fy-y0,0,1),CW=WD.CW;
   const s=(A)=>{const xa=((x0%CW)+CW)%CW,xb=(xa+1)%CW,a=A[y0*CW+xa],b=A[y0*CW+xb],c=A[(y0+1)*CW+xa],d=A[(y0+1)*CW+xb];return a+(b-a)*tx+(c-a)*ty+(a-b-c+d)*tx*ty};return [s(WD.cu),s(WD.cv)]}
 const realToLocal=m=>m>=0?-100*(3.2+6.6*Math.log(1+m/12)):100*(.3+Math.min(6,-m*.12));
@@ -2786,6 +3387,11 @@ function chunkFeatures(ch){
   /* cleaning stations: a coral head where cleaner fish wait for clients (placed last so reef layouts stay the same) */
   if((bio==='reef'&&R()<.6)||(bio==='sand'&&R()<.15))place(1,(x,y,z)=>{rock(bt,R,x,y,z,48+R()*22,cols);for(let i=0;i<9;i++){const qx=x+(R()-.5)*160,qz=z+(R()-.5)*160;coral(bt,R,qx,fy(qx,qz),qz,atl,cols,ch)}
     ch.stations.push({x:ch.x0+x,y:y+70,z:ch.z0+z});ch.pois.push({n:'Cleaning station',t:'clean',x:ch.x0+x,y,z:ch.z0+z,f:'Cleaner fish wait here to pick algae and parasites off visiting turtles. Stay still nearby to get your shell cleaned.'})},120);
+  /* the human ocean: rigs, turbines, bridges, tunnels, cables and fishing gear */
+  {const hb=batch(),hc=[];humanFeatures(ch,hb,CS,hc);
+    /* built in world coordinates; chunk meshes are stored relative to the chunk corner */
+    for(const g of hb.gs){if(!g.I.length)continue;for(let i=0;i<g.P.length;i+=3){g.P[i]-=ch.x0;g.P[i+2]-=ch.z0}bt.gs.push(g)}bt.gs.push({P:[],N:[],C:[],M:[],I:[]});
+    for(const c of hc)cols.push([c[0]-ch.x0,c[1],c[2]-ch.z0,c[3]])}
   ch.feat=bake(bt);for(const m of ch.feat)G3.owned.pop();
   ch.cols=cols.map(c=>[ch.x0+c[0],c[1],ch.z0+c[2],c[3]]);
 }
@@ -2807,9 +3413,11 @@ function habY(sp,x,z,f){const h=sp.h;
   if(h==='deep')return f+80+Math.random()*300;
   return clamp(-150-Math.random()*1600,f+200,-80)}
 function spawnLife(){
-  const p=$s.OP,lat=-p.z/UPD,lon=wrapLon(p.x/UPD),reg=regionAt(lat,lon),list=LIFE[reg].split(' '),d=depthAt(lat,lon),bio=biomeAt(lat,lon,d),sd=sargDensity(lat,lon);
+  const p=$s.OP,lat=-p.z/UPD,lon=wrapLon(p.x/UPD),reg=regionAt(lat,lon),list=LIFE[reg].split(' '),d=depthAt(lat,lon),sd=sargDensity(lat,lon);let bio=biomeAt(lat,lon,d);
   let n=0;for(const e of OCN.ents)if(Math.hypot(e.x-p.x,e.z-p.z)<4200)n++;
   /* real seas are busy: reefs and seagrass teem, the shelf is lively, the open ocean has fewer but bigger animals */
+  /* oil platforms and wind turbine foundations work as artificial reefs: fish crowd around them */
+  if(bio!=='reef'&&nearChunks(p.x,p.z).some(c=>(c.rigs||[]).some(r=>Math.hypot(r[0]-p.x,r[1]-p.z)<3500)))bio='reef';
   const cap=bio==='reef'?34:bio==='kelp'||bio==='grass'?26:d<120?22:d<400?18:13;if(n>=cap)return;if(n<cap*.6&&!OCN.sp2){OCN.sp2=1;spawnLife();OCN.sp2=0}
   const ok=id=>{const s=SPECIES[id],h=s.h;if(h==='reef')return bio==='reef';if(h==='kelp')return bio==='kelp';if(h==='floor')return d<120&&bio!=='deep';if(h==='grass')return bio==='grass'||bio==='reef'||(d<40&&bio!=='deep');if(h==='sarg')return sd>0;if(h==='cold')return Math.abs(lat)>35;if(h==='deep')return d>800;return true};
   let pool=list.filter(ok);if(d>800&&Math.random()<.25)pool=DEEP_LIFE.slice();if(!pool.length)return;
@@ -3091,7 +3699,7 @@ function styleClose(keep) {
 /* ===== render-ocean.js ===== */
 /* First Tide - render-ocean.js
    Ocean rendering: cameras, the frame (light absorption, fog, Snell's window, particles, FX), creature/player drawing, ocean HUD and world map. */
-const PINGC={whistle:[.4,1,1],clicks:[.4,1,1],squawk:[.4,1,1],dBlow:[.4,1,1],orca:[1,.55,.9],humpSong:[.75,.6,1],humpCall:[.75,.6,1],hBlow:[.75,.6,1],shrimp:[1,.88,.4],bark:[1,.7,.45],dugong:[.6,1,.6]};
+const PINGC={shipNoise:[1,.45,.3],fishBoat:[1,.55,.35],outboard:[1,.65,.4],whistle:[.4,1,1],clicks:[.4,1,1],squawk:[.4,1,1],dBlow:[.4,1,1],orca:[1,.55,.9],humpSong:[.75,.6,1],humpCall:[.75,.6,1],hBlow:[.75,.6,1],shrimp:[1,.88,.4],bark:[1,.7,.45],dugong:[.6,1,.6]};
 const pingCol=k=>PINGC[k]||[.6,1,.7];
 const smoothstep2=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 
@@ -3114,7 +3722,7 @@ function ocRender(){
   let {E,f}=ocCamera();if(XE){E=XE.E;f=XE.z.map(v=>-v)}
   const under=E[1]<0,lat=-p.z/UPD,lon=wrapLon(p.x/UPD),al=Math.abs(lat);
   const fwd=XE||($s.OCAM==='eye'&&$s.phase!=='ostyle')?f:[p.x-E[0],p.y-E[1]+p.size-($s.phase==='ostyle'?Math.hypot(p.x-E[0],p.z-E[2])*.62:0),p.z-E[2]],fl=Math.hypot(...fwd),fn=fwd.map(v=>v/fl);
-  const eyeCam=!!XE||($s.OCAM==='eye'&&$s.phase!=='ostyle'),fov=eyeCam?1.35:1.15,as=W/Hh,V=XE?axesView(XE.x,XE.y,XE.z,[0,0,0]):lookAt([0,0,0],fn,[0,1,0]),PM=XT?xrProj(XT.P,.4,14000):persp(fov,as,.4,14000),VP=mat4mul(PM,V.m);
+  const eyeCam=!!XE||($s.OCAM==='eye'&&$s.phase!=='ostyle'),fov=eyeCam?1.35:1.15,as=W/Hh,V=XE?axesView(XE.x,XE.y,XE.z,[0,0,0]):lookAt([0,0,0],fn,[0,1,0]),PM=XT?xrProj(XT.P,E[1]<0?.4:2.5,E[1]<0?14000:40000):persp(fov,as,E[1]<0?.4:2.5,E[1]<0?14000:40000),VP=mat4mul(PM,V.m);
   const SF=XT?skyFrame(V,XT.P):{F:V.z.map(v=>-v),tx:Math.tan(fov/2)*as,ty:Math.tan(fov/2)};
   const warm=al<25?1:al<40?.55:.15,surfC=mixc(lin('#1d7a90'),lin('#2a9fb2'),warm),deepC=lin('#05233a'),depthE=Math.max(0,-E[1]);
   SND.lis={x:E[0],y:E[1],z:E[2],yaw:Math.atan2(fn[2],fn[0]),under,upm:100,map:false};
@@ -3127,7 +3735,7 @@ function ocRender(){
   const dReal=depthAt(lat,lon),murk=clamp((dReal<60?(inBox(REEF_BOX,lat,lon)&&Math.abs(lat)<30?.15:.6):dReal<250?.3:0)+(al>32?.45:0),0,1),turb=.85+murk*1.3;
   const waterC=mixc(surfC,lin('#2e6a58'),murk*.55),fogC=under?waterC:lin('#b8d6e6'),L=[.3,.85,.4].map(v=>v/Math.hypot(.3,.85,.4));
   const LC=under?[1.35,1.35,1.28]:[2.3,2.15,1.9];
-  const sky=under?mixc(waterC,[.45,.62,.66],.45):[.3,.38,.52],gnd=under?waterC.map(v=>v*.3):[.12,.1,.08],fd=under?.00026+murk*.0009:.00012;
+  const sky=under?mixc(waterC,[.45,.62,.66],.45):[.3,.38,.52],gnd=under?waterC.map(v=>v*.3):[.12,.1,.08],fd=under?.00026+murk*.0009:.00005;
   /* Beer-Lambert absorption coefficients per metre (red goes first), exp2 haze from suspended particles, and how deep the eye is in real metres */
   const ABS=[.45,.12,.05],fog2=under?.00034+murk*.0005:0,camD=under?localToReal(E[1]):0;
   /* through the turtle's eyes: its colour vision, switching to dim-light vision as sunlight fades with depth; short-sighted above water */
@@ -3154,6 +3762,7 @@ function ocRender(){
   const jel=[];
   for(const e of OCN.ents){if(!vis(e.cx??e.x,e.cz??e.z,e.sp.L*4))continue;if(e.sp.t==='jelly'||e.sp.t==='plastic'){jel.push(e);continue}
     if(e.mem)for(const m of e.mem)drawEnt(e,m.x,m.y,m.z,m.ph,R,m.yaw,m.pitch,m.roll);else drawEnt(e,e.x,e.y,e.z,e.ph,R,undefined,undefined,e.roll)}
+  drawShips(R,E,under);
   if(!eyeCam)drawPlayerTurtle(R);
   if(OCN.bub)for(const b of OCN.bub)part(G3.bubM,node(...R(b[0],b[1],b[2])),0,0,0,0,0,0,b[3],b[3],b[3],[.8,.95,1],.7,1);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
@@ -3273,11 +3882,12 @@ function wmDraw(){
   g.fillStyle='rgba(220,240,255,.55)';for(const [n,la,lo] of OCL){if(WM.z<1.5&&n.length>14&&!n.includes('Ocean'))continue;g.fillText(n,X(lo),Y(la))}
   const trail=OCN.trail;g.strokeStyle='#ffd27a';g.lineWidth=2;g.beginPath();trail.forEach(([la,lo],i)=>{const x=X(lo),y=Y(la);if(i&&Math.abs(lo-trail[i-1][1])>180)g.moveTo(x,y);else i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
   for(const b of BEACHES){const [la,lo]=BEACH_GEO[b.id];const x=X(lo),y=Y(la);g.fillStyle='#ffb070';g.beginPath();g.arc(x,y,4,0,TAU);g.fill();if(WM.z>3){g.fillStyle='#fff';g.fillText(b.name,x+7,y+4)}}
+  mapHuman(g,X,Y,ppd);
   for(const nm of NAMED){const x=X(nm.lon),y=Y(nm.lat),found=OCN.disc.find(d=>d.n===nm.n);g.fillStyle=found?'#7dffb0':'rgba(255,255,255,.6)';g.save();g.translate(x,y);g.rotate(Math.PI/4);g.fillRect(-3.5,-3.5,7,7);g.restore();if(WM.z>5){g.fillStyle='rgba(255,255,255,.85)';g.fillText(nm.n,x+7,y+4)}}
   for(const dd of OCN.disc){if(NAMED.find(n=>n.n===dd.n))continue;const x=X(dd.lon),y=Y(dd.lat);g.fillStyle='#7dffb0';g.beginPath();g.arc(x,y,3,0,TAU);g.fill()}
   const pl=-$s.OP.z/UPD,plo=wrapLon($s.OP.x/UPD),px=X(plo),py=Y(pl);g.save();g.translate(px,py);g.rotate($s.OP.yaw);g.fillStyle='#fff';g.strokeStyle='#0b2440';g.lineWidth=2;g.beginPath();g.moveTo(11,0);g.lineTo(-7,-7);g.lineTo(-3,0);g.lineTo(-7,7);g.closePath();g.fill();g.stroke();g.restore();
   g.strokeStyle='rgba(255,255,255,.7)';g.beginPath();g.arc(px,py,14+3*Math.sin(performance.now()/300),0,TAU);g.stroke();
-  const reg=regionAt(pl,plo);$('wmInfo').innerHTML=WM.sel?WM.sel:`<b>You are here:</b> ${esc(placeName(pl,plo,reg))}<br>${fmtLL(pl,plo)} · ${fmtAge($s.OP)} · ${Math.round($s.OP.dist).toLocaleString()} km travelled · ${OCN.disc.length} discoveries<br><span class="dim2">Arrows show surface currents. Orange: nesting beaches. Diamonds: famous sites (green once discovered).</span>`;
+  const reg=regionAt(pl,plo);$('wmInfo').innerHTML=WM.sel?WM.sel:`<b>You are here:</b> ${esc(placeName(pl,plo,reg))}<br>${fmtLL(pl,plo)} · ${fmtAge($s.OP)} · ${Math.round($s.OP.dist).toLocaleString()} km travelled · ${OCN.disc.length} discoveries<br><span class="dim2">Arrows show surface currents. Orange: nesting beaches. Diamonds: famous sites (green once discovered). Dashed: shipping lanes. White: bridges, dotted: tunnels. Orange: oil and gas fields. Pale blue: wind farms (zoom in).</span>`;
 }
 function wmPick(cx,cy){const c=$('wmc'),r=c.getBoundingClientRect(),ppd=WM.z*r.width/360,lo=wrapLon(WM.lon+(cx-r.left-r.width/2)/ppd),la=clamp(WM.lat-(cy-r.top-r.height/2)/ppd,-89,89);
   const d=depthAt(la,lo),reg=regionAt(la,lo),[u,v]=currentAt(la,lo),sp=Math.hypot(u,v);

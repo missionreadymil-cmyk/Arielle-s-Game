@@ -76,6 +76,13 @@ const VOX={
  dugong:{w:140,play(o,t){const n=Math.floor(rnd(2,6));for(let i=0;i<n;i++)tone(o,t+i*.09,.06,'sine',[[0,rnd(3000,5000)],[.06,rnd(5000,8000)]],0,0,.005,.03,.7);return n*.09+.1}},
  /* fish */
  grunt:{w:130,play(o,t){const d=rnd(.08,.25);pulses(o,t,d,rnd(25,45),rnd(25,45),.006,60,1,rnd(140,260));return d+.1}},
+ /* ships: large container ships and tankers radiate about 186 dB re 1 µPa (McKenna et al. 2012): a deep engine rumble,
+    propeller blade-rate beats and a cavitation hiss; low frequencies carry for many kilometres */
+ shipNoise:{w:186,a:90,play(o,t){nb(o,t,2.4,'lowpass',150,0,.5,.7,1);pulses(o,t,2.4,6.5,6.5,.03,30,.45);tone(o,t,2.4,'sine',[[0,46],[2.4,47]],0,0,.5,.7,.5);nb(o,t,2.4,'bandpass',1900,.8,.5,.7,.12);return 2.6}},
+ /* fishing boats: a diesel thrum, around 175 dB underwater */
+ fishBoat:{w:176,a:88,play(o,t){tone(o,t,2,'sawtooth',[[0,58],[2,61]],170,1.2,.3,.4,.55);nb(o,t,2,'lowpass',320,0,.3,.4,.6);return 2.2}},
+ /* small outboard engines: a high whine, around 170 dB underwater; fast boats are a major cause of turtle injuries */
+ outboard:{w:172,a:96,play(o,t){const f=rnd(150,190);tone(o,t,1.3,'sawtooth',[[0,f],[1.3,f*1.08]],900,1.5,.15,.3,.6,[5,4]);nb(o,t,1.3,'bandpass',2600,.9,.15,.3,.2);return 1.4}},
  boom:{w:142,play(o,t){tone(o,t,.25,'sine',[[0,rnd(70,95)],[.25,rnd(55,70)]],0,0,.02,.3,1);return .6}},
  crunch:{w:132,play(o,t){const n=Math.floor(rnd(3,7));for(let i=0;i<n;i++)nb(o,t+i*rnd(.06,.12),.02,'bandpass',rnd(2200,4200),1.4,.001,.03,1);return n*.12}},
  whoop:{w:126,play(o,t){tone(o,t,.22,'sine',[[0,rnd(250,350)],[.22,rnd(700,950)]],0,0,.02,.05,.8);return .3}},

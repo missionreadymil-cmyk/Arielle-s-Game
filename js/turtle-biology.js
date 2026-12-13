@@ -7,6 +7,7 @@ import { mFlipper, mTurtle } from './meshes.js';
 import { blip, snd } from './audio-vox.js';
 import { OCN, biomeAt, chunksUpdate, currentAt, delMesh, depthAt, floorY, fxUpdate, localToReal, nearChunks, nearestStation, pingsTick, placeName, ppEmit, ppUpdate, regionAt, seaSurfaceTemp, spawnLife, stationsTick, updateLife, waterTemp, worldBuild } from './world-ocean.js';
 import { journalTick } from './journal.js';
+import { biteHook, humanTimers, nearestHook, shipsTick } from './human.js';
 import { art, joy, keys, ocTip, sprintBtn, toMenu } from './main.js';
 
 /* ---------- life stages (straight carapace length, field guides) and diet ---------- */
@@ -44,6 +45,8 @@ function ocFood(){const p=$s.OP,fx=Math.cos(p.pitch)*Math.cos(p.yaw),fy=Math.sin
   for(const e of OCN.ents){const sp=e.sp;if(!sp.e)continue;const pts=e.mem||[e];for(const m of pts){const dx=m.x-p.x,dy=m.y-p.y,dz=m.z-p.z,d=Math.hypot(dx,dy,dz);if(d<bd&&(dx*fx+dy*fy+dz*fz)/(d||1)>-.2){bd=d;best={m,sp,d}}}}return best}
 export function ocEat(){const p=$s.OP;if(!p||$s.phase!=='ocean'||p.hp<=0)return 'off';if((OCN.eatCd||0)>0)return 'cd';OCN.eatCd=.6;
   const f=ocFood(),reach=p.size*6+260;
+  /* baited longline hooks look exactly like food: biting one means being hooked */
+  {const h=nearestHook(p,reach);if(h&&(!f||Math.hypot(h.x-p.x,h.y-p.y,h.z-p.z)<f.d)){p.yaw=Math.atan2(h.z-p.z,h.x-p.x);snd('pLunge','self');biteHook(h);return 'hook'}}
   if(f&&f.d<reach+f.sp.L){const dx=f.m.x-p.x,dy=f.m.y-p.y,dz=f.m.z-p.z,d=f.d||1;p.yaw=Math.atan2(dz,dx);p.pitch=clamp(Math.atan2(dy,Math.hypot(dx,dz)),-1.3,1.3);
     const v=Math.max(320,d*3.2);p.vx=dx/d*v;p.vy=dy/d*v;p.vz=dz/d*v;OCN.lunge=.55;snd('pLunge','self');return 'lunge'}
   const lat=-p.z/UPD,lon=wrapLon(p.x/UPD),fl=floorY(p.x,p.z),bio=biomeAt(lat,lon,depthAt(lat,lon));
@@ -197,7 +200,7 @@ export function ocUpdate(dt){
   OCN.saveT-=dt;if(OCN.saveT<=0){OCN.saveT=10;ocSave()}
   chunksUpdate();
   if(!$s.ODRIFT){OCN.spawnT-=dt;if(OCN.spawnT<=0){OCN.spawnT=.35;spawnLife()}}else OCN.ents=OCN.ents.filter(e=>e.dist<2500);
-  updateLife(dt);fxUpdate(dt);ppUpdate(dt);stationsTick(dt);pingsTick(dt);journalTick(dt);
+  updateLife(dt);fxUpdate(dt);ppUpdate(dt);shipsTick(dt);humanTimers(dt);stationsTick(dt);pingsTick(dt);journalTick(dt);
   if(OCN.vents.length&&Math.random()<dt*20){for(const v of OCN.vents)if(Math.hypot(v[0]-p.x,v[2]-p.z)<3000){OCN.bub=OCN.bub||[];OCN.bub.push([v[0]+(Math.random()-.5)*60,v[1],v[2]+(Math.random()-.5)*60,2+Math.random()*4])}}
   if(OCN.bub){for(const b of OCN.bub)b[1]+=(40+b[3]*8)*dt;OCN.bub=OCN.bub.filter(b=>b[1]<-2).slice(-300)}
   if(p.hp<=0)ocDie('hurt');

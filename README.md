@@ -36,6 +36,14 @@ First Tide runs in VR through WebXR, the browser's built-in VR support (Meta Que
 - **Hydrophone and Field Journal:** Listen mode shows sounds as expanding rings in 3D, with arrows for sounds off screen. Every animal you see or hear is logged with where and when you found it, plus a fact card.
 - **Turtle eyes:** the eye view shows the world the way a sea turtle sees it. In daylight its cones and coloured oil droplets peak around 580 nm, so yellow-greens look brighter, deep blues darker and colours more distinct. Loggerheads, ridleys and leatherbacks miss the deepest violets, and leatherbacks also see less red. In dim light (night on the beach, or deep water) vision shifts toward blue-violet with little colour, like real hatchlings. The rigid round lens focuses underwater but leaves turtles short-sighted in air, so on the beach and with the head out of the water, things more than a few metres away are blurred. Tap **Turtle eyes** (or T) to switch to **Human eyes** and compare: human colours, like a diver with a mask, and sharp in air. Turtle colours also apply in the Behind camera; the short-sighted blur is only in the turtle's own Eyes view.
 - **Depth limits:** each species has its real routine depth and its deepest recorded dive (leatherback 1,344 m; loggerhead ~313 m; green and olive ridley ~290 m; Kemp's ridley ~300 m, usually < 50 m). Hatchlings stay within a few metres and can reach about 15 m. Both limits grow with your turtle's size. Past the routine depth your air runs out faster; past the record, pressure and lack of oxygen hurt fast. The Depth gauge and readout show real metres, and the journal records your deepest dive.
+- **The human ocean** (real-world data in `js/human-data.js`):
+  - *Shipping lanes:* container ships, tankers, bulk carriers, car carriers and cruise ships on the real routes and chokepoints (Suez, Malacca, Panama, Hormuz, Dover, the Cape, transpacific and more), at true size and speed. They are loud (about 186 dB underwater) and dangerous: hull and propeller strikes are real turtle killers, so dive when you hear one.
+  - *Fishing:* shrimp and bottom trawlers dragging nets (US and Mexican shrimp trawls carry turtle excluder devices that let you out), longlines with baited hooks (circle hooks in the Hawaii and US Atlantic fisheries), gillnets on coasts, ghost nets in the Arafura Sea and North Pacific, tuna purse seiners, and small fast boats along tropical coasts.
+  - *Offshore energy:* oil and gas platforms in the real fields (Gulf of Mexico, North Sea, Campos/Santos, Persian Gulf, Niger Delta, Angola, Bass Strait and more), with steel legs covered in marine growth and fish crowding around them like reefs; deepwater spars and FPSOs; seabed pipelines; and operating offshore wind farms (Hornsea, Dogger Bank, Block Island, Hywind floating turbines and more).
+  - *Bridges and tunnels:* 19 famous sea crossings (Chesapeake Bay Bridge–Tunnel, Øresund, Great Belt, Hong Kong–Zhuhai–Macau, Golden Gate, Akashi Kaikyō, 1915 Çanakkale and more), immersed-tube tunnels under rock-armoured berms, and bored tunnels like the Channel Tunnel noted far below the seabed. Narrow real straits that the coarse world grid had closed (Øresund, Great Belt, Golden Gate, Bosphorus, Akashi and others) are carved back with their real width and depth.
+  - *Subsea cables and pipelines* lie along the seabed on approximate real routes.
+  - The world map shows lanes, fields, wind farms, bridges and tunnels.
+  - Hulls, legs, piers and towers are true size; like the rest of the world, the distances between them are squeezed to fit the compressed map.
 - **Light with depth:** clear and blue through the top few tens of metres, dusky by ~200 m (the end of the sunlit zone), near black past ~600 m, with flashes of bioluminescent plankton in the deep. Murky coastal water darkens sooner.
 - **Light:** Beer-Lambert colour absorption (red fades first), dual-layer caustics on the seafloor and your shell, volumetric light shafts, exp² haze, plus bubbles and sand or silt puffs. On the beach, wet sand stays glassy after each wave and then dries.
 
@@ -62,11 +70,13 @@ js/turtle-biology.js  the player turtle: save/load, start, stroke physics, buoya
                       shell fouling + cleaning, sleep, breath, hunger, energy, eating, injury
 js/journal.js         Field Journal: species seen/heard, places, turtle record
 js/style.js           turtle styling: shell designs, species palettes, look codes, style screen
+js/human-data.js      real-world human ocean: shipping lanes, fisheries, oil and wind fields, bridges, tunnels, cables, straits
+js/human.js           ships and fishing boats, nets and hooks, platforms, turbines, bridges, tunnels, cables, map layer
 js/xr.js              VR: WebXR session, per-eye cameras at turtle scale, gaze steering, controllers, floating status panel
 js/render-ocean.js    ocean frame, cameras, creature + player drawing, ocean HUD, world map
 tools/build-single.mjs  rebuilds first-tide-single.html from the modules (node tools/build-single.mjs)
 ```
 
-Each module imports exactly the names it uses. Anything that more than one module reassigns lives on `$s` in `js/state.js`, because ES module imports are read-only.
+Each module imports exactly the names it uses, and top-level names must be unique across modules (the single-file build joins them into one scope). Anything that more than one module reassigns lives on `$s` in `js/state.js`, because ES module imports are read-only.
 
 After changing any module, run `node tools/build-single.mjs` to refresh the single-file version.

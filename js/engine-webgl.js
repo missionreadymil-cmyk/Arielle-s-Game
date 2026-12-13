@@ -168,6 +168,14 @@ export function glInit(){
       else if(m>23.5&&m<24.5){col*=.9+.15*noise(o.xz*.3+o.y*.3);spec=.5;rough=40.;}
       else if(m>24.5&&m<25.5){float nn=noise(o.xz*.4+o.y*.4);col*=.7+.45*nn;col=mix(col,col.gbr*.9+.1,smoothstep(.75,.95,noise(o.xz*.07+o.y*.05))*.35);sss=.5;spec=.25;}
       else if(m>13.5&&m<14.5){col*=.8+.3*noise(o.xy*2.5+o.z*2.)+.08*noise(o.yz*9.);spec=.06;rough=8.;sss=.3;}
+      /* human-made: 26 ship hull steel (plate seams, slime band at the waterline), 27 netting, 28 paint/concrete, 29 rig steel under marine growth */
+      else if(m>25.5&&m<26.5){float sx=abs(fract(o.x*.001)-.5),sy=abs(fract(o.y*.0035)-.5);col*=1.-.16*smoothstep(.485,.5,max(sx,sy));float wl=vW.y-uSurf;
+        col=mix(col,vec3(.13,.2,.08),smoothstep(-30.,-200.,wl)*smoothstep(-1400.,-400.,wl)*.6*noise(o.xz*.01+o.y*.02));col*=.86+.24*noise(o.xz*.004+o.y*.01);spec=.55;rough=35.;}
+      else if(m>26.5&&m<27.5){vec2 q=vec2(o.x+o.z,o.x-o.z+o.y)*.05;vec2 f=abs(fract(q)-.5);if(min(f.x,f.y)>.06)discard;spec=.1;rough=8.;}
+      else if(m>27.5&&m<28.5){col*=.86+.24*noise(o.xz*.02+o.y*.02);float g=smoothstep(uSurf+40.,uSurf-220.,vW.y);col=mix(col,vec3(.2,.25,.18)*(.7+.6*noise(o.xz*.08+o.y*.08)),g*.6);spec=.35;rough=30.;}
+      else if(m>28.5&&m<29.5){float g=smoothstep(uSurf+30.,uSurf-160.,vW.y);vec3 v=voronoi(vec2(o.x+o.z,o.y)*.06);
+        vec3 grow=mix(vec3(.07,.08,.11),vec3(.86,.78,.66),step(.72,v.z))*(.55+.7*smoothstep(0.,.35,v.x));grow=mix(grow,vec3(.92,.46,.24),step(.9,v.z)*.85);grow=mix(grow,vec3(.55,.3,.6),step(.82,v.z)*step(v.z,.86));
+        col=mix(col*(.85+.2*noise(o.xz*.05)),grow,g);n=normalize(n+vec3(.0,.25,.0)*g*smoothstep(.3,0.,v.x));spec=mix(.6,.15,g);rough=mix(40.,10.,g);}
       else{em=uNight*.9;col=mix(col,vec3(.8,1.,.45)*3.,uNight);spec=2.;rough=120.;}
       float sh=shadowAt(vW);vec3 c=shade(col,n,spec,rough,sss,sh);
       if(uUnder>.5){float dpL=max(uSurf-vW.y,0.),dR=realD(dpL);
@@ -350,7 +358,7 @@ export function ocInitGL(){
       gl_PointSize=clamp(260./max(gl_Position.w,1.),1.,5.)*(1.+vG*1.5);vA=(1.-smoothstep(150.,400.,length(p)))*.5;}`,
     `precision mediump float;varying float vA,vG;uniform float uLit;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;float a=(1.-d*2.);
       gl_FragColor=vec4(mix(vec3(.85,.92,.9)*uLit,vec3(.35,1.,.9),min(1.,vG*2.)),min(1.,vA*a*(uLit+vG*3.)));}`);
-  {const P=[],I=[],N=72;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u=i/N*2-1,v=j/N*2-1;P.push(Math.sign(u)*u*u*9000,0,Math.sign(v)*v*v*9000)}for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;I.push(a,b,a+1,b,b+1,a+1)}G3.osm=G3.mk(P,null,I);G3.perm.push(G3.osm)}
+  {const P=[],I=[],N=72;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u=i/N*2-1,v=j/N*2-1;P.push(Math.sign(u)*u*u*24000,0,Math.sign(v)*v*v*24000)}for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;I.push(a,b,a+1,b,b+1,a+1)}G3.osm=G3.mk(P,null,I);G3.perm.push(G3.osm)}
   {const P=[];for(let i=0;i<500;i++)P.push(Math.random()*800,Math.random()*800,Math.random()*800);G3.ptb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,G3.ptb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(P),gl.STATIC_DRAW)}
   {const b=batch();addTo(b,BOXR||(prims(),BOXR),{col:WHITE,mat:0});G3.rayM=bake(b);G3.perm.push(...G3.rayM)}
   {const b=batch();addTo(b,SPHL,{col:WHITE,mat:0});G3.bubM=bake(b);G3.perm.push(...G3.bubM)}

@@ -17,7 +17,7 @@ const nameOf = id => SPECIES[id] ? SPECIES[id].n : EXTRA[id] || id;
 /* log a sighting or a sound; the first time is announced */
 export function jLog(id, how, kind) {
   const p = $s.OP; if (!p || !id) return;
-  const sp = SPECIES[id]; if (sp && (sp.t === 'plastic' || sp.bad)) return;
+  const sp = SPECIES[id]; if (sp && (sp.t === 'plastic' || sp.bad)) return; if (!sp && !EXTRA[id]) return;
   const J = OCN.journal || (OCN.journal = {}), day = Math.floor(p.age) + 1;
   let e = J[id];
   if (!e) {

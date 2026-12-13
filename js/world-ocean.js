@@ -5,6 +5,8 @@ import { BANKS, DEEP_LIFE, HOTSPOTS, KELP_BOX, LANDP, LIFE, NAMED, REEF_BOX, REG
 import { G3, LEAF, SPHL, SPHQ, addTo, bake, batch, deform, gl, lin, loft, mixc, normals, ring, rot3 } from './engine-webgl.js';
 import { arch, coral, rock, vent, wreck } from './meshes.js';
 import { SND, snd, voiceTick } from './audio-vox.js';
+import { humanFeatures } from './human.js';
+import { STRAITS } from './human-data.js';
 import { eatReward, ocHurt } from './turtle-biology.js';
 import { ocTip } from './main.js';
 
@@ -67,7 +69,12 @@ export function worldBuild(){
 }
 function sampleGrid(arr,lat,lon){const W=WD.W,H=WD.H,fx=(wrapLon(lon)+180)*4-.5,fy=(90-lat)*4-.5,x0=Math.floor(fx),y0=clamp(Math.floor(fy),0,H-2),tx=fx-x0,ty=clamp(fy-y0,0,1);
   const xa=((x0%W)+W)%W,xb=(xa+1)%W,a=arr[y0*W+xa],b=arr[y0*W+xb],c=arr[(y0+1)*W+xa],d=arr[(y0+1)*W+xb];return a+(b-a)*tx+(c-a)*ty+(a-b-c+d)*tx*ty}
-export const depthAt=(lat,lon)=>sampleGrid(WD.dep,lat,lon);
+/* the world grid is ~28 km per cell, which closes narrow real straits; carve them back with their real width and depth */
+const STR=STRAITS.map(st=>{const la=st.pts.map(q=>q[0]),lo=st.pts.map(q=>q[1]),pad=st.w/111;return {...st,b:[Math.min(...la)-pad,Math.max(...la)+pad,Math.min(...lo)-pad*1.5,Math.max(...lo)+pad*1.5]}});
+function straitDepth(lat,lon){let best=0;for(const st of STR){const b=st.b;if(lat<b[0]||lat>b[1]||lon<b[2]||lon>b[3])continue;const kx=111*Math.cos(lat*Math.PI/180),h=st.w/2;
+  for(let i=0;i<st.pts.length-1;i++){const [a0,o0]=st.pts[i],[a1,o1]=st.pts[i+1],ax=(o1-o0)*kx,ay=(a1-a0)*111,px=(lon-o0)*kx,py=(lat-a0)*111,l2=ax*ax+ay*ay||1,t=Math.max(0,Math.min(1,(px*ax+py*ay)/l2)),d=Math.hypot(px-ax*t,py-ay*t);
+    if(d<h)best=Math.max(best,st.d*Math.sqrt(1-(d/h)**2))}}return best}
+export const depthAt=(lat,lon)=>{const d=sampleGrid(WD.dep,lat,lon);return d>=60?d:Math.max(d,straitDepth(lat,lon))};
 export function currentAt(lat,lon){const fx=(wrapLon(lon)+179)/2,fy=(89-lat)/2,x0=Math.floor(fx),y0=clamp(Math.floor(fy),0,WD.CH-2),tx=fx-x0,ty=clamp(fy-y0,0,1),CW=WD.CW;
   const s=(A)=>{const xa=((x0%CW)+CW)%CW,xb=(xa+1)%CW,a=A[y0*CW+xa],b=A[y0*CW+xb],c=A[(y0+1)*CW+xa],d=A[(y0+1)*CW+xb];return a+(b-a)*tx+(c-a)*ty+(a-b-c+d)*tx*ty};return [s(WD.cu),s(WD.cv)]}
 const realToLocal=m=>m>=0?-100*(3.2+6.6*Math.log(1+m/12)):100*(.3+Math.min(6,-m*.12));
@@ -168,6 +175,11 @@ function chunkFeatures(ch){
   /* cleaning stations: a coral head where cleaner fish wait for clients (placed last so reef layouts stay the same) */
   if((bio==='reef'&&R()<.6)||(bio==='sand'&&R()<.15))place(1,(x,y,z)=>{rock(bt,R,x,y,z,48+R()*22,cols);for(let i=0;i<9;i++){const qx=x+(R()-.5)*160,qz=z+(R()-.5)*160;coral(bt,R,qx,fy(qx,qz),qz,atl,cols,ch)}
     ch.stations.push({x:ch.x0+x,y:y+70,z:ch.z0+z});ch.pois.push({n:'Cleaning station',t:'clean',x:ch.x0+x,y,z:ch.z0+z,f:'Cleaner fish wait here to pick algae and parasites off visiting turtles. Stay still nearby to get your shell cleaned.'})},120);
+  /* the human ocean: rigs, turbines, bridges, tunnels, cables and fishing gear */
+  {const hb=batch(),hc=[];humanFeatures(ch,hb,CS,hc);
+    /* built in world coordinates; chunk meshes are stored relative to the chunk corner */
+    for(const g of hb.gs){if(!g.I.length)continue;for(let i=0;i<g.P.length;i+=3){g.P[i]-=ch.x0;g.P[i+2]-=ch.z0}bt.gs.push(g)}bt.gs.push({P:[],N:[],C:[],M:[],I:[]});
+    for(const c of hc)cols.push([c[0]-ch.x0,c[1],c[2]-ch.z0,c[3]])}
   ch.feat=bake(bt);for(const m of ch.feat)G3.owned.pop();
   ch.cols=cols.map(c=>[ch.x0+c[0],c[1],ch.z0+c[2],c[3]]);
 }
@@ -189,9 +201,11 @@ function habY(sp,x,z,f){const h=sp.h;
   if(h==='deep')return f+80+Math.random()*300;
   return clamp(-150-Math.random()*1600,f+200,-80)}
 export function spawnLife(){
-  const p=$s.OP,lat=-p.z/UPD,lon=wrapLon(p.x/UPD),reg=regionAt(lat,lon),list=LIFE[reg].split(' '),d=depthAt(lat,lon),bio=biomeAt(lat,lon,d),sd=sargDensity(lat,lon);
+  const p=$s.OP,lat=-p.z/UPD,lon=wrapLon(p.x/UPD),reg=regionAt(lat,lon),list=LIFE[reg].split(' '),d=depthAt(lat,lon),sd=sargDensity(lat,lon);let bio=biomeAt(lat,lon,d);
   let n=0;for(const e of OCN.ents)if(Math.hypot(e.x-p.x,e.z-p.z)<4200)n++;
   /* real seas are busy: reefs and seagrass teem, the shelf is lively, the open ocean has fewer but bigger animals */
+  /* oil platforms and wind turbine foundations work as artificial reefs: fish crowd around them */
+  if(bio!=='reef'&&nearChunks(p.x,p.z).some(c=>(c.rigs||[]).some(r=>Math.hypot(r[0]-p.x,r[1]-p.z)<3500)))bio='reef';
   const cap=bio==='reef'?34:bio==='kelp'||bio==='grass'?26:d<120?22:d<400?18:13;if(n>=cap)return;if(n<cap*.6&&!OCN.sp2){OCN.sp2=1;spawnLife();OCN.sp2=0}
   const ok=id=>{const s=SPECIES[id],h=s.h;if(h==='reef')return bio==='reef';if(h==='kelp')return bio==='kelp';if(h==='floor')return d<120&&bio!=='deep';if(h==='grass')return bio==='grass'||bio==='reef'||(d<40&&bio!=='deep');if(h==='sarg')return sd>0;if(h==='cold')return Math.abs(lat)>35;if(h==='deep')return d>800;return true};
   let pool=list.filter(ok);if(d>800&&Math.random()<.25)pool=DEEP_LIFE.slice();if(!pool.length)return;
