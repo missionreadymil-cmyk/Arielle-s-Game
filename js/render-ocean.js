@@ -19,6 +19,7 @@ import { ch, cw, dpr, joy } from './main.js';
 
 const CAM={};
 function ocCamera(){
+  if(OCN.cutCam){const c=OCN.cutCam();if(c)return c}
   const p=$s.OP,cp=Math.cos(p.pitch);let f=[cp*Math.cos(p.yaw),Math.sin(p.pitch),cp*Math.sin(p.yaw)],E;
   if($s.OCAM==='eye'&&$s.phase!=='ostyle'){const k=p.size/18,bob=Math.sin((p.stroke||0)*2)*k*.25,C=child(node(p.x,p.y,p.z,-p.yaw,0,p.pitch),9.4*k,4.4*k+bob,0);E=C.t.slice();if(p.y>-6)E[1]=Math.max(E[1],p.y+3);const pc=p.pitch-.2;f=[Math.cos(pc)*Math.cos(p.yaw),Math.sin(pc),Math.cos(pc)*Math.sin(p.yaw)]}
   else if($s.OCAM==='chase'&&$s.phase!=='ostyle'){const Z=$s.OZ||1,back=(p.size*7+25)*Z;E=[p.x-Math.cos(p.yaw)*back,p.y+(p.size*2.2+8)*Math.sqrt(Z),p.z-Math.sin(p.yaw)*back];const fl=floorY(E[0],E[2]);if(E[1]<fl+15)E[1]=fl+15}
@@ -87,7 +88,7 @@ export function ocRender(){
   const jel=[];
   for(const e of OCN.ents){if(!vis(e.cx??e.x,e.cz??e.z,e.sp.L*4))continue;if(e.sp.t==='jelly'||e.sp.t==='plastic'){jel.push(e);continue}
     if(e.mem)for(const m of e.mem)drawEnt(e,m.x,m.y,m.z,m.ph,R,m.yaw,m.pitch,m.roll);else drawEnt(e,e.x,e.y,e.z,e.ph,R,undefined,undefined,e.roll)}
-  drawShips(R,E,under);
+  drawShips(R,E,under);if(OCN.cutDraw)OCN.cutDraw(R,E,under);
   if(!eyeCam)drawPlayerTurtle(R);
   if(OCN.bub)for(const b of OCN.bub)part(G3.bubM,node(...R(b[0],b[1],b[2])),0,0,0,0,0,0,b[3],b[3],b[3],[.8,.95,1],.7,1);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
@@ -111,7 +112,7 @@ export function ocRender(){
     gl.bindBuffer(gl.ARRAY_BUFFER,G3.ptb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;gl.drawArrays(gl.POINTS,0,500);
     /* bubbles, silt and detritus kicked up by the turtle */
     if(OCN.pp&&OCN.pp.length){const D=G3.ppData;let n=0;
-      for(const q of OCN.pp){if(n>=1400)break;const x=q.x-E[0],y=q.y-E[1],z=q.z-E[2];if(x*x+y*y+z*z>9e6)continue;const o=n*7,u=q.t/q.T;
+      for(const q of OCN.pp){if(n>=1800)break;const x=q.x-E[0],y=q.y-E[1],z=q.z-E[2];if(x*x+y*y+z*z>9e6)continue;const o=n*7,u=q.t/q.T;
         D[o]=x;D[o+1]=y;D[o+2]=z;D[o+3]=q.s;D[o+4]=q.a*(q.k===0?1-u*u:Math.min(1,q.t*4)*(1-u));D[o+5]=q.k;D[o+6]=q.w;n++}
       if(n){useProg(G3.pp);const pu=G3.pp.u;gl.uniformMatrix4fv(pu.uVP,false,VP);gl.uniform1f(pu.uPx,Hh*PM[5]/2);gl.uniform1f(pu.uFog2,fog2);
         const aD=G3.ppAD??(G3.ppAD=gl.getAttribLocation(G3.pp.p,'aD'));

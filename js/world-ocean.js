@@ -264,11 +264,13 @@ function cleanerSwarm(e,dt){const p=$s.OP,M=e.mem,t=OCN.t;
 export function ppEmit(k,x,y,z,n,o={}){OCN.pp=OCN.pp||[];
   for(let i=0;i<n;i++){const a=Math.random()*TAU,r=Math.random()*(o.r||4);
     OCN.pp.push({k,x:x+Math.cos(a)*r,y:y+(Math.random()-.5)*(o.r||4)*.5,z:z+Math.sin(a)*r,vx:(o.vx||0)+Math.cos(a)*(o.sp||20)*Math.random(),vy:(o.vy||0)+(k===0?rnd(10,30):rnd(4,(o.sp||20)*.8)),vz:(o.vz||0)+Math.sin(a)*(o.sp||20)*Math.random(),
-      t:0,T:k===0?rnd(3,6):rnd(2.5,5),s:k===0?rnd(.5,1.6)*(o.s||1):rnd(2,5)*(o.s||1),g:k===0?0:rnd(1.6,3)*(o.s||1),a:k===0?.9:rnd(.35,.6),w:Math.random()})}
-  if(OCN.pp.length>1300)OCN.pp.splice(0,OCN.pp.length-1300)}
+      t:0,T:k===0?rnd(3,6):rnd(2.5,5),s:k===0?rnd(.5,1.6)*(o.s||1):rnd(2,5)*(o.s||1),g:k===0?0:rnd(1.6,3)*(o.s||1),a:k===0?.9:rnd(.35,.6),w:Math.random()});
+    if(k===0){const q=OCN.pp[OCN.pp.length-1];q.s0=q.s;q.p0=1+localToReal(Math.min(0,q.y))/10;q.T=Math.min(16,Math.max(q.T,-q.y/(30+20*q.s)+.5))}}
+  if(OCN.pp.length>1800)OCN.pp.splice(0,OCN.pp.length-1800)}
 export function ppUpdate(dt){if(!OCN.pp)return;const [cu,cv]=currentAt(-$s.OP.z/UPD,wrapLon($s.OP.x/UPD));
   for(const q of OCN.pp){q.t+=dt;
-    if(q.k===0){q.vy+=(70+q.s*25-q.vy)*Math.min(1,dt*2);q.x+=(q.vx+Math.sin(q.t*7+q.w*9)*8)*dt;q.y+=q.vy*dt;q.z+=(q.vz+Math.cos(q.t*6+q.w*7)*8)*dt;q.vx*=1-Math.min(1,dt*2);q.vz*=1-Math.min(1,dt*2);if(q.y>-2)q.t=q.T}
+    if(q.k===0){const vt=20+22*Math.min(2,q.s),wb=3+7*Math.min(2,q.s);q.vy+=(vt-q.vy)*Math.min(1,dt*2.5);q.x+=(q.vx+Math.sin(q.t*7+q.w*9)*wb)*dt;q.y+=q.vy*dt;q.z+=(q.vz+Math.cos(q.t*6+q.w*7)*wb)*dt;q.vx*=1-Math.min(1,dt*2);q.vz*=1-Math.min(1,dt*2);
+      if(q.p0)q.s=q.s0*Math.cbrt(q.p0/(1+localToReal(Math.min(0,q.y))/10));if(q.y>-2)q.t=q.T}
     else{const dr=Math.exp(-dt*2.2);q.vx=q.vx*dr+cu*6*dt;q.vz=q.vz*dr-cv*6*dt;q.vy=q.vy*dr-3*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.s+=q.g*dt}}
   OCN.pp=OCN.pp.filter(q=>q.t<q.T)}
 
@@ -305,7 +307,7 @@ const AERIAL={
  whaleshark:{k:'skim',ev:[18,40],tip:'A whale shark is feeding at the surface, filtering plankton with its huge mouth.'},basking:{k:'skim',ev:[18,40],tip:'A basking shark is cruising at the surface with its mouth wide open to filter plankton.'}};
 const MEMJUMP={flyingfish:'glide',ytuna:'jump',bftuna:'jump',sardine:'skitter',herring:'skitter',mackerel:'skitter'};
 function fxPush(f){(OCN.fx=OCN.fx||[]).push(f);if(OCN.fx.length>520)OCN.fx.splice(0,OCN.fx.length-520)}
-function fxSplash(x,z,size,vx,vz){
+export function fxSplash(x,z,size,vx,vz){
   const n=clamp(Math.round(size/7),5,40),near=Math.hypot(x-$s.OP.x,z-$s.OP.z);if(near>6000)return;
   fxPush({k:'foam',x,y:0,z,t:0,T:1.2+size/220,s0:size*.25,s1:size*.95});
   for(let i=0;i<n;i++){const a=Math.random()*TAU,r=Math.random()*size*.4;fxPush({k:'drop',x:x+Math.cos(a)*r,y:2,z:z+Math.sin(a)*r,vx:(vx||0)*.15+Math.cos(a)*size*rnd(.4,1.6),vy:Math.sqrt(2*GR*size*rnd(.3,1.1)),vz:(vz||0)*.15+Math.sin(a)*size*rnd(.4,1.6),t:0,T:4,s:rnd(1.5,4)*Math.sqrt(size/40)})}
@@ -346,7 +348,7 @@ function aerialStep(e,A,dt){
       else{const q=clamp(e.at/e.T,0,1);e.pitchO=1.45-1.3*q;e.roll=e.side*1.55*sstep(.2,.85,q)}
       if(!e.out&&e.y>0){e.out=1;fxSplash(e.x,e.z,L*(e.st==='breach'?.25:.18),e.vx,e.vz);if(sp.t==='dolphin')snd(sp.id==='orca'?'hBlow':'dBlow',[e.x,30,e.z],{vol:sp.id==='orca'?-10:0});if(sp.t==='sealion')snd('bark',[e.x,30,e.z],{air:1,under:false})}
       if(!e.out&&e.y<0&&e.vy<0){e.st=0;e.lt=rnd(A.ev[0],A.ev[1]);e.pitchO=undefined;e.roll=0;return true}
-      if(e.out&&e.y<0&&e.vy<0){e.out=0;fxSplash(e.x+ux*L*.2,e.z+uz*L*.2,e.st==='breach'?L*.9:A.flat?L*.7:L*.45,e.vx,e.vz);e.wet=.45;e.pitchO=undefined;
+      if(e.out&&e.y<0&&e.vy<0){e.out=0;if(e.dist<3000)ppEmit(0,e.x,-sp.L*.15,e.z,Math.round(20+Math.min(60,sp.L*.12)),{r:sp.L*.3,s:.7+sp.L/500,vx:e.vx*.25,vz:e.vz*.25,vy:-60,sp:40});fxSplash(e.x+ux*L*.2,e.z+uz*L*.2,e.st==='breach'?L*.9:A.flat?L*.7:L*.45,e.vx,e.vz);e.wet=.45;e.pitchO=undefined;
         /* re-entry: with energy left, dolphins chain leaps (porpoising); otherwise they slow down and recover */
         const tired=e.en===undefined?.5:e.en;if(A.k==='leap'&&tired>.55&&Math.random()<.6){e.st='rise';e.at=1.6}else{e.st=0;e.lt=rnd(A.ev[0],A.ev[1])*(1.6-tired);e.rec=rnd(2,5)*(1.3-tired)}
         if(A.spin)e.roll=0}
@@ -394,7 +396,7 @@ function memberAir(e,m,kind,dt){
     if(!m.out&&m.y<0&&m.vy<0){m.st=0;m.spinV=0;return true}}
   m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;m.ph+=dt*(m.st==='glide'?2:12);
   if(!m.out&&m.y>0){m.out=1;fxSplash(m.x,m.z,e.sp.L*.5,0,0);if(kind==='pod')snd('dBlow',[m.x,20,m.z])}
-  if(m.out&&m.y<0&&m.vy<0){m.out=0;fxSplash(m.x,m.z,e.sp.L*(kind==='jump'?.8:.45),m.vx,m.vz);
+  if(m.out&&m.y<0&&m.vy<0){m.out=0;if(e.dist<3000)ppEmit(0,m.x,-e.sp.L*.15,m.z,kind==='pod'?24:6,{r:e.sp.L*.25,s:.5+e.sp.L/600,vx:m.vx*.25,vz:m.vz*.25,vy:-50,sp:30});fxSplash(m.x,m.z,e.sp.L*(kind==='jump'?.8:.45),m.vx,m.vz);
     if(m.st==='glide'&&Math.random()<.35&&m.en>.25){m.vy=Math.sqrt(2*GR*rnd(30,60));m.gt=rnd(1,2.5);m.y=1;m.en-=.06}
     else{m.st=0;m.spinV=0;m.wet=.45;m.rec=rnd(1.5,4)*(1.3-m.en)}}
   return true}
@@ -421,11 +423,18 @@ function schoolUpdate(e,dt){
     const qx=m.x-p.x,qy=m.y-p.y,qz=m.z-p.z,qd=Math.hypot(qx,qy,qz)||1,av=L*2.2+p.size*5;if(qd<av&&!sp.e){const f=(av-qd)/qd*5;ax+=qx*f;ay+=qy*f;az+=qz*f}
     const fl=floorY(m.x,m.z),flA=floorY(m.x+m.vx*.35,m.z+m.vz*.35);if(m.y<fl+L*1.5)ay+=spd*4;if(flA<-60&&m.y<flA+L*1.5){ay+=Math.min(spd*12,spd*4+(flA+L*1.5-m.y)*6);if(m.vy<0)ay-=m.vy*4}if(m.y>-L-4)ay-=spd*3;if(fl>-80){ax+=(e.x-m.x)*3;az+=(e.z-m.z)*3}
     for(const c of e.solM||[]){const dx=m.x-c[0],dy=m.y-c[1],dz=m.z-c[2],d=Math.hypot(dx,dy,dz)||1,rr=c[3]+L*2.5;if(d<rr){const f=(rr-d)/d*9;ax+=dx*f;ay+=dy*f*.5;az+=dz*f}}
-    if(m.rec>0)m.rec-=dt;if(m.wet>0){m.wet-=dt;const w=Math.exp(-dt*3.2);m.vx*=w;m.vz*=w;m.vy*=Math.exp(-dt*5)}m.vx+=ax*dt;m.vy+=ay*dt;m.vz+=az*dt;const v=Math.hypot(m.vx,m.vy,m.vz)||1,vmax=spd*(e.ball?2.5:1.8)*(m.rec>0?.6:1),vmin=spd*.45,cl0=v>vmax?vmax/v:v<vmin?vmin/v:1,cl=1+(cl0-1)*Math.min(1,dt*(cl0<1?3.5:5));m.vx*=cl;m.vy*=cl;m.vz*=cl;
+    if(m.rec>0)m.rec-=dt;if(m.wet>0){m.wet-=dt;if(e.dist<2600&&Math.random()<dt*(L>100?14:5))ppEmit(0,m.x,m.y,m.z,1,{r:L*.12,s:.5+L/600});const w=Math.exp(-dt*3.2);m.vx*=w;m.vz*=w;m.vy*=Math.exp(-dt*5)}m.vx+=ax*dt;m.vy+=ay*dt;m.vz+=az*dt;const v=Math.hypot(m.vx,m.vy,m.vz)||1,vmax=spd*(e.ball?2.5:1.8)*(m.rec>0?.6:1),vmin=spd*.45,cl0=v>vmax?vmax/v:v<vmin?vmin/v:1,cl=1+(cl0-1)*Math.min(1,dt*(cl0<1?3.5:5));m.vx*=cl;m.vy*=cl;m.vz*=cl;
     const mox=m.x,moz=m.z;m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;keepOut(m,L,mox,moz,e.solM,dt);
     const ny=Math.atan2(m.vz,m.vx),dyaw=angDiff(ny,m.yaw)*Math.min(1,dt*9);m.yaw+=dyaw;m.roll+=(clamp(-dyaw/Math.max(dt,.001)*.12,-1,1)-m.roll)*Math.min(1,dt*5);m.pitch+=(Math.atan2(m.vy,Math.hypot(m.vx,m.vz))*.7-m.pitch)*Math.min(1,dt*8);m.ph+=dt*(5+v*.05)}
   if(e.ball){e.vx*=.92;e.vz*=.92;e.vy*=.92}
 }
+/* bubbles that belong to an animal: air carried down when an air-breather dives from the surface,
+   and the bubble streams dolphins release from their blowholes (often while whistling) */
+const AIRB={dolphin:1,whale:1,sealion:1,turtle:1,dugong:1};
+function bubbleLife(e,sp,dt){if(e.dist>2600||!AIRB[sp.t])return;const top=e.y>-sp.L*.6;
+  if(!e.mem&&e.wasTop&&!top&&e.vy<-40)ppEmit(0,e.x,e.y+sp.L*.1,e.z,Math.round(5+Math.min(18,sp.L*.03)),{r:sp.L*.2,s:.5+sp.L/700,vx:e.vx*.2,vz:e.vz*.2,sp:25});e.wasTop=top;
+  if(sp.t==='dolphin'&&!e.st){if(!(e.bubT>0)&&Math.random()<dt*.04)e.bubT=rnd(.6,1.6);
+    if(e.bubT>0){e.bubT-=dt;const b=e.mem&&e.mem.length?e.mem[(e.bubM??(e.bubM=Math.floor(Math.random()*99)))%e.mem.length]:e;if(b.st)return;if(Math.random()<dt*24){const L=sp.L,cp=Math.cos(b.pitch||0);ppEmit(0,b.x+Math.cos(b.yaw)*cp*L*.28,b.y+L*.08,b.z+Math.sin(b.yaw)*cp*L*.28,1,{r:3,s:rnd(.5,1.3),vx:b.vx*.15,vz:b.vz*.15})}}else e.bubM=undefined}}
 /* ---------- movement: feel ahead, steer around what is solid, turn and accelerate like a real body ---------- */
 /* solids near a point: rocks, coral heads, wreck hulls, platform legs, bridge piers (absolute [x,y,z,r]) */
 function solidsNear(x,z,R){const o=[];for(const ch of nearChunks(x,z))for(const c of ch.cols)if(Math.abs(c[0]-x)<R+c[3]&&Math.abs(c[2]-z)<R+c[3])o.push(c);return o}
@@ -494,7 +503,8 @@ export function updateLife(dt){
       if(sp.t==='eel'&&s===0){e.vx*=.9;e.vy*=.9;e.vz*=.9}
       else{const a=avoid(e,ux,uy,uz,s,sp.L);steerTo(e,a[0],a[1],a[2],s*a[3],dt,burst)}
     }
-    if(e.wet>0){e.wet-=dt;const w=Math.exp(-dt*3.2);e.vx*=w;e.vz*=w;e.vy*=Math.exp(-dt*5)}
+    if(e.wet>0){e.wet-=dt;const w=Math.exp(-dt*3.2);e.vx*=w;e.vz*=w;e.vy*=Math.exp(-dt*5);if(e.dist<2600&&Math.random()<dt*30)ppEmit(0,e.x-Math.cos(e.yaw)*sp.L*.2,e.y,e.z-Math.sin(e.yaw)*sp.L*.2,2,{r:sp.L*.15,s:.6+sp.L/600})}
+    bubbleLife(e,sp,dt);
     if(!e.st&&!e.mem&&e.roll)e.roll*=Math.exp(-dt*3);
     e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;voiceTick(e,dt);
     if(!(e.st==='air'||e.st==='breach')&&sp.t!=='jelly'&&sp.t!=='plastic'){if(!e.sol)e.sol=solidsNear(e.x,e.z,600);keepOut(e,sp.L,ox,oz,e.sol,dt)}

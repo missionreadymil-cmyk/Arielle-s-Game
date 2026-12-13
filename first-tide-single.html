@@ -132,6 +132,18 @@ body.styling #ohud,body.styling #driftB,body.styling #eatB,body.styling #restB,b
   .hb{padding:0 8px;font-size:13px}
 }
 @media (max-width:400px){.ob .bar{width:38px}.ob .lab{font-size:10px}}
+
+/* rescue cut scene */
+body.cutting #ohud,body.cutting #sprint,body.cutting #zoomUI,body.cutting #driftB,body.cutting #restB,body.cutting #eatB,body.cutting #tip,body.cutting #hint,body.cutting #joy{display:none!important}
+#cut{position:fixed;inset:0;z-index:40;pointer-events:none}
+#cut .cbar{position:absolute;left:0;right:0;height:9vh;background:#000}
+#cut .cbar.top{top:0}#cut .cbar.bot{bottom:0}
+#cutFade{position:absolute;inset:0;background:#000;opacity:1}
+#cutCap{position:absolute;left:50%;bottom:calc(9vh + 14px);transform:translateX(-50%);width:min(92vw,640px);text-align:center;color:#fff;font:600 clamp(15px,2.2vw,19px)/1.4 Fredoka,sans-serif;text-shadow:0 2px 6px #000,0 0 2px #000;opacity:0;transition:opacity .6s}
+#cutCap.show{opacity:1}
+#cutCap .hbar{display:block;margin:10px auto 0;width:min(60vw,260px);height:10px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden}
+#cutCap .hbar i{display:block;height:100%;background:linear-gradient(90deg,#7fe0a0,#3fb46a);transition:width .3s}
+#cutSkip{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(9vh + 10px);pointer-events:auto;opacity:.85}
 </style>
 </head>
 <body>
@@ -985,7 +997,7 @@ function ocInitGL(){
       else if(k<2.5)o=vec4(vec3(.38,.33,.26)*(.85+.3*vD.w),exp(-r*2.4)*vD.y);
       else o=vec4(vec3(.55,.6,.42)*(.85+.3*vD.w),exp(-r*3.)*vD.y);
       gl_FragColor=vec4(o.rgb,o.a*vF);}`);
-  G3.ppB=gl.createBuffer();G3.ppData=new Float32Array(1400*7);
+  G3.ppB=gl.createBuffer();G3.ppData=new Float32Array(1800*7);
   /* hydrophone wavefront ring (unit torus in the xy plane) */
   {const P=[],N=[],I=[],S=48,T=6,r=.028;for(let i=0;i<=S;i++){const a=i/S*TAU;for(let j=0;j<=T;j++){const b=j/T*TAU,cx=Math.cos(a),cy=Math.sin(a);P.push((1+r*Math.cos(b))*cx,(1+r*Math.cos(b))*cy,r*Math.sin(b));N.push(Math.cos(b)*cx,Math.cos(b)*cy,Math.sin(b))}}
     for(let i=0;i<S;i++)for(let j=0;j<T;j++){const a=i*(T+1)+j,b=a+T+1;I.push(a,b,a+1,b,b+1,a+1)}const bt=batch();addTo(bt,{P,I,N},{col:WHITE,mat:0});G3.ringM=bake(bt);G3.perm.push(...G3.ringM)}
@@ -1026,7 +1038,7 @@ const A_={
   f(type,fr,Q){const b=AC.createBiquadFilter();b.type=type;b.frequency.value=fr;if(Q)b.Q.value=Q;return b},
   g(v){const g=AC.createGain();g.gain.value=v===undefined?1:v;return g},
   env(g,t0,a,h,r,pk){g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(pk,t0+a);g.gain.setValueAtTime(pk,t0+a+h);g.gain.exponentialRampToValueAtTime(.0001,t0+a+h+r)},
-  osc(type,t0,dur,curve){const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(curve[0][1],t0);for(let i=1;i<curve.length;i++)o.frequency.exponentialRampToValueAtTime(Math.max(20,curve[i][1]),t0+curve[i][0]);o.start(t0);o.stop(t0+dur+.05);return o},
+  osc(type,t0,dur,curve){const o=AC.createOscillator(),ny=AC.sampleRate/2-50;o.type=type;o.frequency.setValueAtTime(Math.min(ny,curve[0][1]),t0);for(let i=1;i<curve.length;i++)o.frequency.exponentialRampToValueAtTime(clamp(curve[i][1],20,ny),t0+curve[i][0]);o.start(t0);o.stop(t0+dur+.05);return o},
   noise(t0,dur,buf){const s=AC.createBufferSource();s.buffer=buf||SND.white;s.start(t0,Math.random()*1.4,dur+.05);return s},
   buf(sec,fn){const sr=AC.sampleRate,n=Math.max(1,Math.floor(sr*sec)),b=AC.createBuffer(1,n,sr),d=b.getChannelData(0);fn(d,n,sr);const s=AC.createBufferSource();s.buffer=b;return s},
   chain(...n){for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1]);return n[0]}};
@@ -3250,7 +3262,7 @@ const DIET={'Green turtle':{animal:.5,grass:2,reef:1.2,kelp:1.4,sarg:1,txt:'Gree
  "Kemp's ridley":{animal:1.2,grass:1.3,reef:1,kelp:1,sarg:1,txt:"Kemp's ridleys hunt crabs on shallow sandy and muddy bottoms."},
  'Leatherback':{animal:1.6,grass:0,reef:0,kelp:0,sarg:.6,txt:'Leatherbacks eat almost nothing but jellyfish, their whole lives. Seagrass and reef are no use to you.'}};
 const dietMul=kind=>{const p=$s.OP;if(!p||stageOf(p)===0)return 1;const d=DIET[$s.B.species];return d?d[kind]:1};
-function ocHurt(amt,why,from){if($s.OP.inv>0)return;$s.OP.hp-=amt;$s.OP.inv=1.4;OCN.flash=.5;snd('pHurt','self');if(from){const dx=$s.OP.x-from.x,dy=$s.OP.y-from.y,dz=$s.OP.z-from.z,l=Math.hypot(dx,dy,dz)||1;$s.OP.vx+=dx/l*160;$s.OP.vy+=dy/l*80;$s.OP.vz+=dz/l*160}
+function ocHurt(amt,why,from){if($s.OP.inv>0)return;$s.OP.hp-=amt;{const p=$s.OP;ppEmit(0,p.x+Math.cos(p.yaw)*p.size*.6,p.y+p.size*.15,p.z+Math.sin(p.yaw)*p.size*.6,7,{r:p.size*.06,s:p.size/30+.4,sp:30})}$s.OP.inv=1.4;OCN.flash=.5;snd('pHurt','self');if(from){const dx=$s.OP.x-from.x,dy=$s.OP.y-from.y,dz=$s.OP.z-from.z,l=Math.hypot(dx,dy,dz)||1;$s.OP.vx+=dx/l*160;$s.OP.vy+=dy/l*80;$s.OP.vz+=dz/l*160}
   OCN.tips['h'+Math.round($s.OP.hp)]=0;if($s.OP.hp>0)ocTip(null,why,2.6)}
 function ocFood(){const p=$s.OP,fx=Math.cos(p.pitch)*Math.cos(p.yaw),fy=Math.sin(p.pitch),fz=Math.cos(p.pitch)*Math.sin(p.yaw);let best=null,bd=1e9;
   for(const e of OCN.ents){const sp=e.sp;if(!sp.e)continue;const pts=e.mem||[e];for(const m of pts){const dx=m.x-p.x,dy=m.y-p.y,dz=m.z-p.z,d=Math.hypot(dx,dy,dz);if(d<bd&&(dx*fx+dy*fy+dz*fz)/(d||1)>-.2){bd=d;best={m,sp,d}}}}return best}
@@ -3377,7 +3389,8 @@ function ocUpdate(dt){
     /* flippers stir up the bottom on each downstroke */
     if(nearFloor&&p.y-fl0<p.size*2.4+8&&Math.floor((prevPh-Math.PI/2)/TAU)!==Math.floor((OCN.stroke-Math.PI/2)/TAU)){const bio2=biomeAt(lat,lon,depthAt(lat,lon)),kk=bio2==='reef'||bio2==='sand'?1:bio2==='kelp'||bio2==='grass'?3:2,sx=-Math.sin(p.yaw),sz=Math.cos(p.yaw);
       for(const sd of [-1,1])ppEmit(kk,p.x+Math.cos(p.yaw)*p.size*.15+sx*sd*p.size*.7,fl0+3,p.z+Math.sin(p.yaw)*p.size*.15+sz*sd*p.size*.7,Math.round(5+p.size*.25),{r:p.size*.25,sp:15+p.size,s:p.size/18*1.4+.5});
-      ocTip('silt','Your flippers kick up sand from the bottom. Divers try hard not to do this: the cloud can smother coral.',4)}{const k=Math.floor(OCN.stroke/Math.PI);if(k!==OCN.stK){OCN.stK=k;if(k%2===0)snd('pStroke','self',{vol:(dash?4:0)+(p.y>-8?-6:0)})}}const surge=1+.38*Math.max(0,Math.sin(OCN.stroke));
+      ocTip('silt','Your flippers kick up sand from the bottom. Divers try hard not to do this: the cloud can smother coral.',4)}{const k=Math.floor(OCN.stroke/Math.PI);if(k!==OCN.stK){OCN.stK=k;if(k%2===0){snd('pStroke','self',{vol:(dash?4:0)+(p.y>-8?-6:0)});
+      if(p.y>-p.size*2.5-30&&(dash||Math.abs(p.u||0)>200)){const sx=-Math.sin(p.yaw),sz=Math.cos(p.yaw);for(const sd of [-1,1])ppEmit(0,p.x+sx*sd*p.size*.6-Math.cos(p.yaw)*p.size*.2,Math.min(-8,p.y-p.size*.15),p.z+sz*sd*p.size*.6-Math.sin(p.yaw)*p.size*.2,dash?12:4,{r:p.size*.12,s:p.size/40+.35,vx:-p.vx*.2,vz:-p.vz*.2,vy:-60-Math.abs(p.u||0)*.05})}}}}const surge=1+.38*Math.max(0,Math.sin(OCN.stroke));
     if(dash)p.en=Math.max(0,p.en-20*dt*drag);else p.en=Math.min(100,p.en+14*dt*M);
     const fx=Math.cos(p.pitch)*Math.cos(p.yaw),fy=Math.sin(p.pitch),fz=Math.cos(p.pitch)*Math.sin(p.yaw);
     const vf=p.vx*fx+p.vy*fy+p.vz*fz;
@@ -3396,7 +3409,7 @@ function ocUpdate(dt){
   p.x+=mx;p.z+=mz;p.y+=p.vy*dt;p.dist+=Math.hypot(mx,mz)/100;
   if(p.y>-45&&p.vy>0){const room=Math.max(0,-3-p.y);p.vy=Math.min(p.vy,room*5+8)}
   if(p.y>-3){p.y=-3;p.vy=Math.min(0,p.vy)}
-  if(OCN.wasSurf&&!atSurf)ppEmit(0,p.x+Math.cos(p.yaw)*p.size*.55,p.y+p.size*.15,p.z+Math.sin(p.yaw)*p.size*.55,6,{r:p.size*.08,s:p.size/18+.4});OCN.wasSurf=atSurf;
+  if(OCN.wasSurf&&!atSurf){const sp2=Math.hypot(p.vx,p.vy,p.vz);ppEmit(0,p.x+Math.cos(p.yaw)*p.size*.3,Math.min(-10,p.y),p.z+Math.sin(p.yaw)*p.size*.3,Math.round(16+Math.min(60,sp2/14)),{r:p.size*(.08+Math.min(.3,sp2/2500)),s:p.size/18+.4,vx:p.vx*.15,vz:p.vz*.15,vy:Math.min(0,p.vy)*.5-40,sp:20+sp2*.05})}OCN.wasSurf=atSurf;
   const f=floorY(p.x,p.z);
   if(f>-25){if(floorY(p.x,oz)<=-25){p.z=oz;p.vz*=.2}else if(floorY(ox,p.z)<=-25){p.x=ox;p.vx*=.2}else{p.x=ox;p.z=oz;p.vx*=.2;p.vz*=.2}ocTip('land','Land ahead! Turtles only come ashore to nest. Turn back to open water.',3)}
   else if(p.y<f+p.size+4){const tgt=f+p.size+4,gap=tgt-p.y;p.y=gap>p.size*.6?tgt-p.size*.6:p.y+gap*Math.min(1,dt*14);p.vy=Math.max(p.vy,gap*4);if(p.pitch<0&&p.u>0)p.u*=1+Math.sin(p.pitch)*Math.min(1,dt*6)}
@@ -3405,7 +3418,7 @@ function ocUpdate(dt){
   if(rub&&(p.alg>.02||p.barn>.02)){p.alg=Math.max(0,p.alg-.035*dt);p.barn=Math.max(0,p.barn-.03*dt);OCN.rubT=(OCN.rubT||0)-dt;if(OCN.rubT<=0){OCN.rubT=.7;snd('pRub','self')}
     ocTip('rub','Scrape, scrape. Turtles rub their shells on rocks and coral to scrape off barnacles and algae.',4)}
   /* needs */
-  if(atSurf){p.air=Math.min(100,p.air+45*dt);OCN.brT=(OCN.brT||0)-dt;if(p.air<99&&OCN.brT<=0){OCN.brT=rnd(2.2,3.2);snd('pBreath','self',{vol:Math.min(12,p.size*.3)});ppEmit(0,p.x+Math.cos(p.yaw)*p.size*.6,-5,p.z+Math.sin(p.yaw)*p.size*.6,8,{r:p.size*.06,s:p.size/18*.8+.3})}if(p.air<60&&!OCN.breath)OCN.breath=1}else{OCN.breath=0;OCN.brT=.35;const cap=180+p.size*28,use=(OCN.depthZ>=1&&OCN.dive?1+Math.min(1.5,(dRealP-OCN.dive.r)/Math.max(1,OCN.dive.m-OCN.dive.r)):1)*(p.sleep?.06:$s.ODRIFT?.3:p.rest?.35:1)*(.5+.5*Math.min(1,M))*(keys.ShiftLeft||keys.ShiftRight||keys.Space||sprintBtn?1.8:1);p.air=Math.max(0,p.air-dt*use*100/cap);if(!OCN.tips.breathfact&&p.air<85)ocTip('breathfact','Sea turtles can hold their breath for a long time. Resting uses much less air than dashing. Bigger turtles can stay down longer.',5)}
+  if(atSurf){p.air=Math.min(100,p.air+45*dt);OCN.brT=(OCN.brT||0)-dt;if(p.air<99&&OCN.brT<=0){OCN.brT=rnd(2.2,3.2);snd('pBreath','self',{vol:Math.min(12,p.size*.3)});ppEmit(0,p.x+Math.cos(p.yaw)*p.size*.6,-9,p.z+Math.sin(p.yaw)*p.size*.6,8,{r:p.size*.06,s:p.size/18*.8+.3,vy:-30})}if(p.air<60&&!OCN.breath)OCN.breath=1}else{OCN.breath=0;OCN.brT=.35;const cap=180+p.size*28,use=(OCN.depthZ>=1&&OCN.dive?1+Math.min(1.5,(dRealP-OCN.dive.r)/Math.max(1,OCN.dive.m-OCN.dive.r)):1)*(p.sleep?.06:$s.ODRIFT?.3:p.rest?.35:1)*(.5+.5*Math.min(1,M))*(keys.ShiftLeft||keys.ShiftRight||keys.Space||sprintBtn?1.8:1);p.air=Math.max(0,p.air-dt*use*100/cap);if(!OCN.tips.breathfact&&p.air<85)ocTip('breathfact','Sea turtles can hold their breath for a long time. Resting uses much less air than dashing. Bigger turtles can stay down longer.',5)}
   if(p.air<20&&!atSurf)ocTip('air','You are running out of air! Swim up to the surface to breathe.',3);
   if(p.air<=0){p.hp-=6*dt;OCN.flash=Math.max(OCN.flash||0,.2)}
   /* hunger: a full belly lasts about 20 minutes of swimming; starving drains health slowly, so there is always time to find food */
@@ -3447,11 +3460,8 @@ function ocDie(why){
     /* like real stranding networks: the weak turtle is found, treated at a sea turtle hospital, and released where it was found */
     P.rescues=used+1;const left=MAX_RESCUES-P.rescues;
     Object.assign(P,{hp:100,food:85,air:100,en:100,alg:0,barn:0,y:-4,vx:0,vy:0,vz:0,sleep:false,inv:4});P.Tb=seaSurfaceTemp(lat,lon);OCN.cleaning=null;ocSave();
-    setTimeout(()=>{$('resP').innerHTML=`<div class="art" style="${art($s.B)}"></div><div class="pb"><h2>Rescued!</h2>
-      <p>Your turtle was found weak and floating near ${esc(OCN.place||'the open ocean')}, and was taken to a sea turtle hospital. Vets treated it, fed it and cleaned its shell, and now it is healthy and ready to go back to the sea where it was found.</p>
-      <p><b>${left>0?`${left} rescue${left===1?'':'s'} left.`:'That was the last rescue.'}</b> ${left>0?'Each turtle can only be rescued a few times, so take care!':'If your turtle runs out of health again, its journey ends for good. Eat well, breathe, and stay safe.'}</p>
-      <div class="btns"><button class="btn" id="rRel">Release back to the sea</button></div></div>`;
-      $('result').classList.remove('hidden');$('rRel').focus();$('rRel').onclick=()=>{$('result').classList.add('hidden');$s.phase='ocean';$s.last=performance.now();ocTip(null,'Released! Swim free, and look after yourself.',3)}},900);
+    /* a cut scene: the rescue boat, the sea turtle hospital, and the release back where it was found */
+    setTimeout(()=>rescueStart({place:OCN.place||'the open ocean',left,onDone:()=>{ocSave();ocTip(null,'Released! Swim free, and look after yourself.',3)}}),900);
     return}
   try{localStorage.removeItem(OCSAVE);localStorage.setItem('firsttide-journal',JSON.stringify(OCN.journal||{}))}catch(e){}
   const old=why==='old';
@@ -3720,11 +3730,13 @@ function cleanerSwarm(e,dt){const p=$s.OP,M=e.mem,t=OCN.t;
 function ppEmit(k,x,y,z,n,o={}){OCN.pp=OCN.pp||[];
   for(let i=0;i<n;i++){const a=Math.random()*TAU,r=Math.random()*(o.r||4);
     OCN.pp.push({k,x:x+Math.cos(a)*r,y:y+(Math.random()-.5)*(o.r||4)*.5,z:z+Math.sin(a)*r,vx:(o.vx||0)+Math.cos(a)*(o.sp||20)*Math.random(),vy:(o.vy||0)+(k===0?rnd(10,30):rnd(4,(o.sp||20)*.8)),vz:(o.vz||0)+Math.sin(a)*(o.sp||20)*Math.random(),
-      t:0,T:k===0?rnd(3,6):rnd(2.5,5),s:k===0?rnd(.5,1.6)*(o.s||1):rnd(2,5)*(o.s||1),g:k===0?0:rnd(1.6,3)*(o.s||1),a:k===0?.9:rnd(.35,.6),w:Math.random()})}
-  if(OCN.pp.length>1300)OCN.pp.splice(0,OCN.pp.length-1300)}
+      t:0,T:k===0?rnd(3,6):rnd(2.5,5),s:k===0?rnd(.5,1.6)*(o.s||1):rnd(2,5)*(o.s||1),g:k===0?0:rnd(1.6,3)*(o.s||1),a:k===0?.9:rnd(.35,.6),w:Math.random()});
+    if(k===0){const q=OCN.pp[OCN.pp.length-1];q.s0=q.s;q.p0=1+localToReal(Math.min(0,q.y))/10;q.T=Math.min(16,Math.max(q.T,-q.y/(30+20*q.s)+.5))}}
+  if(OCN.pp.length>1800)OCN.pp.splice(0,OCN.pp.length-1800)}
 function ppUpdate(dt){if(!OCN.pp)return;const [cu,cv]=currentAt(-$s.OP.z/UPD,wrapLon($s.OP.x/UPD));
   for(const q of OCN.pp){q.t+=dt;
-    if(q.k===0){q.vy+=(70+q.s*25-q.vy)*Math.min(1,dt*2);q.x+=(q.vx+Math.sin(q.t*7+q.w*9)*8)*dt;q.y+=q.vy*dt;q.z+=(q.vz+Math.cos(q.t*6+q.w*7)*8)*dt;q.vx*=1-Math.min(1,dt*2);q.vz*=1-Math.min(1,dt*2);if(q.y>-2)q.t=q.T}
+    if(q.k===0){const vt=20+22*Math.min(2,q.s),wb=3+7*Math.min(2,q.s);q.vy+=(vt-q.vy)*Math.min(1,dt*2.5);q.x+=(q.vx+Math.sin(q.t*7+q.w*9)*wb)*dt;q.y+=q.vy*dt;q.z+=(q.vz+Math.cos(q.t*6+q.w*7)*wb)*dt;q.vx*=1-Math.min(1,dt*2);q.vz*=1-Math.min(1,dt*2);
+      if(q.p0)q.s=q.s0*Math.cbrt(q.p0/(1+localToReal(Math.min(0,q.y))/10));if(q.y>-2)q.t=q.T}
     else{const dr=Math.exp(-dt*2.2);q.vx=q.vx*dr+cu*6*dt;q.vz=q.vz*dr-cv*6*dt;q.vy=q.vy*dr-3*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.s+=q.g*dt}}
   OCN.pp=OCN.pp.filter(q=>q.t<q.T)}
 
@@ -3802,7 +3814,7 @@ function aerialStep(e,A,dt){
       else{const q=clamp(e.at/e.T,0,1);e.pitchO=1.45-1.3*q;e.roll=e.side*1.55*sstep(.2,.85,q)}
       if(!e.out&&e.y>0){e.out=1;fxSplash(e.x,e.z,L*(e.st==='breach'?.25:.18),e.vx,e.vz);if(sp.t==='dolphin')snd(sp.id==='orca'?'hBlow':'dBlow',[e.x,30,e.z],{vol:sp.id==='orca'?-10:0});if(sp.t==='sealion')snd('bark',[e.x,30,e.z],{air:1,under:false})}
       if(!e.out&&e.y<0&&e.vy<0){e.st=0;e.lt=rnd(A.ev[0],A.ev[1]);e.pitchO=undefined;e.roll=0;return true}
-      if(e.out&&e.y<0&&e.vy<0){e.out=0;fxSplash(e.x+ux*L*.2,e.z+uz*L*.2,e.st==='breach'?L*.9:A.flat?L*.7:L*.45,e.vx,e.vz);e.wet=.45;e.pitchO=undefined;
+      if(e.out&&e.y<0&&e.vy<0){e.out=0;if(e.dist<3000)ppEmit(0,e.x,-sp.L*.15,e.z,Math.round(20+Math.min(60,sp.L*.12)),{r:sp.L*.3,s:.7+sp.L/500,vx:e.vx*.25,vz:e.vz*.25,vy:-60,sp:40});fxSplash(e.x+ux*L*.2,e.z+uz*L*.2,e.st==='breach'?L*.9:A.flat?L*.7:L*.45,e.vx,e.vz);e.wet=.45;e.pitchO=undefined;
         /* re-entry: with energy left, dolphins chain leaps (porpoising); otherwise they slow down and recover */
         const tired=e.en===undefined?.5:e.en;if(A.k==='leap'&&tired>.55&&Math.random()<.6){e.st='rise';e.at=1.6}else{e.st=0;e.lt=rnd(A.ev[0],A.ev[1])*(1.6-tired);e.rec=rnd(2,5)*(1.3-tired)}
         if(A.spin)e.roll=0}
@@ -3850,7 +3862,7 @@ function memberAir(e,m,kind,dt){
     if(!m.out&&m.y<0&&m.vy<0){m.st=0;m.spinV=0;return true}}
   m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;m.ph+=dt*(m.st==='glide'?2:12);
   if(!m.out&&m.y>0){m.out=1;fxSplash(m.x,m.z,e.sp.L*.5,0,0);if(kind==='pod')snd('dBlow',[m.x,20,m.z])}
-  if(m.out&&m.y<0&&m.vy<0){m.out=0;fxSplash(m.x,m.z,e.sp.L*(kind==='jump'?.8:.45),m.vx,m.vz);
+  if(m.out&&m.y<0&&m.vy<0){m.out=0;if(e.dist<3000)ppEmit(0,m.x,-e.sp.L*.15,m.z,kind==='pod'?24:6,{r:e.sp.L*.25,s:.5+e.sp.L/600,vx:m.vx*.25,vz:m.vz*.25,vy:-50,sp:30});fxSplash(m.x,m.z,e.sp.L*(kind==='jump'?.8:.45),m.vx,m.vz);
     if(m.st==='glide'&&Math.random()<.35&&m.en>.25){m.vy=Math.sqrt(2*GR*rnd(30,60));m.gt=rnd(1,2.5);m.y=1;m.en-=.06}
     else{m.st=0;m.spinV=0;m.wet=.45;m.rec=rnd(1.5,4)*(1.3-m.en)}}
   return true}
@@ -3877,11 +3889,18 @@ function schoolUpdate(e,dt){
     const qx=m.x-p.x,qy=m.y-p.y,qz=m.z-p.z,qd=Math.hypot(qx,qy,qz)||1,av=L*2.2+p.size*5;if(qd<av&&!sp.e){const f=(av-qd)/qd*5;ax+=qx*f;ay+=qy*f;az+=qz*f}
     const fl=floorY(m.x,m.z),flA=floorY(m.x+m.vx*.35,m.z+m.vz*.35);if(m.y<fl+L*1.5)ay+=spd*4;if(flA<-60&&m.y<flA+L*1.5){ay+=Math.min(spd*12,spd*4+(flA+L*1.5-m.y)*6);if(m.vy<0)ay-=m.vy*4}if(m.y>-L-4)ay-=spd*3;if(fl>-80){ax+=(e.x-m.x)*3;az+=(e.z-m.z)*3}
     for(const c of e.solM||[]){const dx=m.x-c[0],dy=m.y-c[1],dz=m.z-c[2],d=Math.hypot(dx,dy,dz)||1,rr=c[3]+L*2.5;if(d<rr){const f=(rr-d)/d*9;ax+=dx*f;ay+=dy*f*.5;az+=dz*f}}
-    if(m.rec>0)m.rec-=dt;if(m.wet>0){m.wet-=dt;const w=Math.exp(-dt*3.2);m.vx*=w;m.vz*=w;m.vy*=Math.exp(-dt*5)}m.vx+=ax*dt;m.vy+=ay*dt;m.vz+=az*dt;const v=Math.hypot(m.vx,m.vy,m.vz)||1,vmax=spd*(e.ball?2.5:1.8)*(m.rec>0?.6:1),vmin=spd*.45,cl0=v>vmax?vmax/v:v<vmin?vmin/v:1,cl=1+(cl0-1)*Math.min(1,dt*(cl0<1?3.5:5));m.vx*=cl;m.vy*=cl;m.vz*=cl;
+    if(m.rec>0)m.rec-=dt;if(m.wet>0){m.wet-=dt;if(e.dist<2600&&Math.random()<dt*(L>100?14:5))ppEmit(0,m.x,m.y,m.z,1,{r:L*.12,s:.5+L/600});const w=Math.exp(-dt*3.2);m.vx*=w;m.vz*=w;m.vy*=Math.exp(-dt*5)}m.vx+=ax*dt;m.vy+=ay*dt;m.vz+=az*dt;const v=Math.hypot(m.vx,m.vy,m.vz)||1,vmax=spd*(e.ball?2.5:1.8)*(m.rec>0?.6:1),vmin=spd*.45,cl0=v>vmax?vmax/v:v<vmin?vmin/v:1,cl=1+(cl0-1)*Math.min(1,dt*(cl0<1?3.5:5));m.vx*=cl;m.vy*=cl;m.vz*=cl;
     const mox=m.x,moz=m.z;m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;keepOut(m,L,mox,moz,e.solM,dt);
     const ny=Math.atan2(m.vz,m.vx),dyaw=angDiff(ny,m.yaw)*Math.min(1,dt*9);m.yaw+=dyaw;m.roll+=(clamp(-dyaw/Math.max(dt,.001)*.12,-1,1)-m.roll)*Math.min(1,dt*5);m.pitch+=(Math.atan2(m.vy,Math.hypot(m.vx,m.vz))*.7-m.pitch)*Math.min(1,dt*8);m.ph+=dt*(5+v*.05)}
   if(e.ball){e.vx*=.92;e.vz*=.92;e.vy*=.92}
 }
+/* bubbles that belong to an animal: air carried down when an air-breather dives from the surface,
+   and the bubble streams dolphins release from their blowholes (often while whistling) */
+const AIRB={dolphin:1,whale:1,sealion:1,turtle:1,dugong:1};
+function bubbleLife(e,sp,dt){if(e.dist>2600||!AIRB[sp.t])return;const top=e.y>-sp.L*.6;
+  if(!e.mem&&e.wasTop&&!top&&e.vy<-40)ppEmit(0,e.x,e.y+sp.L*.1,e.z,Math.round(5+Math.min(18,sp.L*.03)),{r:sp.L*.2,s:.5+sp.L/700,vx:e.vx*.2,vz:e.vz*.2,sp:25});e.wasTop=top;
+  if(sp.t==='dolphin'&&!e.st){if(!(e.bubT>0)&&Math.random()<dt*.04)e.bubT=rnd(.6,1.6);
+    if(e.bubT>0){e.bubT-=dt;const b=e.mem&&e.mem.length?e.mem[(e.bubM??(e.bubM=Math.floor(Math.random()*99)))%e.mem.length]:e;if(b.st)return;if(Math.random()<dt*24){const L=sp.L,cp=Math.cos(b.pitch||0);ppEmit(0,b.x+Math.cos(b.yaw)*cp*L*.28,b.y+L*.08,b.z+Math.sin(b.yaw)*cp*L*.28,1,{r:3,s:rnd(.5,1.3),vx:b.vx*.15,vz:b.vz*.15})}}else e.bubM=undefined}}
 /* ---------- movement: feel ahead, steer around what is solid, turn and accelerate like a real body ---------- */
 /* solids near a point: rocks, coral heads, wreck hulls, platform legs, bridge piers (absolute [x,y,z,r]) */
 function solidsNear(x,z,R){const o=[];for(const ch of nearChunks(x,z))for(const c of ch.cols)if(Math.abs(c[0]-x)<R+c[3]&&Math.abs(c[2]-z)<R+c[3])o.push(c);return o}
@@ -3950,7 +3969,8 @@ function updateLife(dt){
       if(sp.t==='eel'&&s===0){e.vx*=.9;e.vy*=.9;e.vz*=.9}
       else{const a=avoid(e,ux,uy,uz,s,sp.L);steerTo(e,a[0],a[1],a[2],s*a[3],dt,burst)}
     }
-    if(e.wet>0){e.wet-=dt;const w=Math.exp(-dt*3.2);e.vx*=w;e.vz*=w;e.vy*=Math.exp(-dt*5)}
+    if(e.wet>0){e.wet-=dt;const w=Math.exp(-dt*3.2);e.vx*=w;e.vz*=w;e.vy*=Math.exp(-dt*5);if(e.dist<2600&&Math.random()<dt*30)ppEmit(0,e.x-Math.cos(e.yaw)*sp.L*.2,e.y,e.z-Math.sin(e.yaw)*sp.L*.2,2,{r:sp.L*.15,s:.6+sp.L/600})}
+    bubbleLife(e,sp,dt);
     if(!e.st&&!e.mem&&e.roll)e.roll*=Math.exp(-dt*3);
     e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;voiceTick(e,dt);
     if(!(e.st==='air'||e.st==='breach')&&sp.t!=='jelly'&&sp.t!=='plastic'){if(!e.sol)e.sol=solidsNear(e.x,e.z,600);keepOut(e,sp.L,ox,oz,e.sol,dt)}
@@ -3965,6 +3985,260 @@ function updateLife(dt){
   }
   OCN.ents=OCN.ents.filter(e=>!e.dead);
 }
+
+/* ===== rescue.js ===== */
+/* First Tide - rescue.js
+   The rescue cut scene, shown when the turtle runs out of health and still has rescues left:
+     1. at sea: a rescue boat finds the weak turtle floating at the surface and two volunteers lift it aboard
+     2. the sea turtle hospital: vets examine and clean it on the treatment table, then it recovers in a rehab tank
+     3. back where it was found: a volunteer lowers it over the side and it swims away
+   Real stranding networks work this way: injured, sick or cold-stunned turtles are collected, treated and released. */
+
+const RC = h => lin(h);
+const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const T1 = 7.6, T2 = 16.2, TEND = 25.2; /* shot boundaries in seconds */
+const HOSP_Y = 4200; /* the hospital set is built high above the sea, so its closed room hides the ocean */
+let CUT = null;
+
+/* ---------- people: simple, posable figures (forward is +x, up is +y, 1 unit = 1 cm) ---------- */
+const PEOPLE = {};
+const bp = (m, n, lx, ly, lz, ry, rx, rz) => part(m, n, lx || 0, ly || 0, lz || 0, ry || 0, rx || 0, rz || 0, 1, 1, 1);
+function personMeshes(look) {
+  const key = look.join('|'); if (PEOPLE[key]) return PEOPLE[key];
+  if (!BOXR) prims();
+  const [shirt, pants, skin, hair, hat] = look.map(c => c && RC(c)), mk = f => { const b = batch(); f(b); const m = bake(b); G3.perm.push(...m); return m; };
+  const M = {
+    torso: mk(b => addTo(b, loft([ring(0, 0, 0, 17, 11), ring(0, 22, 0, 16, 10), ring(0, 46, 0, 20, 11), ring(0, 58, 0, 18, 10), ring(0, 62, 0, 8, 7)], 10, true), { col: shirt, mat: 0 })),
+    head: mk(b => { addTo(b, SPHL, { t: [0, 0, 0], s: [10, 12, 9.5], col: skin, mat: 0 }); addTo(b, SPHL, { t: [-1.5, 3.5, 0], s: [10.5, 9.5, 10], col: hair, mat: 0 });
+      if (hat) { addTo(b, loft([ring(-1, 6, 0, 11), ring(-1, 14, 0, 9.5)], 10, true), { col: hat, mat: 0 }); addTo(b, deform(SPHQ(), (x, y, z) => [x, y * .08, z]), { t: [5, 6, 0], s: [12, 12, 10], col: hat, mat: 0 }); }
+      addTo(b, SPHL, { t: [9, 1, 0], s: [2.2, 2.6, 2.2], col: skin, mat: 0 }); }),
+    neck: mk(b => addTo(b, loft([ring(0, 0, 0, 5), ring(0, 9, 0, 4.6)], 8, false), { col: skin, mat: 0 })),
+    upper: mk(b => addTo(b, loft([ring(0, 0, 0, 5.5), ring(0, -14, 0, 5.2), ring(0, -29, 0, 4.4)], 8, true), { col: shirt, mat: 0 })),
+    fore: mk(b => { addTo(b, loft([ring(0, 0, 0, 4.2), ring(0, -26, 0, 3.4)], 8, true), { col: skin, mat: 0 }); addTo(b, SPHL, { t: [0, -30, 0], s: [4, 5.5, 2.6], col: skin, mat: 0 }); }),
+    thigh: mk(b => addTo(b, loft([ring(0, 0, 0, 8.5, 8), ring(0, -44, 0, 6, 6)], 8, true), { col: pants, mat: 0 })),
+    shin: mk(b => { addTo(b, loft([ring(0, 0, 0, 6), ring(0, -42, 0, 4.8)], 8, true), { col: pants, mat: 0 }); addTo(b, BOXR, { t: [5, -46, 0], s: [24, 7, 9], col: RC('#2a2a2c'), mat: 0 }); }),
+  };
+  return PEOPLE[key] = M;
+}
+/* pose: bend (forward lean), arms [shoulder swing, elbow bend, spread], legs 'stand' | 'kneel' | 'sit' */
+function drawPerson(R, base, look, pose) {
+  const M = personMeshes(look), P = pose || {}, legs = P.legs || 'stand';
+  const hipY = legs === 'stand' ? 92 : legs === 'kneel' ? 52 : 46;
+  const hip = child(base, 0, hipY, 0);
+  for (const sd of [-1, 1]) {
+    const z = sd * 9;
+    if (legs === 'stand') { const sw = (P.step || 0) * sd; bp(M.thigh, hip, 0, 0, z, 0, 0, sw); const k = child(hip, 0, 0, z, 0, 0, sw); bp(M.shin, k, Math.sin(sw) * 44, -Math.cos(sw) * 44, 0, 0, 0, 0); }
+    else if (legs === 'kneel') { const fw = sd > 0; bp(M.thigh, hip, 0, 0, z, 0, 0, fw ? 1.45 : 0); if (fw) bp(M.shin, hip, 44, 0, z, 0, 0, 0); else bp(M.shin, hip, 0, -44, z, 0, 0, -1.5); }
+    else { bp(M.thigh, hip, 0, 0, z, 0, 0, 1.55); bp(M.shin, hip, 44, 0, z, 0, 0, 0); }
+  }
+  const tor = child(hip, 0, 0, 0, P.turn || 0, 0, -(P.bend || 0));
+  bp(M.torso, tor, 0, 0, 0);
+  const nk = child(tor, 0, 60, 0, P.look || 0, 0, (P.bend || 0) * .45 + (P.nod || 0));
+  bp(M.neck, nk, 0, 0, 0); bp(M.head, nk, 1, 18, 0);
+  for (const sd of [-1, 1]) {
+    const A = (sd < 0 ? P.armL : P.armR) || [0, .15, 0], sh = child(tor, 0, 55, sd * 21, 0, sd * (A[2] || 0) * -1, A[0]);
+    bp(M.upper, sh, 0, 0, 0);
+    const el = child(sh, 0, -29, 0, 0, 0, A[1]); bp(M.fore, el, 0, 0, 0);
+  }
+}
+const CREW = { /* hi-vis rescue volunteers and hospital vets */
+  driver: ['#e8762a', '#2e3a4a', '#c8946a', '#3a2a1e', '#2e5a7a'],
+  rescuer: ['#2f8f9a', '#3a3e46', '#8a5a3c', '#1e1a18', '#e8d8a8'],
+  vetA: ['#2a8a8a', '#2a8a8a', '#e0b090', '#6a3a1e', null],
+  vetB: ['#3a5aa8', '#3a5aa8', '#6a4430', '#151210', null],
+};
+
+/* ---------- the hospital: a treatment room with an exam table and a round rehab tank ---------- */
+let BOATX = null;
+function boatExtras() {
+  if (BOATX) return BOATX; if (!BOXR) prims(); const b = batch(), box = (x, y, z, sx, sy, sz, c, mat = 0) => addTo(b, BOXR, { t: [x, y + sy / 2, z], s: [sx, sy, sz], col: RC(c), mat });
+  box(-60, 12, 0, 90, 95, 70, '#eef0ec', 8); box(-28, 107, 0, 6, 34, 68, '#9ad0e0', 8);
+  for (const [x, z] of [[-110, -40], [-110, 40], [-10, -40], [-10, 40]]) addTo(b, loft([ring(x, 100, z, 2.5), ring(x, 225, z, 2.5)], 6, false), { col: RC('#c8ccd0'), mat: 8 });
+  box(-60, 225, 0, 130, 6, 110, '#e8762a'); box(-60, 231, 0, 50, 10, 18, '#2a5ad8', 8);
+  addTo(b, deform(loft([ring(0, 0, 0, 1), ring(0, 1, 0, 1)], 16, false), (x, y, z) => { const a = Math.atan2(z, x); return [Math.cos(a) * 26 + Math.cos(a) * 7 * Math.cos(y * TAU), Math.sin(y * TAU) * 7, Math.sin(a) * 26 + Math.sin(a) * 7 * Math.cos(y * TAU)]; }), { t: [-60, 70, 38], R: rot3(0, Math.PI / 2, 0), col: RC('#f06a2a'), mat: 0 });
+  box(120, 12, 0, 60, 40, 150, '#3a3e46');
+  BOATX = bake(b); G3.perm.push(...BOATX); return BOATX;
+}
+let HOSP = null;
+function hospitalMeshes() {
+  if (HOSP) return HOSP; if (!BOXR) prims();
+  const b = batch(), w = batch(), box = (bt, x, y, z, sx, sy, sz, c, mat = 0) => addTo(bt, BOXR, { t: [x, y + sy / 2, z], s: [sx, sy, sz], col: typeof c === 'string' ? RC(c) : c, mat });
+  /* room 12 x 9 m, 3.6 m high: epoxy floor, tiled lower walls, white upper walls and ceiling */
+  box(b, 0, -10, 0, 1240, 10, 940, '#c9d4d2');
+  for (let i = -5; i <= 5; i++) box(b, i * 110, -.5, 0, 2, 1, 900, '#b4c0be');
+  for (const [x, z, sx, sz] of [[0, -460, 1240, 20], [0, 460, 1240, 20], [-610, 0, 20, 940], [610, 0, 20, 940]]) { box(b, x, 0, z, sx, 140, sz, '#8cc4c0'); box(b, x, 140, z, sx, 220, sz, '#eef1ee'); }
+  box(b, 0, 360, 0, 1240, 12, 940, '#f4f4f0');
+  /* exam table: stainless top on legs, with a blue foam pad */
+  box(b, -250, 0, 0, 10, 80, 10, '#9aa0a6'); for (const [x, z] of [[-320, -40], [-180, -40], [-320, 40], [-180, 40]]) box(b, x, 0, z, 8, 82, 8, '#a8aeb4');
+  box(b, -250, 82, 0, 190, 5, 110, '#c8ced4', 8); box(b, -250, 87, 0, 170, 6, 96, '#4a8ab8');
+  /* instrument trolley, cabinets, sink and a scale along the walls */
+  box(b, -250, 0, -170, 70, 90, 45, '#d8dcdc', 8); box(b, -270, 90, -170, 20, 6, 14, '#6a8ab0'); box(b, -230, 90, -175, 14, 10, 10, '#e8e8e8');
+  for (let i = 0; i < 4; i++) { box(b, -480 + i * 120, 0, -420, 110, 90, 55, '#dfe3e1'); box(b, -480 + i * 120, 90, -420, 112, 4, 58, '#9aa4a8', 8); }
+  box(b, 20, 0, -420, 120, 95, 60, '#dfe3e1'); box(b, 20, 95, -420, 80, 6, 40, '#b8c0c4', 8);
+  for (let i = 0; i < 3; i++) box(b, -470 + i * 140, 170, -445, 120, 70, 30, '#eef1ee');
+  for (let i = 0; i < 5; i++) box(b, -520 + i * 34, 178, -432, 26, 22, 4, ['#4a8ab8', '#e0a040', '#5aa06a', '#d86a4a', '#4a8ab8'][i]);
+  box(b, 470, 0, -380, 90, 12, 90, '#5a6a70'); box(b, 470, 12, -420, 60, 110, 8, '#c8ced4');
+  /* rehab tank: fibreglass cylinder with a rim; its water is drawn separately so it can be see-through */
+  const tank = [300, 0, 60], tr = 200, th = 120, tb = batch();
+  addTo(b, loft([ring(tank[0], 0, tank[2], tr), ring(tank[0], th, tank[2], tr)], 28, false), { col: RC('#8ccbd8'), mat: 8 });
+  addTo(b, loft([ring(tank[0], th, tank[2], tr + 6), ring(tank[0], th + 6, tank[2], tr + 6)], 28, false), { col: RC('#e8eef0'), mat: 8 });
+  addTo(b, deform(SPHQ(), (x, y, z) => [x, y * .02, z]), { t: [tank[0], 2, tank[2]], s: [tr - 4, 1, tr - 4], col: RC('#cfeef4'), mat: 0 });
+  addTo(b, loft([ring(tank[0], th, tank[2], tr - 4), ring(tank[0], 4, tank[2], tr - 4)], 28, false), { col: RC('#c4ecf2'), mat: 0 });
+  addTo(tb, deform(SPHQ(), (x, y, z) => [x, y * .01, z]), { t: [tank[0], th - 14, tank[2]], s: [tr - 5, 1, tr - 5], col: RC('#3fb4cc'), mat: 8 });
+  /* ceiling light panels */
+  for (const [x, z] of [[-300, -150], [-300, 150], [250, -150], [250, 150], [0, 0]]) box(w, x, 345, z, 160, 8, 60, '#fffdf2');
+  HOSP = { room: bake(b), lights: bake(w), water: bake(tb), tank, tr, th };
+  G3.perm.push(...HOSP.room, ...HOSP.lights, ...HOSP.water);
+  return HOSP;
+}
+
+/* ---------- overlay: letterbox, captions, fades, skip ---------- */
+function overlay() {
+  let o = document.getElementById('cut'); if (o) return o;
+  o = document.createElement('div'); o.id = 'cut'; o.className = 'hidden';
+  o.innerHTML = '<div class="cbar top"></div><div class="cbar bot"></div><div id="cutFade"></div><div id="cutCap" aria-live="polite"></div><button class="hb" id="cutSkip">Skip</button>';
+  document.body.appendChild(o);
+  o.querySelector('#cutSkip').onclick = () => { if (CUT && CUT.t < TEND - 1) { CUT.t = TEND - .9; CUT.skipped = 1; } };
+  return o;
+}
+function caption(html) { const c = document.getElementById('cutCap'); if (c && c.dataset.h !== html) { c.dataset.h = html; c.innerHTML = html; c.classList.remove('show'); void c.offsetWidth; if (html) c.classList.add('show'); } }
+
+/* ---------- start / update / camera / draw ---------- */
+function rescueStart(info) {
+  const P = $s.OP; overlay();
+  const yaw0 = P.yaw, side = yaw0 + Math.PI / 2;
+  CUT = { t: 0, info, x0: P.x, z0: P.z, yaw0, side, eyes: $s.eyes, cam: $s.OCAM, splash: 0, lift: 0, sndT: 0, boatY: 0,
+    hosp: { x: P.x, y: HOSP_Y, z: P.z } };
+  /* the boat stops broadside to the turtle, which floats beside its rescue side (boat-local +z) */
+  const B = CUT.boat = { yaw: side, x: P.x, z: P.z, fx: Math.cos(side), fz: Math.sin(side) }, w = boatLocal(B, 0, 0, 150), ox = w[0] - P.x, oz = w[2] - P.z, ol = Math.hypot(ox, oz) || 1;
+  B.x = P.x - ox; B.z = P.z - oz; CUT.toT = [ox / ol, oz / ol];
+  $s.eyes = 'human'; $s.OCAM = 'chase'; $s.phase = 'orescue'; document.body.classList.add('cutting');
+  const o = document.getElementById('cut'); o.classList.remove('hidden'); document.getElementById('cutFade').style.opacity = 1;
+  OCN.cutCam = rescueCam; OCN.cutDraw = rescueDraw;
+  Object.assign(P, { vx: 0, vy: 0, vz: 0, pitch: 0, roll: .35, y: -4, sleep: false });
+}
+function boatNode(B, yOff) { return node(B.x, B.y || 0, B.z, -B.yaw, Math.sin(OCN.t * 1.7) * .025, Math.sin(OCN.t * 1.1) * .02 + (B.pitch || 0)); }
+function boatLocal(B, lx, ly, lz) { return child(boatNode(B), lx, ly, lz).t; }
+
+function rescueSeek(T) { if (!CUT) return; CUT.freeze = 0; while (CUT && CUT.t < T) rescueUpdate(.05); if (CUT) CUT.freeze = 1; }
+function rescueUpdate(dt) {
+  if (!CUT || (CUT.freeze && dt > 0 && !CUT.skipped)) return; const C = CUT, P = $s.OP; C.t += dt; OCN.t += dt; const t = C.t, B = C.boat;
+  const fade = document.getElementById('cutFade');
+  /* fades between shots */
+  const fo = Math.max(1 - sm(0, .9, t), sm(T1 - .6, T1, t) * (1 - sm(T1, T1 + .6, t)), sm(11.6, 12.0, t) * (1 - sm(12.0, 12.5, t)), sm(T2 - .6, T2, t) * (1 - sm(T2, T2 + .6, t)), sm(TEND - .8, TEND, t));
+  fade.style.opacity = fo.toFixed(3);
+  const left = C.info.left;
+  if (t < T1) {
+    /* shot 1: the boat motors in, slows, and the volunteer lifts the turtle aboard */
+    const a = sm(0, 4.4, t), dist = (1 - a) * 2400;
+    B.x = C.boatEnd ? B.x : B.x; if (!C.bx0) { C.bx0 = B.x; C.bz0 = B.z; } B.x = C.bx0 - B.fx * dist; B.z = C.bz0 - B.fz * dist; B.pitch = (1 - a) * .06;
+    C.sndT -= dt; if (C.sndT <= 0 && t < 4.6) { C.sndT = 1.1; snd('outboard', [B.x, 20, B.z], { vol: -4 }); }
+    if (t > 4.2 && t < 4.4 && !C.w1) { C.w1 = 1; fxSplash(B.x + B.fx * 300, B.z + B.fz * 300, 60, B.fx * 100, B.fz * 100); }
+    const lift = sm(5.2, 6.6, t), w = boatLocal(B, 0, 0, 150), inb = boatLocal(B, 60, 0, 20);
+    if (lift > 0 && !C.liftS) { C.liftS = 1; fxSplash(w[0], w[2], 50, 0, 0); ppEmit(0, w[0], -10, w[2], 18, { r: 30, s: 1 }); }
+    P.x = lerp(w[0], inb[0], lift); P.z = lerp(w[2], inb[2], lift); P.y = lift > 0 ? lerp(-4, 62, lift) + Math.sin(lift * Math.PI) * 50 : -4 + Math.sin(t * 1.4) * 2;
+    P.yaw = lift > 0 ? B.yaw : C.yaw0; P.roll = .35 * (1 - lift); P.pitch = 0; P.stroke = (P.stroke || 0) + dt * (lift > 0 ? 3 : .6);
+    caption(t < 4.4 ? `A rescue team patrolling <b>${esc(/^the /i.test(C.info.place) ? C.info.place : 'the ' + C.info.place)}</b> spots your turtle floating weakly at the surface.` : 'Volunteers lift it gently aboard. Weak, sick and injured sea turtles are often found this way.');
+  } else if (t < T2) {
+    /* shot 2: the sea turtle hospital */
+    const H = hospitalMeshes(), O = C.hosp, onTable = t < 12.0;
+    if (onTable) { P.x = O.x - 250; P.y = O.y + 93 + P.size * .18; P.z = O.z; P.yaw = 0; P.pitch = 0; P.roll = 0; }
+    else { const a = (t - 12) * .55, r = 95; P.x = O.x + H.tank[0] + Math.cos(a) * r; P.z = O.z + H.tank[2] + Math.sin(a) * r; P.y = O.y + H.th - 14 - P.size * .12; P.yaw = a + Math.PI / 2; P.pitch = 0; P.roll = -.15; P.stroke = (P.stroke || 0) + dt * 4; }
+    const hp = Math.round(lerp(15, 100, sm(T1 + .5, T2 - .8, t)));
+    caption(onTable ? `<b>Sea turtle hospital.</b> Vets check for injuries, treat wounds and clean the algae and barnacles off its shell.<span class="hbar"><i style="width:${hp}%"></i></span>`
+      : `It recovers in a rehab tank, eating well until it is strong enough to go home.<span class="hbar"><i style="width:${hp}%"></i></span>`);
+  } else {
+    /* shot 3: release where it was found */
+    if (!C.rel) { C.rel = 1; B.x = C.bx0; B.z = C.bz0; B.pitch = 0; Object.assign(P, { hp: 100 }); }
+    const low = sm(T2 + .8, 18.6, t), hold = boatLocal(B, 0, 0, 125), water = boatLocal(B, 0, 0, 160);
+    if (t < 18.8) { P.x = lerp(hold[0], water[0], low); P.z = lerp(hold[2], water[2], low); P.y = lerp(95, -6, low); P.yaw = B.yaw + Math.PI / 2; P.pitch = -.25 * low; P.roll = 0; P.stroke = (P.stroke || 0) + dt * 2.5; }
+    else {
+      if (!C.splash) { C.splash = 1; fxSplash(P.x, P.z, 70, Math.cos(P.yaw) * 80, Math.sin(P.yaw) * 80); ppEmit(0, P.x, -14, P.z, 40, { r: 35, s: 1.2, vy: -40 }); C.vs = 80; }
+      C.vs = Math.min(260, C.vs + dt * 110); const ty = Math.max(floorY(P.x, P.z) + P.size * 2, -420);
+      P.pitch += ((P.y > ty + 40 ? -.38 : 0) - P.pitch) * Math.min(1, dt * 2); P.x += Math.cos(P.yaw) * Math.cos(P.pitch) * C.vs * dt; P.z += Math.sin(P.yaw) * Math.cos(P.pitch) * C.vs * dt; P.y = Math.min(-6, P.y + Math.sin(P.pitch) * C.vs * dt);
+      P.stroke = (P.stroke || 0) + dt * 5; if (Math.random() < dt * 6) ppEmit(0, P.x, P.y + P.size * .2, P.z, 1, { r: 6, s: .7 });
+    }
+    caption(left > 0 ? `Healthy again, it is released right where it was found. <b>${left} rescue${left === 1 ? '' : 's'} left</b>: each turtle can only be rescued a few times, so take care!`
+      : 'Healthy again, it is released right where it was found. <b>That was the last rescue</b>: from now on, look after your turtle carefully.');
+  }
+  if (t >= TEND) rescueEnd();
+}
+function rescueEnd() {
+  const C = CUT, P = $s.OP; if (!C) return;
+  if (C.skipped || P.y > -6) { /* skipped: put the turtle in the water beside the release spot, swimming */ if (!C.rel) { C.boat.x = C.bx0 || C.boat.x; C.boat.z = C.bz0 || C.boat.z; } const w = boatLocal(C.boat, 0, 0, 100 + 260); P.x = w[0]; P.z = w[2]; P.y = Math.max(-90, Math.min(-30, floorY(P.x, P.z) + P.size * 2)); P.yaw = C.boat.yaw + Math.PI / 2; P.pitch = -.2; }
+  Object.assign(P, { hp: 100, roll: 0, vx: Math.cos(P.yaw) * 150, vz: Math.sin(P.yaw) * 150, vy: -20, u: 150, inv: 4 });
+  /* the boat heads home for a while after the cut */
+  OCN.cutBoat = { x: C.boat.x, z: C.boat.z, yaw: C.boat.yaw, fx: C.boat.fx, fz: C.boat.fz, life: 18, v: 0 };
+  $s.eyes = C.eyes; $s.OCAM = C.cam; OCN.cutCam = null; document.body.classList.remove('cutting');
+  document.getElementById('cut').classList.add('hidden'); caption('');
+  CUT = null; $s.phase = 'ocean'; $s.last = performance.now();
+  if (C.info.onDone) C.info.onDone();
+}
+/* the boat leaving after the release, drawn and driven while normal play goes on */
+function rescueTick(dt) {
+  const b = OCN.cutBoat; if (!b) return; b.life -= dt; if (b.life <= 0) { OCN.cutBoat = null; if (!CUT) OCN.cutDraw = null; return; }
+  b.v = Math.min(650, b.v + dt * 180); b.yaw += dt * .08; b.fx = Math.cos(b.yaw); b.fz = Math.sin(b.yaw); b.x += b.fx * b.v * dt; b.z += b.fz * b.v * dt;
+  b.sndT = (b.sndT || 0) - dt; if (b.sndT <= 0) { b.sndT = 1.2; snd('outboard', [b.x, 20, b.z], { vol: -6 }); }
+  if (Math.random() < dt * 8) ppEmit(0, b.x - b.fx * 400, -30, b.z - b.fz * 400, 3, { r: 40, s: 1.1 });
+}
+
+function look(E, T) { const d = [T[0] - E[0], T[1] - E[1], T[2] - E[2]], l = Math.hypot(...d) || 1; return { E, f: d.map(v => v / l) }; }
+function rescueCam() {
+  const C = CUT; if (!C) return null; const t = C.t, P = $s.OP, B = C.boat;
+  const sx = C.toT[0], sz = C.toT[1];
+  if (t < T1) {
+    if (t < 4.4) { const d = lerp(720, 600, sm(0, 4.4, t)); return look([C.x0 + sx * d - B.fx * 260, 80, C.z0 + sz * d - B.fz * 260], [lerp(B.x, C.x0, sm(.5, 3.8, t)), 40, lerp(B.z, C.z0, sm(.5, 3.8, t))]); }
+    const k = sm(4.4, T1, t), h = boatLocal(B, 0, 70, 140);
+    return look([C.x0 + sx * (340 - 40 * k) + B.fx * (220 - 30 * k), 150 + 30 * sm(5.4, 6.8, t), C.z0 + sz * (340 - 40 * k) + B.fz * (220 - 30 * k)], [lerp(C.x0, h[0], .5), 25 + 45 * sm(5.2, 6.6, t), lerp(C.z0, h[2], .5)]);
+  }
+  if (t < T2) {
+    const O = C.hosp;
+    if (t < 12.0) { const k = sm(T1, 12, t); return look([O.x - 560 + 80 * k, O.y + 230 - 20 * k, O.z + 360 - 60 * k], [O.x - 250, O.y + 95, O.z]); }
+    const k = sm(12, T2, t); return look([O.x + 20 - 40 * k, O.y + 270 - 30 * k, O.z + 400 - 40 * k], [O.x + 300, O.y + 100, O.z + 60]);
+  }
+  const k = sm(18.6, 21.5, t);
+  const E0 = [B.x + sx * 480 + B.fx * 260, 165, B.z + sz * 480 + B.fz * 260];
+  const E1 = [P.x - Math.cos(P.yaw) * 320 + Math.cos(P.yaw + Math.PI / 2) * 160, P.y + 30, P.z - Math.sin(P.yaw) * 320 + Math.sin(P.yaw + Math.PI / 2) * 160];
+  const E = [lerp(E0[0], E1[0], k), lerp(E0[1], E1[1], k), lerp(E0[2], E1[2], k)];
+  return look(E, [lerp(B.x + sx * 150, P.x, Math.max(k, .3)), lerp(55, P.y, k), lerp(B.z + sz * 150, P.z, Math.max(k, .3))]);
+}
+function rescueDraw(R, E, under) {
+  const C = CUT, t = C ? C.t : 0;
+  if (!C) { const b = OCN.cutBoat; if (b) { const n = node(...R(b.x, 0, b.z), -b.yaw, Math.sin(OCN.t * 3) * .03, .06); part(shipMesh('panga', 1), n, 0, 0, 0, 0, 0, 0, 1, 1, 1); part(boatExtras(), n, 0, 0, 0, 0, 0, 0, 1, 1, 1); drawCrew(R, b, 1, 0); } return; }
+  if (t >= T1 && t < T2) { /* hospital */
+    const H = hospitalMeshes(), O = C.hosp, n = node(...R(O.x, O.y, O.z));
+    part(H.room, n, 0, 0, 0, 0, 0, 0, 1, 1, 1); part(H.lights, n, 0, 0, 0, 0, 0, 0, 1, 1, 1, [1, 1, 1], 1);
+    const onTable = t < 12.0, scrub = Math.sin(t * 7) * .25;
+    if (onTable) {
+      drawPerson(R, child(n, -250, 0, -95, -Math.PI / 2), CREW.vetA, { bend: .55, armL: [1.0 + scrub, .9, 0], armR: [.8 - scrub, 1.1, 0], nod: .2 });
+      drawPerson(R, child(n, -110, 0, 70, Math.PI * .95), CREW.vetB, { bend: .2, armL: [.9, 1.6, 0], armR: [.25, .3, 0], look: .3 });
+    } else {
+      drawPerson(R, child(n, 300 - 260, 0, 60 + 40, -.3), CREW.vetA, { bend: .35, armR: [1.3 + Math.max(0, Math.sin(t * 2.2)) * .5, .4, 0], armL: [.2, .3, 0] });
+      drawPerson(R, child(n, 300, 0, 60 - 290, Math.PI / 2), CREW.vetB, { bend: .15, armL: [.9, 1.5, 0], armR: [.1, .2, 0], look: -.2 });
+    }
+    /* see-through tank water, drawn last */
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    part(H.water, n, 0, 0, 0, 0, 0, 0, 1, 1, 1, [1, 1, 1], 0, .5); gl.depthMask(true); gl.disable(gl.BLEND);
+    return;
+  }
+  const B = C.boat, bn = boatNode(B), rn = node(...R(...bn.t)); rn.R = bn.R;
+  part(shipMesh('panga', 1), rn, 0, 0, 0, 0, 0, 0, 1, 1, 1); part(boatExtras(), rn, 0, 0, 0, 0, 0, 0, 1, 1, 1);
+  drawCrew(R, B, 0, t);
+}
+function drawCrew(R, B, leaving, t) {
+  const bn = boatNode(B), rn = node(...R(...bn.t)); rn.R = bn.R;
+  /* driver sits at the stern with a hand on the outboard tiller */
+  drawPerson(R, child(rn, -300, 12, -30), CREW.driver, { legs: 'sit', bend: -.1, armL: [.9, .3, .2], armR: [.2, .4, 0], look: leaving ? 0 : .5 });
+  if (leaving) { drawPerson(R, child(rn, 40, 12, 20, .2), CREW.rescuer, { legs: 'sit', armL: [.3, .5, 0], armR: [1.9, .4, 0], look: -1.2 }); return; } /* waving goodbye */
+  const C = CUT; let pose;
+  if (t < T1) { const reach = sm(4.3, 5.3, t), lift = sm(5.3, 6.6, t);
+    pose = { legs: reach > .2 ? 'kneel' : 'stand', bend: lerp(0, 1.05, reach) - lift * .7, armL: [lerp(.1, 1.2, reach) + lift * .3, lerp(.2, .1, reach) + lift * .9, 0], armR: [lerp(.1, 1.2, reach) + lift * .3, lerp(.2, .1, reach) + lift * .9, 0], nod: .3 * reach }; }
+  else { const low = sm(T2 + .8, 18.6, t), after = sm(18.8, 20, t);
+    pose = { legs: 'kneel', bend: lerp(.45, 1.0, low) - after * .6, armL: [lerp(1.3, 1.05, low) - after * .7, lerp(.6, .1, low), 0], armR: after > .5 ? [1.9, .4, .2] : [lerp(1.3, 1.05, low), lerp(.6, .1, low), 0], nod: .25 }; }
+  drawPerson(R, child(rn, 0, 12, 46, -Math.PI / 2), CREW.rescuer, pose);
+}
+const rescuing = () => !!CUT;
 
 /* ===== style.js ===== */
 /* First Tide - style.js
@@ -4024,6 +4298,7 @@ const smoothstep2=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 
 const CAM={};
 function ocCamera(){
+  if(OCN.cutCam){const c=OCN.cutCam();if(c)return c}
   const p=$s.OP,cp=Math.cos(p.pitch);let f=[cp*Math.cos(p.yaw),Math.sin(p.pitch),cp*Math.sin(p.yaw)],E;
   if($s.OCAM==='eye'&&$s.phase!=='ostyle'){const k=p.size/18,bob=Math.sin((p.stroke||0)*2)*k*.25,C=child(node(p.x,p.y,p.z,-p.yaw,0,p.pitch),9.4*k,4.4*k+bob,0);E=C.t.slice();if(p.y>-6)E[1]=Math.max(E[1],p.y+3);const pc=p.pitch-.2;f=[Math.cos(pc)*Math.cos(p.yaw),Math.sin(pc),Math.cos(pc)*Math.sin(p.yaw)]}
   else if($s.OCAM==='chase'&&$s.phase!=='ostyle'){const Z=$s.OZ||1,back=(p.size*7+25)*Z;E=[p.x-Math.cos(p.yaw)*back,p.y+(p.size*2.2+8)*Math.sqrt(Z),p.z-Math.sin(p.yaw)*back];const fl=floorY(E[0],E[2]);if(E[1]<fl+15)E[1]=fl+15}
@@ -4092,7 +4367,7 @@ function ocRender(){
   const jel=[];
   for(const e of OCN.ents){if(!vis(e.cx??e.x,e.cz??e.z,e.sp.L*4))continue;if(e.sp.t==='jelly'||e.sp.t==='plastic'){jel.push(e);continue}
     if(e.mem)for(const m of e.mem)drawEnt(e,m.x,m.y,m.z,m.ph,R,m.yaw,m.pitch,m.roll);else drawEnt(e,e.x,e.y,e.z,e.ph,R,undefined,undefined,e.roll)}
-  drawShips(R,E,under);
+  drawShips(R,E,under);if(OCN.cutDraw)OCN.cutDraw(R,E,under);
   if(!eyeCam)drawPlayerTurtle(R);
   if(OCN.bub)for(const b of OCN.bub)part(G3.bubM,node(...R(b[0],b[1],b[2])),0,0,0,0,0,0,b[3],b[3],b[3],[.8,.95,1],.7,1);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
@@ -4116,7 +4391,7 @@ function ocRender(){
     gl.bindBuffer(gl.ARRAY_BUFFER,G3.ptb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;gl.drawArrays(gl.POINTS,0,500);
     /* bubbles, silt and detritus kicked up by the turtle */
     if(OCN.pp&&OCN.pp.length){const D=G3.ppData;let n=0;
-      for(const q of OCN.pp){if(n>=1400)break;const x=q.x-E[0],y=q.y-E[1],z=q.z-E[2];if(x*x+y*y+z*z>9e6)continue;const o=n*7,u=q.t/q.T;
+      for(const q of OCN.pp){if(n>=1800)break;const x=q.x-E[0],y=q.y-E[1],z=q.z-E[2];if(x*x+y*y+z*z>9e6)continue;const o=n*7,u=q.t/q.T;
         D[o]=x;D[o+1]=y;D[o+2]=z;D[o+3]=q.s;D[o+4]=q.a*(q.k===0?1-u*u:Math.min(1,q.t*4)*(1-u));D[o+5]=q.k;D[o+6]=q.w;n++}
       if(n){useProg(G3.pp);const pu=G3.pp.u;gl.uniformMatrix4fv(pu.uVP,false,VP);gl.uniform1f(pu.uPx,Hh*PM[5]/2);gl.uniform1f(pu.uFog2,fog2);
         const aD=G3.ppAD??(G3.ppAD=gl.getAttribLocation(G3.pp.p,'aD'));
@@ -4381,12 +4656,14 @@ function hud(){
 /* last -> state.js ($s) */
 /* one frame = update the world, then draw it (VR draws once per eye), then update the HUD */
 function frameUpdate(dt){
+  rescueTick(dt);
   if($s.phase==='ocean')ocUpdate(dt);
+  else if($s.phase==='orescue'){rescueUpdate(dt);ppUpdate(dt);fxUpdate(dt)}
   else if($s.phase==='ostyle'){$s.styleA=($s.styleA||0)+dt*.35;OCN.t+=dt}
   else if($s.S&&$s.phase!=='menu'&&($s.phase==='play'||$s.phase==='intro'||$s.phase==='won'||$s.phase==='lost'))update($s.phase==='won'||$s.phase==='lost'?dt*.5:dt);
 }
 function frameRender(){
-  if($s.phase==='ocean'||$s.phase==='opause'||$s.phase==='odead'||$s.phase==='ostyle')ocRender();
+  if($s.phase==='ocean'||$s.phase==='opause'||$s.phase==='odead'||$s.phase==='ostyle'||$s.phase==='orescue')ocRender();
   else if($s.phase==='omap'||$s.phase==='ojournal'){}
   else if($s.S&&$s.phase!=='menu'){if((view==='eye'||$s.XRT)&&G3.ok)render3D();else draw2D()}
 }

@@ -1,11 +1,12 @@
 /* First Tide - main.js
    Entry point: screens and menus, input (keyboard, pointer, touch), view switching, chapter transitions, HUD tips and the requestAnimationFrame loop. */
 import { cloudSaveInit } from './cloud-save.js';
+import { rescueTick, rescueUpdate } from './rescue.js';
 import { $s } from './state.js';
 import { $, BEACHES, FIN, NEST, UPD, WW, clamp, esc, wrapLon } from './config.js';
 import { G3, ctx, cv, glInit, glc } from './engine-webgl.js';
 import { SND, audioInit, blip, master, surfG } from './audio-vox.js';
-import { OCN } from './world-ocean.js';
+import { OCN, fxUpdate, ppUpdate } from './world-ocean.js';
 import { start, update, withTime } from './beach.js';
 import { draw2D, render3D } from './beach-render.js';
 import { ocEat, ocLoad, ocRest, ocSave, ocStart, ocUpdate } from './turtle-biology.js';
@@ -169,12 +170,14 @@ function hud(){
 /* last -> state.js ($s) */
 /* one frame = update the world, then draw it (VR draws once per eye), then update the HUD */
 export function frameUpdate(dt){
+  rescueTick(dt);
   if($s.phase==='ocean')ocUpdate(dt);
+  else if($s.phase==='orescue'){rescueUpdate(dt);ppUpdate(dt);fxUpdate(dt)}
   else if($s.phase==='ostyle'){$s.styleA=($s.styleA||0)+dt*.35;OCN.t+=dt}
   else if($s.S&&$s.phase!=='menu'&&($s.phase==='play'||$s.phase==='intro'||$s.phase==='won'||$s.phase==='lost'))update($s.phase==='won'||$s.phase==='lost'?dt*.5:dt);
 }
 export function frameRender(){
-  if($s.phase==='ocean'||$s.phase==='opause'||$s.phase==='odead'||$s.phase==='ostyle')ocRender();
+  if($s.phase==='ocean'||$s.phase==='opause'||$s.phase==='odead'||$s.phase==='ostyle'||$s.phase==='orescue')ocRender();
   else if($s.phase==='omap'||$s.phase==='ojournal'){}
   else if($s.S&&$s.phase!=='menu'){if((view==='eye'||$s.XRT)&&G3.ok)render3D();else draw2D()}
 }

@@ -118,3 +118,15 @@ body.styling #ohud,body.styling #driftB,body.styling #eatB,body.styling #restB,b
   .hb{padding:0 8px;font-size:13px}
 }
 @media (max-width:400px){.ob .bar{width:38px}.ob .lab{font-size:10px}}
+
+/* rescue cut scene */
+body.cutting #ohud,body.cutting #sprint,body.cutting #zoomUI,body.cutting #driftB,body.cutting #restB,body.cutting #eatB,body.cutting #tip,body.cutting #hint,body.cutting #joy{display:none!important}
+#cut{position:fixed;inset:0;z-index:40;pointer-events:none}
+#cut .cbar{position:absolute;left:0;right:0;height:9vh;background:#000}
+#cut .cbar.top{top:0}#cut .cbar.bot{bottom:0}
+#cutFade{position:absolute;inset:0;background:#000;opacity:1}
+#cutCap{position:absolute;left:50%;bottom:calc(9vh + 14px);transform:translateX(-50%);width:min(92vw,640px);text-align:center;color:#fff;font:600 clamp(15px,2.2vw,19px)/1.4 Fredoka,sans-serif;text-shadow:0 2px 6px #000,0 0 2px #000;opacity:0;transition:opacity .6s}
+#cutCap.show{opacity:1}
+#cutCap .hbar{display:block;margin:10px auto 0;width:min(60vw,260px);height:10px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden}
+#cutCap .hbar i{display:block;height:100%;background:linear-gradient(90deg,#7fe0a0,#3fb46a);transition:width .3s}
+#cutSkip{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(9vh + 10px);pointer-events:auto;opacity:.85}

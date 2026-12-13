@@ -34,7 +34,7 @@ const A_={
   f(type,fr,Q){const b=AC.createBiquadFilter();b.type=type;b.frequency.value=fr;if(Q)b.Q.value=Q;return b},
   g(v){const g=AC.createGain();g.gain.value=v===undefined?1:v;return g},
   env(g,t0,a,h,r,pk){g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(pk,t0+a);g.gain.setValueAtTime(pk,t0+a+h);g.gain.exponentialRampToValueAtTime(.0001,t0+a+h+r)},
-  osc(type,t0,dur,curve){const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(curve[0][1],t0);for(let i=1;i<curve.length;i++)o.frequency.exponentialRampToValueAtTime(Math.max(20,curve[i][1]),t0+curve[i][0]);o.start(t0);o.stop(t0+dur+.05);return o},
+  osc(type,t0,dur,curve){const o=AC.createOscillator(),ny=AC.sampleRate/2-50;o.type=type;o.frequency.setValueAtTime(Math.min(ny,curve[0][1]),t0);for(let i=1;i<curve.length;i++)o.frequency.exponentialRampToValueAtTime(clamp(curve[i][1],20,ny),t0+curve[i][0]);o.start(t0);o.stop(t0+dur+.05);return o},
   noise(t0,dur,buf){const s=AC.createBufferSource();s.buffer=buf||SND.white;s.start(t0,Math.random()*1.4,dur+.05);return s},
   buf(sec,fn){const sr=AC.sampleRate,n=Math.max(1,Math.floor(sr*sec)),b=AC.createBuffer(1,n,sr),d=b.getChannelData(0);fn(d,n,sr);const s=AC.createBufferSource();s.buffer=b;return s},
   chain(...n){for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1]);return n[0]}};

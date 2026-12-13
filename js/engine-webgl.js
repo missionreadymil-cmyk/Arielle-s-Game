@@ -381,7 +381,7 @@ export function ocInitGL(){
       else if(k<2.5)o=vec4(vec3(.38,.33,.26)*(.85+.3*vD.w),exp(-r*2.4)*vD.y);
       else o=vec4(vec3(.55,.6,.42)*(.85+.3*vD.w),exp(-r*3.)*vD.y);
       gl_FragColor=vec4(o.rgb,o.a*vF);}`);
-  G3.ppB=gl.createBuffer();G3.ppData=new Float32Array(1400*7);
+  G3.ppB=gl.createBuffer();G3.ppData=new Float32Array(1800*7);
   /* hydrophone wavefront ring (unit torus in the xy plane) */
   {const P=[],N=[],I=[],S=48,T=6,r=.028;for(let i=0;i<=S;i++){const a=i/S*TAU;for(let j=0;j<=T;j++){const b=j/T*TAU,cx=Math.cos(a),cy=Math.sin(a);P.push((1+r*Math.cos(b))*cx,(1+r*Math.cos(b))*cy,r*Math.sin(b));N.push(Math.cos(b)*cx,Math.cos(b)*cy,Math.sin(b))}}
     for(let i=0;i<S;i++)for(let j=0;j<T;j++){const a=i*(T+1)+j,b=a+T+1;I.push(a,b,a+1,b,b+1,a+1)}const bt=batch();addTo(bt,{P,I,N},{col:WHITE,mat:0});G3.ringM=bake(bt);G3.perm.push(...G3.ringM)}

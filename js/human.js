@@ -79,7 +79,7 @@ const SHIPS = {
   panga: { n: 'Small fishing boat', L: 7.5, B: 2, D: .45, F: .9, top: ['#e8e4da', '#3a8aa8', '#d8c040', '#c84a3a'], kn: 25, small: 1 },
 };
 const meshCache = {};
-function shipMesh(k, v) {
+export function shipMesh(k, v) {
   const key = k + v; if (meshCache[key]) return meshCache[key];
   if (!BOXR) prims();
   const S = SHIPS[k], R = rngS(7 + v * 101 + k.charCodeAt(0)), L = S.L * 100, B = S.B * 100, D = -toLocalY(S.D), F = S.F * 100, top = S.top[v % S.top.length], bt = batch();
