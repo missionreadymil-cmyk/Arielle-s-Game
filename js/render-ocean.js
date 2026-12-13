@@ -5,8 +5,10 @@ import { $, BEACHES, BEACH_GEO, NAMED, REEF_BOX, REGIONS, TAU, UPD, angDiff, cla
 import { G3, bindMesh, child, ctx, gl, glc, lin, lookAt, mat4mul, mixc, node, part, persp, useProg } from './engine-webgl.js';
 import { speciesMesh } from './meshes.js';
 import { AC, SND, bedSet, snd } from './audio-vox.js';
-import { CS, OCN, WD, biomeAt, currentAt, depthAt, floorY, placeName, regionAt } from './world-ocean.js';
-import { fmtLL } from './turtle-biology.js';
+import { CS, OCN, WD, biomeAt, currentAt, depthAt, floorY, localToReal, placeName, regionAt } from './world-ocean.js';
+import { STAGES, fmtLL, stageOf } from './turtle-biology.js';
+const PINGC={whistle:[.4,1,1],clicks:[.4,1,1],squawk:[.4,1,1],dBlow:[.4,1,1],orca:[1,.55,.9],humpSong:[.75,.6,1],humpCall:[.75,.6,1],hBlow:[.75,.6,1],shrimp:[1,.88,.4],bark:[1,.7,.45],dugong:[.6,1,.6]};
+const pingCol=k=>PINGC[k]||[.6,1,.7];
 import { ch, cw, dpr, joy } from './main.js';
 
 function ocCamera(){
@@ -33,6 +35,8 @@ export function ocRender(){
   const waterC=mixc(surfC,lin('#2e6a58'),murk*.55),fogC=under?waterC:lin('#b8d6e6'),L=[.3,.85,.4].map(v=>v/Math.hypot(.3,.85,.4));
   const LC=under?[1.35,1.35,1.28]:[2.3,2.15,1.9];
   const sky=under?mixc(waterC,[.45,.62,.66],.45):[.3,.38,.52],gnd=under?waterC.map(v=>v*.3):[.12,.1,.08],fd=under?.00026+murk*.0009:.00012;
+  /* Beer-Lambert absorption coefficients per metre (red goes first), exp2 haze from suspended particles, and how deep the eye is in real metres */
+  const ABS=[.45,.12,.05],fog2=under?.00034+murk*.0005:0,camD=under?localToReal(E[1]):0;
   gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
   gl.clearColor(...fogC.map(v=>Math.pow(Math.min(1,v*1.2),1/2.2)),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);$s.curProg=null;$s.curMesh=null;
   {useProg(G3.sky);const su=G3.sky.u;gl.uniform1f(su.uUnderS,under?1:0);gl.uniform1f(su.uDim,Math.exp(-depthE*.00025));gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
@@ -42,7 +46,8 @@ export function ocRender(){
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,G3.stex);gl.activeTexture(gl.TEXTURE0);
   const off=[((E[0]%10000)+10000)%10000,((E[2]%10000)+10000)%10000];
   const setO=P=>{const u=P.u;gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uL,L);gl.uniform3fv(u.uLC,LC);gl.uniform3fv(u.uSky,sky);gl.uniform3fv(u.uGnd,gnd);gl.uniform3fv(u.uFog,fogC);gl.uniform1f(u.uFogD,fd);gl.uniform3fv(u.uEye,[0,0,0]);
-    gl.uniform1i(u.uShadow,1);gl.uniform1f(u.uShOn,0);gl.uniform1f(u.uExp,under?1.3:1.05);gl.uniform1f(u.uNight,0);gl.uniform1f(u.uSpecies,$s.B.big?1:0);gl.uniform1f(u.uUnder,under?1:0);gl.uniform1f(u.uTurb,turb);gl.uniform1f(u.uSurf,-E[1]);gl.uniform2fv(u.uOff,off);gl.uniform2fv(u.uOffv,off);gl.uniform1f(u.uTf,t);gl.uniform1f(u.uTv,t)};
+    gl.uniform1i(u.uShadow,1);gl.uniform1f(u.uShOn,0);gl.uniform1f(u.uExp,under?1.3:1.05);gl.uniform1f(u.uNight,0);gl.uniform1f(u.uSpecies,$s.B.big?1:0);gl.uniform1f(u.uUnder,under?1:0);gl.uniform1f(u.uTurb,turb);gl.uniform1f(u.uSurf,-E[1]);gl.uniform2fv(u.uOff,off);gl.uniform2fv(u.uOffv,off);gl.uniform1f(u.uTf,t);gl.uniform1f(u.uTv,t);
+    gl.uniform3fv(u.uAbs,ABS);gl.uniform1f(u.uFog2,fog2);gl.uniform1f(u.uCamD,camD);gl.uniform1f(u.uBarn,0);gl.uniform1f(u.uAlg,0)};
   useProg(G3.obj);setO(G3.obj);
   const R=(x,y,z)=>[x-E[0],y-E[1],z-E[2]];
   const vis=(x,z,r)=>{const dx=x-E[0],dz=z-E[2],d=Math.hypot(dx,dz);return d<(under?5200:9000)+r&&(dx*fn[0]+dz*fn[2])>-r-d*.55};
@@ -64,13 +69,34 @@ export function ocRender(){
   fxDraw(0);
   /* sea surface */
   useProg(G3.osurf);const ou=G3.osurf.u;gl.uniformMatrix4fv(ou.uVP,false,VP);gl.uniform2fv(ou.uOffv,off);gl.uniform2fv(ou.uOff,off);gl.uniform1f(ou.uTv,t);gl.uniform1f(ou.uTf,t);gl.uniform1f(ou.uY,-E[1]);
-  gl.uniform1f(ou.uUnder,under?1:0);gl.uniform1f(ou.uFogD,fd);gl.uniform3fv(ou.uFog,fogC.map(v=>v*Math.exp(-depthE*.00025)));gl.uniform3fv(ou.uSkyC,lin('#9cc8ea'));gl.uniform3fv(ou.uSun,[2.2,2.1,1.8]);gl.uniform3fv(ou.uWater,mixc(surfC,deepC,.4));gl.uniform3fv(ou.uL,L);gl.uniform1f(ou.uExp,1);
+  gl.uniform1f(ou.uUnder,under?1:0);gl.uniform1f(ou.uFogD,fd);gl.uniform3fv(ou.uFog,fogC.map(v=>v*Math.exp(-depthE*.00025)));gl.uniform3fv(ou.uSkyC,lin('#9cc8ea'));gl.uniform3fv(ou.uSun,[2.2,2.1,1.8]);gl.uniform3fv(ou.uWater,mixc(surfC,deepC,.4));gl.uniform3fv(ou.uL,L);gl.uniform1f(ou.uExp,1);gl.uniform1f(ou.uFog2,fog2);
   gl.depthMask(true);bindMesh(G3.osm);gl.drawElements(gl.TRIANGLES,G3.osm.n,gl.UNSIGNED_SHORT,0);gl.depthMask(false);
   fxDraw(1);
   if(under){
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     useProg(G3.pts);gl.uniformMatrix4fv(G3.pts.u.uVP,false,VP);gl.uniform3f(G3.pts.u.uCam,((E[0]+t*6)%800+800)%800,((E[1]-t*3)%800+800)%800,((E[2])%800+800)%800);
     gl.bindBuffer(gl.ARRAY_BUFFER,G3.ptb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;gl.drawArrays(gl.POINTS,0,500);
+    /* bubbles, silt and detritus kicked up by the turtle */
+    if(OCN.pp&&OCN.pp.length){const D=G3.ppData;let n=0;
+      for(const q of OCN.pp){if(n>=1400)break;const x=q.x-E[0],y=q.y-E[1],z=q.z-E[2];if(x*x+y*y+z*z>9e6)continue;const o=n*7,u=q.t/q.T;
+        D[o]=x;D[o+1]=y;D[o+2]=z;D[o+3]=q.s;D[o+4]=q.a*(q.k===0?1-u*u:Math.min(1,q.t*4)*(1-u));D[o+5]=q.k;D[o+6]=q.w;n++}
+      if(n){useProg(G3.pp);const pu=G3.pp.u;gl.uniformMatrix4fv(pu.uVP,false,VP);gl.uniform1f(pu.uPx,Hh/(2*Math.tan(fov/2)));gl.uniform1f(pu.uFog2,fog2);
+        const aD=G3.ppAD??(G3.ppAD=gl.getAttribLocation(G3.pp.p,'aD'));
+        gl.bindBuffer(gl.ARRAY_BUFFER,G3.ppB);gl.bufferData(gl.ARRAY_BUFFER,D.subarray(0,n*7),gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(aD);gl.vertexAttribPointer(aD,4,gl.FLOAT,false,28,12);$s.curMesh=null;
+        gl.drawArrays(gl.POINTS,0,n);gl.disableVertexAttribArray(aD)}}
+    /* volumetric light shafts: sunlight refracted at the surface (Snell, n=1.33) scattering in the water; strongest looking towards the sun, fading with depth */
+    {const amt=1.05*Math.exp(-camD/12)*(1-murk*.5);if(amt>.01){const sn=[-L[0]/1.33,-L[1],-L[2]/1.33],sl=Math.hypot(...sn);
+      useProg(G3.rays);const ru=G3.rays.u;gl.uniform3fv(ru.uR,V.x);gl.uniform3fv(ru.uU,V.y);gl.uniform3fv(ru.uF,V.z.map(v=>-v));gl.uniform2f(ru.uTan,Math.tan(fov/2)*as,Math.tan(fov/2));
+      gl.uniform3fv(ru.uS,sn.map(v=>v/sl));gl.uniform3fv(ru.uLC,LC);gl.uniform1f(ru.uTf,t);gl.uniform1f(ru.uAmt,amt);
+      gl.disable(gl.DEPTH_TEST);gl.blendFunc(gl.ONE,gl.ONE);gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
+      gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}}
+    /* hydrophone: each sound leaves expanding rings where it came from */
+    if(OCN.hydro&&OCN.pings&&OCN.pings.length){useProg(G3.obj);setO(G3.obj);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+      for(const q of OCN.pings){const dx=q.x-E[0],dy=q.y-E[1],dz=q.z-E[2],d=Math.hypot(dx,dy,dz);if(d>9000)continue;const base=Math.max(25,d*.05),c=pingCol(q.kind);
+        for(let i=0;i<3;i++){const u=q.t*.9-i*.28;if(u<0||u>1.6)continue;const r=base*(.3+u*2.2),a=(1-u/1.6)*(1-q.t/6)*.85;
+          part(G3.ringM,node(dx,dy,dz,Math.atan2(-dx,-dz),0,0),0,0,0,0,0,0,r,r,r*.6,c,1,a)}}
+      gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
   }
   gl.disable(gl.BLEND);gl.depthMask(true);
   if($s.OCAM==='eye'){gl.clear(gl.DEPTH_BUFFER_BIT);useProg(G3.obj);setO(G3.obj);gl.uniformMatrix4fv(G3.obj.u.uVP,false,mat4mul(persp(2.05,as,.02,500),V.m));drawPlayerTurtle(R,true)}
@@ -79,8 +105,11 @@ export function ocRender(){
   for(const e of OCN.ents)if(e.chasing){const dx=e.x-p.x,dz=e.z-p.z,rel=angDiff(Math.atan2(dz,dx),p.yaw);if(Math.abs(rel)<.45&&$s.OCAM==='eye')continue;
     const sx=Math.sin(rel),sy2=-Math.cos(rel),m=Math.min(cw/2/Math.max(Math.abs(sx),.01),ch/2/Math.max(Math.abs(sy2),.01))-46,pulse=.6+.4*Math.sin(t*10);
     ctx.save();ctx.translate(cw/2+sx*m,ch/2+sy2*m);ctx.rotate(Math.atan2(sy2,sx));ctx.fillStyle=`rgba(255,90,70,${pulse})`;ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-8,-14);ctx.lineTo(-2,0);ctx.lineTo(-8,14);ctx.closePath();ctx.fill();ctx.restore()}
-  if(under){const up=clamp(fn[1]+.45,0,1)*Math.exp(-depthE/1100);if(up>.02){ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<7;i++){const x=cw*(ihash(i,3)*1.3-.15)+Math.sin(t*.25+i*1.7)*cw*.04,w=cw*(.03+ihash(i,9)*.07),a=up*(.05+.05*Math.sin(t*.6+i*2.1));
-      const gr=ctx.createLinearGradient(0,0,0,ch);gr.addColorStop(0,`rgba(220,255,250,${a})`);gr.addColorStop(1,'rgba(220,255,250,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(x-w*.3,0);ctx.lineTo(x+w*.3,0);ctx.lineTo(x+w*1.5+ch*.18,ch);ctx.lineTo(x-w*.5+ch*.18,ch);ctx.closePath();ctx.fill()}ctx.restore()}}
+  /* hydrophone direction cues: arrows at the screen edge point towards sounds you can't see */
+  if(OCN.hydro&&OCN.pings){const yawC=Math.atan2(fn[2],fn[0]);for(const q of OCN.pings){if(q.t>1.6)continue;const rel=angDiff(Math.atan2(q.z-E[2],q.x-E[0]),yawC);if(Math.abs(rel)<.5)continue;
+    const sx=Math.sin(rel),sy2=-Math.cos(rel),m=Math.min(cw/2/Math.max(Math.abs(sx),.01),ch/2/Math.max(Math.abs(sy2),.01))-40,c=pingCol(q.kind),a=(1-q.t/1.6)*.9;
+    ctx.save();ctx.translate(cw/2+sx*m,ch/2+sy2*m);ctx.rotate(Math.atan2(sy2,sx));ctx.strokeStyle=`rgba(${c.map(v=>Math.round(v*255)).join(',')},${a})`;ctx.lineWidth=3;
+    for(let k=0;k<3;k++){ctx.beginPath();ctx.arc(-14,0,8+k*7,-.6,.6);ctx.stroke()}ctx.restore()}}
   const vg=ctx.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.35,cw/2,ch/2,Math.max(cw,ch)*.75);vg.addColorStop(0,'rgba(0,10,20,0)');vg.addColorStop(1,`rgba(0,10,20,${under?.45:.2})`);ctx.fillStyle=vg;ctx.fillRect(0,0,cw,ch);
   if(OCN.flash>0){ctx.fillStyle=`rgba(200,40,30,${OCN.flash*.5})`;ctx.fillRect(0,0,cw,ch)}
   if($s.OP.air<25&&under){ctx.fillStyle=`rgba(0,0,0,${(1-$s.OP.air/25)*.45})`;ctx.fillRect(0,0,cw,ch)}
@@ -98,15 +127,20 @@ function drawEnt(e,x,y,z,ph,R,yw,pt,rl){
   if(m.tail){if(m.flukes)part(m.tail,n,m.tailX*s,0,0,0,0,sw*.3,s,s,s);else part(m.tail,n,m.tailX*s,0,0,sw*.4,0,0,s,s,s)}
 }
 function drawJelly(e,x,y,z,ph,R){const m=speciesMesh(e.id),s=e.sc,pu=1+Math.sin(ph*1.6)*.12;part(m.body,node(...R(x,y,z),e.yaw*.2,0,e.sp.t==='plastic'?Math.sin(ph*.4)*.6:0),0,0,0,0,0,0,s*pu,s/pu,s*pu,null,e.sp.t==='plastic'?.15:.35,e.sp.t==='plastic'?.75:.6)}
-function drawPlayerTurtle(R,eye){const p=$s.OP,k=p.size/18,f=Math.sin($s.ODRIFT?OCN.t*2:(p.stroke||0)),n=node(...R(p.x,p.y,p.z),-p.yaw,0,p.pitch),ws=eye&&ch>cw?.5:1,fx=eye?5:3,sweep=eye?1.25:.95;if(!eye)part(G3.turtle,n,0,0,0,0,0,0,k,k,k);
-  for(const s of [-1,1]){const a=s*(1.5-f*sweep);part(G3.flipF,n,fx*k,(eye?-1.1:-.3)*k,s*(eye?5.6:4.6)*k*ws,-a,s*f*.85,-.1,k,k,k*ws);if(!eye)part(G3.flipR,n,-6.3*k,-.5*k,s*3.4*k,-s*(2.5+f*.25),0,0,k,k,k)}}
+function drawPlayerTurtle(R,eye){const p=$s.OP,k=p.size/18,ph=$s.ODRIFT?OCN.t*2:p.sleep?OCN.t*.3:(p.stroke||0),f=Math.sin(ph),n=child(node(...R(p.x,p.y,p.z),-p.yaw,0,p.pitch),0,0,0,0,(p.roll||0)*(eye?.35:1),0),ws=eye&&ch>cw?.5:1,fx=eye?5:3,sweep=eye?1.25:.95;
+  const U=G3.obj.u;gl.uniform1f(U.uBarn,p.barn||0);gl.uniform1f(U.uAlg,p.alg||0);if(!eye)part(G3.turtle,n,0,0,0,0,0,0,k,k,k);gl.uniform1f(U.uBarn,0);gl.uniform1f(U.uAlg,0);
+  /* figure-eight front flipper stroke: flap (sin), fore-aft sweep (sin 2φ), and feathering (cos) so the blade cuts edge-on on the recovery */
+  const tuck=p.sleep?.7:1,sw2=Math.sin(ph*2)*.22*tuck,fea=Math.cos(ph)*.45*tuck,yawR=(p.roll||0);
+  for(const s of [-1,1]){const a=s*(1.5-f*sweep*tuck);part(G3.flipF,n,fx*k,(eye?-1.1:-.3)*k,s*(eye?5.6:4.6)*k*ws,-a+sw2*s,s*f*.85*tuck,-.1+fea*.4,k,k,k*ws);
+    if(!eye)part(G3.flipR,n,-6.3*k,-.5*k,s*3.4*k,-s*(2.5+f*.25)+yawR*.6,s*Math.sin(ph+1)*.12,0,k,k,k)}}
 
 /* ---------- HUD ---------- */
 export function ocHud(){
   const p=$s.OP,set=(id,v,low)=>{const el=$(id);el.style.width=clamp(v,0,100)+'%';el.parentNode.classList.toggle('tired',v<(low||25))};
   set('oFood',p.food);set('oAir',p.air,30);set('oHp',p.hp,35);set('oEn',p.en,15);
+  set('oWarm',clamp((p.Tb-8)/20,0,1)*100,40);set('oShell',100-Math.min(100,((p.alg||0)+(p.barn||0))/1.2*100),45);
   const lat=-p.z/UPD,lon=wrapLon(p.x/UPD),dReal=depthAt(lat,lon);
-  const txt=`${OCN.place||''} · ${fmtLL(lat,lon)} · ${Math.max(0,Math.round(-p.y/100))} m down · seafloor ${dReal>.5?Math.round(dReal).toLocaleString()+' m':'shore'} · day ${Math.floor(p.age)+1} · ${p.size.toFixed(1)} cm${$s.ODRIFT?' · drifting':''}`;
+  const txt=`${OCN.place||''} · ${fmtLL(lat,lon)} · ${Math.max(0,Math.round(-p.y/100))} m down · seafloor ${dReal>.5?Math.round(dReal).toLocaleString()+' m':'shore'} · day ${Math.floor(p.age)+1} · ${STAGES[stageOf(p)].toLowerCase()} ${p.size.toFixed(1)} cm · water ${(OCN.Tw??0).toFixed(0)} °C, you ${(p.Tb??0).toFixed(0)} °C${$s.ODRIFT?' · drifting':''}${p.sleep?' · asleep':''}${OCN.cleaning?' · being cleaned':''}`;
   if(txt!==OCN.lastHud){OCN.lastHud=txt;$('oInfo').textContent=txt}
 }
 

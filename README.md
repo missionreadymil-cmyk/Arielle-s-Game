@@ -9,7 +9,17 @@ Start as a hatchling on one of six real nesting beaches (Tortuguero, Archie Carr
 - **Easiest:** download `first-tide-single.html` and open it in a browser. One file, no install, no internet.
 - **From the source:** the modular version uses ES modules, which browsers only load over http. Serve the folder, e.g. `python3 -m http.server` then open http://localhost:8000, or turn on GitHub Pages for this repo.
 
-Controls: drag (or WASD / arrow keys) to steer · **Dash** for a burst · **Eat** (E) · **Drift** (F) · **Map** for the world map.
+Controls: drag (or WASD / arrow keys) to steer · **Dash** for a burst · **Eat** (E) · **Drift** (F) · **Sleep** under a ledge (R) · **Listen** with the hydrophone (L) · **Journal** (J) · **Map** (M).
+
+## Life in the ocean
+
+- **Growing up:** hatchling → juvenile → sub-adult → adult, using each species' real adult shell length. Time is compressed: juvenile in about 4 game days, adult in about 3 game months. Your diet changes with your stage (green turtles turn to seagrass, leatherbacks stick to jellyfish).
+- **Swimming:** figure-eight power strokes give a burst of thrust on each downstroke, then a glide against quadratic drag. You bank into turns, and the air in your lungs sets your buoyancy (it squeezes smaller as you dive).
+- **Body temperature:** turtles are ectotherms. Your body follows the water temperature (warm mixed layer, cold below the thermocline, colder towards the poles). Cold slows your strokes, breathing and growth. Below about 10 °C you get cold-stunned. Bask at the sunny surface to warm up.
+- **Living shell:** algae and barnacles build up and add drag. Rub against rocks, or hold still at a reef cleaning station (wrasse, gobies or tangs depending on the region) to get cleaned.
+- **Sleep:** tuck under a large rock or ledge near the bottom to sleep. You use very little air while asleep.
+- **Hydrophone and Field Journal:** Listen mode shows sounds as expanding rings in 3D, with arrows for sounds off screen. Every animal you see or hear is logged with where and when you found it, plus a fact card.
+- **Light:** Beer-Lambert colour absorption (red fades first), dual-layer caustics on the seafloor and your shell, volumetric light shafts, exp² haze, plus bubbles and sand or silt puffs. On the beach, wet sand stays glassy after each wave and then dries.
 
 ## Code layout
 
@@ -28,8 +38,11 @@ js/audio-vox.js       WebAudio engine: real-world level model, air/water acousti
 js/beach.js           chapter 1 simulation: beach shape, waves, sand tracks, hatchlings, crabs, birds, mammals
 js/beach-render.js    chapter 1 rendering: 2D overhead view, 3D beach scene and turtle's-eye renderer
 js/world-ocean.js     chapter 2 world: geography raster, depth/currents/biomes, streaming chunks + features,
-                      spawning, home ranges, schools/bait balls, leaps/breaches/glides, splash FX, creature AI
-js/turtle-biology.js  the player turtle: save/load, start, swimming, breath, hunger, energy, growth, eating, injury
+                      spawning, home ranges, schools/bait balls, leaps/breaches/glides, splash FX, creature AI,
+                      water temperature, cleaning stations, particles, hydrophone pings
+js/turtle-biology.js  the player turtle: save/load, start, stroke physics, buoyancy, life stages + diet, body temperature,
+                      shell fouling + cleaning, sleep, breath, hunger, energy, eating, injury
+js/journal.js         Field Journal: species seen/heard, places, turtle record
 js/render-ocean.js    ocean frame, cameras, creature + player drawing, ocean HUD, world map
 tools/build-single.mjs  rebuilds first-tide-single.html from the modules (node tools/build-single.mjs)
 ```

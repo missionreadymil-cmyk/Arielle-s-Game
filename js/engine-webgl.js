@@ -95,7 +95,9 @@ export function glInit(){
     return {p,u,aP:gl.getAttribLocation(p,'aP'),aN:gl.getAttribLocation(p,'aN'),aC:gl.getAttribLocation(p,'aC'),aM:gl.getAttribLocation(p,'aM')}}
   G3.obj=prog(`attribute vec3 aP,aN,aC;attribute float aM;uniform mat4 uVP,uM;uniform mat3 uNM;uniform float uTv;uniform vec2 uOffv;varying vec3 vW,vN,vO,vC;varying float vM;
     void main(){vec4 w=uM*vec4(aP,1.);if(aM>18.5&&aM<19.95){float sw=(aM-19.)*1.1;vec2 q=w.xz+uOffv;w.x+=sin(uTv*1.1+q.x*.004+q.y*.003)*sw*60.;w.z+=cos(uTv*.9+q.y*.004)*sw*40.;}vW=w.xyz;vN=uNM*aN;vO=aP;vC=aC;vM=aM;gl_Position=uVP*w;}`,
-    HP+`varying vec3 vW,vN,vO,vC;varying float vM;uniform vec3 uTint;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb;uniform vec2 uOff;${COMMON}${LIGHT}
+    HP+`varying vec3 vW,vN,vO,vC;varying float vM;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg;uniform vec2 uOff;${COMMON}${LIGHT}
+    /* local ocean depth (cm units, compressed below 3.2 m) -> real metres */
+    float realD(float l){l=max(l,0.)/100.;return l<3.2?l:3.2+12.*(exp((l-3.2)/6.6)-1.);}
     float scute(vec3 o,out float cid){float ax=o.x/9.,az=o.z/7.4,r=length(vec2(ax,az*1.04)),d;
       if(r>.83){float a=atan(az,ax)/6.2832*24.,fa=fract(a);d=min(r-.83,min(fa,1.-fa)*6.2832*r/24.);cid=floor(a)+40.;}
       else{float vb=.24+.05*cos(ax*7.);if(abs(az)<vb){float t=(ax+.68)/.34,ft=fract(t);d=min(vb-abs(az),(t>0.&&t<4.)?min(ft,1.-ft)*.34:1.);cid=floor(t);}
@@ -104,10 +106,22 @@ export function glInit(){
     void main(){vec3 v=normalize(uEye-vW),n=length(vN)>1e-4?normalize(vN):vec3(0.,1.,0.);if(dot(n,v)<0.)n=-n;
       vec3 col=vC*uTint;float spec=.12,rough=20.,sss=0.,em=uEm,m=vM;vec3 o=vO;
       if(m>.5&&m<1.5){float cid;float d=scute(o,cid);
-        if(o.y>-.4){float seam=smoothstep(0.,.022,d);col*=mix(.28,1.,seam)*(.9+.1*sin(d*260.))*(.8+.4*hash(vec2(cid,7.)))*(.9+.2*noise(o.xz*2.));}
+        if(o.y>-.4){float seam=smoothstep(0.,.022,d);col*=mix(.28,1.,seam)*(.9+.1*sin(d*260.))*(.8+.4*hash(vec2(cid,7.)))*(.9+.2*noise(o.xz*2.));
+          /* scute micro-texture: growth rings and fine pitting bend the normal */
+          float b0=noise(o.xz*5.),bx=noise(o.xz*5.+vec2(.07,0.))-b0,bz=noise(o.xz*5.+vec2(0.,.07))-b0;n=normalize(n+vec3(bx,0.,bz)*2.2);
+          n=normalize(n+vec3(cos(d*260.),0.,sin(d*260.))*.035*seam);
+          /* filamentous algae: soft green-brown tufts that thicken as uAlg grows */
+          if(uAlg>.01){float fil=noise(vec2(o.x*1.1+noise(o.xz*.7)*2.,o.z*9.)),pat=fbm(o.xz*.32+5.3);float ag=smoothstep(1.02-uAlg*1.05,1.12-uAlg*1.05,pat+fil*.18);
+            col=mix(col,mix(vec3(.07,.15,.04),vec3(.26,.34,.1),fil),ag*.92);seam=mix(seam,1.,ag);}
+          /* barnacles: pale ridged cones with dark openings, clustered on the rear scutes */
+          if(uBarn>.01){vec3 vb=voronoi(o.xz*1.25+vec2(3.1,7.7));float dens=uBarn*(1.15-o.x/18.);float on=step(1.-dens*.9,vb.z);
+            float cone=on*smoothstep(.43,.3,vb.x),hole=on*smoothstep(.13,.07,vb.x),rib=.85+.15*sin(atan(vb.x,.1)*20.+vb.z*30.);
+            col=mix(col,vec3(.74,.72,.66)*rib*(.8+.3*noise(o.xz*8.)),cone);col=mix(col,vec3(.1,.09,.08),hole);
+            n=normalize(n+vec3(.0,.35,.0)*cone);}
+        }
         else{float ax=o.x/9.,az=o.z/7.4;float d2=min(abs(az),min(fract((ax+.8)/.3),1.-fract((ax+.8)/.3))*.3);col*=mix(.7,1.,smoothstep(0.,.02,d2));}
         if(uSpecies>.5){float rz=abs(fract(o.z*.47+.5)-.5),ridge=smoothstep(.1,0.,rz)*step(-.2,o.y),dt=smoothstep(.28,.1,abs(fract(o.x*.75)-.5));col=mix(vC*uTint*(.85+.3*noise(o.xz*3.)),vec3(.8,.79,.75),ridge*(.45+.55*dt));}
-        spec=.8;rough=50.;}
+        spec=.8*(1.-uAlg*.7);rough=50.;}
       else if(m<2.5){vec3 vr=voronoi(o.xz*1.7+o.y*.9);col*=mix(.6,1.,smoothstep(0.,.14,vr.y))*(.86+.28*vr.z);spec=.22;rough=26.;}
       else if(m<3.5){float s=noise(o.xz*2.2)*.5+noise(o.xz*7.)*.3+noise(o.xy*11.)*.2;col*=.74+.45*s;spec=.4;rough=30.;sss=.7;}
       else if(m<4.5){float f=noise(vec2(o.x*1.5,(o.y+o.z)*16.))*.55+noise(vec2(o.x*6.,(o.y-o.z)*40.))*.45;col*=.62+.65*f;spec=.07;rough=8.;sss=.3;}
@@ -131,24 +145,40 @@ export function glInit(){
       else if(m>13.5&&m<14.5){col*=.8+.3*noise(o.xy*2.5+o.z*2.)+.08*noise(o.yz*9.);spec=.06;rough=8.;sss=.3;}
       else{em=uNight*.9;col=mix(col,vec3(.8,1.,.45)*3.,uNight);spec=2.;rough=120.;}
       float sh=shadowAt(vW);vec3 c=shade(col,n,spec,rough,sss,sh);
-      if(uUnder>.5){float dp=max(uSurf-vW.y,0.);vec2 q=(vW.xz+uOff)*.012;float ca=pow(1.-abs(noise(q+uTf*.25)*2.-1.),7.)+pow(1.-abs(noise(q*1.7+vec2(3.,-uTf*.3))*2.-1.),7.);c+=col*uLC*ca*max(n.y,0.)*exp(-dp*.0011)*1.3;}
+      if(uUnder>.5){float dpL=max(uSurf-vW.y,0.),dR=realD(dpL);
+        if(dR<40.){vec2 sp=(vW.xz+uOff)+uL.xz/max(uL.y,.25)*dpL;
+          vec2 q1=sp*.0105+vec2(uTf*.055,uTf*.034),q2=sp*.0152+vec2(-uTf*.047,uTf*.061);
+          float c1=1.-smoothstep(0.,.17,voronoi(q1).y),c2=1.-smoothstep(0.,.13,voronoi(q2).y);
+          float ca=(c1*c1+c2*c2)*.55+c1*c2*1.9;
+          c+=col*uLC*ca*(max(n.y,0.)*.85+.15)*exp(-dR/8.)*1.7*sh;}}
       c=mix(c,col,em);
       vec3 oc;
-      if(uUnder>.5){float dp=max(uSurf-vW.y,0.),ds=length(vW-uEye);vec3 kk=vec3(.0021,.00062,.0003)*uTurb;c*=exp(-kk*dp*.45*mix(.3,1.,smoothstep(120.,1600.,ds)));
-        vec3 T=exp(-(kk+uFogD)*ds),vd=normalize(vW-uEye),F=uFog*exp(-dp*.00025)*mix(.1,1.2,smoothstep(-.85,.7,vd.y));oc=c*T+F*(1.-T);}
+      if(uUnder>.5){float dp=max(uSurf-vW.y,0.),ds=length(vW-uEye),dR=realD(dp);vec3 k=uAbs*uTurb;
+        /* Beer-Lambert: sunlight loses red, then green, on the way down; the reflected light loses more on its way to the eye.
+           The eye (like a camera's white balance) adapts to the light at its own depth. */
+        vec3 wb=min(exp(k*uCamD*.7),vec3(3.2));
+        vec3 obj=c*exp(-k*dR)*wb;
+        vec3 Tt=exp(-k*ds/100.)*exp(-pow(uFog2*ds,2.));
+        vec3 vd=normalize(vW-uEye),F=uFog*exp(-dp*.00025)*mix(.1,1.2,smoothstep(-.85,.7,vd.y));oc=obj*Tt+F*(1.-Tt);}
       else oc=fogIt(c);
       gl_FragColor=vec4(tonemap(oc),uA);}`);
   G3.dep=prog(`attribute vec3 aP;uniform mat4 uLVP,uM;void main(){gl_Position=uLVP*uM*vec4(aP,1.);}`,
     HP+`void main(){vec4 e=fract(vec4(1.,255.,65025.,16581375.)*gl_FragCoord.z);e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);gl_FragColor=e;}`);
   G3.ter=prog(`attribute vec3 aP,aN,aC;uniform mat4 uVP;varying vec3 vW,vN,vC;void main(){vW=aP;vN=aN;vC=aC;gl_Position=uVP*vec4(aP,1.);}`,
-    HP+`varying vec3 vW,vN,vC;uniform sampler2D uTex;uniform float uWl;${COMMON}${LIGHT}
+    HP+`varying vec3 vW,vN,vC;uniform sampler2D uTex;uniform float uWl,uWetHi,uDryT;${COMMON}${LIGHT}
     void main(){vec3 v=normalize(uEye-vW);float dd=length(uEye-vW);vec3 c=vC;vec2 uv=vec2((vW.x+380.)/1120.,(vW.z+120.)/1600.);
       if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){vec3 tx=pow(texture2D(uTex,uv).rgb,vec3(2.2));c=mix(c,tx,smoothstep(105.,130.,vW.z));}
       float g=noise(vW.xz*6.)*.45+noise(vW.xz*1.7)*.35+noise(vW.xz*.25)*.2;c*=mix(.72+.5*g,1.,smoothstep(10.,140.,dd));
-      float wet=smoothstep(uWl+1.4,uWl+.1,vW.y);c*=1.-.5*wet;
-      vec3 n=normalize(vN);float dry=(1.-wet)*smoothstep(130.,160.,vW.z)*(1.-smoothstep(40.,180.,dd));
+      float wet=smoothstep(uWl+1.4,uWl+.1,vW.y);
+      /* swash zone: sand the last wave reached stays dark and glassy, then dries as the water drains into it */
+      float damp=smoothstep(uWetHi+1.2,uWetHi-.3,vW.y)*(1.-wet),glaze=damp*exp(-uDryT*.55);
+      c*=1.-.5*wet-.32*damp*(.4+.6*exp(-uDryT*.12));
+      vec3 n=normalize(vN);
+      if(damp+wet>.01&&dd<220.){float k=(damp+wet)*(1.-smoothstep(60.,220.,dd));float sp2=vW.z*.9+noise(vW.xz*.3)*4.;
+        n=normalize(n+vec3(noise(vW.xz*2.1)-.5,0.,cos(sp2)*.35+noise(vW.xz*1.3+3.)-.5)*.16*k);}float dry=(1.-wet)*smoothstep(130.,160.,vW.z)*(1.-smoothstep(40.,180.,dd));
       float ph=dot(vW.xz,vec2(.55,.83))*1.25+noise(vW.xz*.08)*7.;n=normalize(n+vec3(.55,0.,.83)*cos(ph)*.12*dry);
       float sh=shadowAt(vW);vec3 col=shade(c,n,.08+wet*1.8,10.+wet*120.,0.,sh);
+      {vec3 Hh=normalize(uL+v);col+=uLC*pow(max(dot(n,Hh),0.),64.)*(glaze*1.6+wet*.25)*sh;}
       vec3 r=reflect(-v,n);vec2 gq=vW.xz*28.;float glint=step(.988,hash(floor(gq)))*smoothstep(.3,.05,length(fract(gq)-.5))*pow(max(dot(r,uL),0.),30.)*sh*(1.-smoothstep(6.,35.,dd));col+=uLC*glint*3.;
       gl_FragColor=vec4(tonemap(fogIt(col)),1.);}`);
   G3.wat=prog(`attribute vec3 aP;uniform mat4 uVP;uniform float uT,uWl;varying vec3 vW,vN;varying float vCrest;
@@ -245,11 +275,11 @@ export function ocInitGL(){
   G3.osurf=G3.prog(`attribute vec3 aP;uniform mat4 uVP;uniform vec2 uOffv;uniform float uTv,uY;varying vec3 vW,vN;
     float H(vec2 p){return sin(p.x*.011+uTv*1.3)*4.+sin(p.y*.017-uTv*1.7)*3.+sin((p.x+p.y)*.031+uTv*2.3)*1.5;}
     void main(){vec2 p=aP.xz,q=p+uOffv;float h=H(q);vW=vec3(p.x,uY+h,p.y);vN=normalize(vec3(-(H(q+vec2(2.,0.))-h)*.5,1.,-(H(q+vec2(0.,2.))-h)*.5));gl_Position=uVP*vec4(vW,1.);}`,
-    HP+`varying vec3 vW,vN;uniform float uUnder,uFogD,uTf;uniform vec3 uFog,uSkyC,uSun,uWater,uL;uniform vec2 uOff;${COMMON}
+    HP+`varying vec3 vW,vN;uniform float uUnder,uFogD,uFog2,uTf;uniform vec3 uFog,uSkyC,uSun,uWater,uL;uniform vec2 uOff;${COMMON}
     void main(){vec3 v=normalize(vW),n=normalize(vN);float d=length(vW);vec2 q=(vW.xz+uOff)*.02;float rip=noise(q+uTf*.4)*.5+noise(q*2.3-uTf*.5)*.5;n=normalize(n+vec3(rip-.5,0.,.5-rip)*.3);vec3 c;float a=1.;
       if(uUnder>.5){float cw=v.y+dot(n.xz,v.xz)*.7+(rip-.5)*.05;float win=smoothstep(.63,.67,cw),tr=smoothstep(.64,1.,cw);vec3 rv=normalize(v+vec3(n.x,0.,n.z)*.6);
         vec3 sky=uSkyC*(.5+1.7*tr)+uSun*(pow(max(dot(rv,uL),0.),70.)*9.+pow(max(dot(rv,uL),0.),8.)*.6);vec3 outside=uWater*.3+uFog*.2;
-        c=mix(outside,sky,win)+vec3(.7,.95,.95)*exp(-pow((cw-.65)*45.,2.))*.3;c=mix(c,uFog,(1.-exp(-uFogD*d))*.85);a=1.-win*.42*exp(-uFogD*d*1.5);}
+        c=mix(outside,sky,win)+vec3(.7,.95,.95)*exp(-pow((cw-.65)*45.,2.))*.3;c=mix(c,uFog,(1.-exp(-pow(uFog2*d,2.)))*.85);a=1.-win*.42*exp(-pow(uFog2*d*1.2,2.));}
       else{vec3 r=reflect(v,n);float fr=.02+.98*pow(1.-max(dot(-v,n),0.),5.);vec3 sky=mix(uFog,uSkyC,clamp(r.y*2.,0.,1.));c=mix(uWater,sky,fr)+uSun*pow(max(dot(r,uL),0.),300.)*8.;a=mix(.8,1.,fr);c=mix(c,uFog,1.-exp(-.00022*d));}
       gl_FragColor=vec4(tonemap(c),a);}`);
   G3.pts=G3.prog(`attribute vec3 aP;uniform mat4 uVP;uniform vec3 uCam;varying float vA;void main(){vec3 p=mod(aP-uCam,800.)-400.;gl_Position=uVP*vec4(p,1.);gl_PointSize=clamp(260./max(gl_Position.w,1.),1.,5.);vA=(1.-smoothstep(150.,400.,length(p)))*.5;}`,
@@ -258,4 +288,27 @@ export function ocInitGL(){
   {const P=[];for(let i=0;i<500;i++)P.push(Math.random()*800,Math.random()*800,Math.random()*800);G3.ptb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,G3.ptb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(P),gl.STATIC_DRAW)}
   {const b=batch();addTo(b,BOXR||(prims(),BOXR),{col:WHITE,mat:0});G3.rayM=bake(b);G3.perm.push(...G3.rayM)}
   {const b=batch();addTo(b,SPHL,{col:WHITE,mat:0});G3.bubM=bake(b);G3.perm.push(...G3.bubM)}
+  /* volumetric light shafts: streaks radiating from the refracted sun (and converging below), seen through the water column */
+  G3.rays=G3.prog(`attribute vec3 aP;varying vec2 vP;void main(){vP=aP.xy;gl_Position=vec4(aP.xy,0.,1.);}`,
+    HP+`varying vec2 vP;uniform vec3 uR,uU,uF,uS,uLC;uniform vec2 uTan;uniform float uTf,uAmt;${COMMON}
+    void main(){vec3 d=normalize(uF+vP.x*uTan.x*uR+vP.y*uTan.y*uU),s=uS;
+      vec3 a=normalize(cross(s,vec3(0.,0.,1.))),b=cross(s,a),q=d-dot(d,s)*s;float th=atan(dot(q,b),dot(q,a));vec2 cs=vec2(cos(th),sin(th));
+      float sh=noise(cs*5.3+vec2(uTf*.09,-uTf*.06))*.6+noise(cs*13.1+vec2(-uTf*.13,uTf*.1)+7.)*.4;sh=smoothstep(.48,.92,sh);
+      float toward=max(dot(d,-s),0.),away=max(dot(d,s),0.);float spread=smoothstep(.0,.35,length(q));
+      float I=sh*(.18+1.5*pow(toward,3.)+.35*pow(away,6.))*mix(.5,1.,spread)*smoothstep(-.6,.3,d.y)*uAmt;
+      gl_FragColor=vec4(uLC*vec3(.55,.86,.95)*I,1.);}`);
+  /* point particles: bubbles, silt and detritus */
+  G3.pp=G3.prog(`attribute vec3 aP;attribute vec4 aD;uniform mat4 uVP;uniform float uPx,uFog2;varying vec4 vD;varying float vF;
+    void main(){gl_Position=uVP*vec4(aP,1.);gl_PointSize=clamp(aD.x*uPx/max(gl_Position.w,.5),1.,56.);vD=aD;vF=exp(-pow(uFog2*length(aP),2.));}`,
+    `precision mediump float;varying vec4 vD;varying float vF;
+    void main(){vec2 c=gl_PointCoord*2.-1.;float r=dot(c,c);if(r>1.)discard;float k=vD.z;vec4 o;
+      if(k<.5){float rim=smoothstep(.5,.95,r),hl=smoothstep(.3,0.,length(c+vec2(.38,.38)));o=vec4(vec3(.86,.97,1.)*(.55+rim*.6+hl*1.2),(.1+rim*.75+hl)*vD.y);}
+      else if(k<1.5)o=vec4(vec3(.78,.72,.6)*(.85+.3*vD.w),exp(-r*2.4)*vD.y);
+      else if(k<2.5)o=vec4(vec3(.38,.33,.26)*(.85+.3*vD.w),exp(-r*2.4)*vD.y);
+      else o=vec4(vec3(.55,.6,.42)*(.85+.3*vD.w),exp(-r*3.)*vD.y);
+      gl_FragColor=vec4(o.rgb,o.a*vF);}`);
+  G3.ppB=gl.createBuffer();G3.ppData=new Float32Array(1400*7);
+  /* hydrophone wavefront ring (unit torus in the xy plane) */
+  {const P=[],N=[],I=[],S=48,T=6,r=.028;for(let i=0;i<=S;i++){const a=i/S*TAU;for(let j=0;j<=T;j++){const b=j/T*TAU,cx=Math.cos(a),cy=Math.sin(a);P.push((1+r*Math.cos(b))*cx,(1+r*Math.cos(b))*cy,r*Math.sin(b));N.push(Math.cos(b)*cx,Math.cos(b)*cy,Math.sin(b))}}
+    for(let i=0;i<S;i++)for(let j=0;j<T;j++){const a=i*(T+1)+j,b=a+T+1;I.push(a,b,a+1,b,b+1,a+1)}const bt=batch();addTo(bt,{P,I,N},{col:WHITE,mat:0});G3.ringM=bake(bt);G3.perm.push(...G3.ringM)}
 }

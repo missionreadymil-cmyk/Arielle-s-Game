@@ -5,9 +5,24 @@ import { $, BEACHES, BEACH_GEO, JUV, REGIONS, SPECIES, TAU, UPD, clamp, esc, rnd
 import { G3, TUBE, glc, ocInitGL, prims } from './engine-webgl.js';
 import { mFlipper, mTurtle } from './meshes.js';
 import { blip, snd } from './audio-vox.js';
-import { OCN, biomeAt, chunksUpdate, currentAt, delMesh, depthAt, floorY, fxUpdate, nearChunks, placeName, regionAt, spawnLife, updateLife, worldBuild } from './world-ocean.js';
+import { OCN, biomeAt, chunksUpdate, currentAt, delMesh, depthAt, floorY, fxUpdate, localToReal, nearChunks, nearestStation, pingsTick, placeName, ppEmit, ppUpdate, regionAt, seaSurfaceTemp, spawnLife, stationsTick, updateLife, waterTemp, worldBuild } from './world-ocean.js';
+import { journalTick } from './journal.js';
 import { art, joy, keys, ocTip, sprintBtn, toMenu } from './main.js';
 
+/* ---------- life stages (straight carapace length, field guides) and diet ---------- */
+export const ADULT_CM={'Green turtle':100,'Loggerhead':92,'Olive ridley':68,"Kemp's ridley":65,'Leatherback':155};
+export const STAGES=['Hatchling','Juvenile','Sub-adult','Adult'];
+export function stageOf(p){const A=ADULT_CM[$s.B.species]||90;return p.size<15?0:p.size<A*.6?1:p.size<A*.88?2:3}
+/* von Bertalanffy growth (compressed): juvenile after ~4 days, sub-adult ~a month, adult ~3 months of game days */
+const GROW_K=.025;
+export function sizeFromAge(age){const A=(ADULT_CM[$s.B.species]||90)*1.03;return A-(A-5)*Math.exp(-GROW_K*age)}
+/* what each species eats once it leaves the floating hatchling stage */
+const DIET={'Green turtle':{animal:.5,grass:2,reef:1.2,kelp:1.4,sarg:1,txt:'Green turtles become herbivores as they grow: seagrass and algae are now your best food.'},
+ 'Loggerhead':{animal:1.4,grass:1.2,reef:1.2,kelp:1,sarg:1,txt:'Juvenile loggerheads move to the seafloor to crunch crabs, conchs and clams. Graze the bottom to dig them up.'},
+ 'Olive ridley':{animal:1.3,grass:1,reef:1,kelp:1,sarg:1,txt:'Olive ridleys eat crabs, shrimp, snails and jellies, on the bottom and in open water.'},
+ "Kemp's ridley":{animal:1.2,grass:1.3,reef:1,kelp:1,sarg:1,txt:"Kemp's ridleys hunt crabs on shallow sandy and muddy bottoms."},
+ 'Leatherback':{animal:1.6,grass:0,reef:0,kelp:0,sarg:.6,txt:'Leatherbacks eat almost nothing but jellyfish, their whole lives. Seagrass and reef are no use to you.'}};
+export const dietMul=kind=>{const p=$s.OP;if(!p||stageOf(p)===0)return 1;const d=DIET[$s.B.species];return d?d[kind]:1};
 export function ocHurt(amt,why,from){if($s.OP.inv>0)return;$s.OP.hp-=amt;$s.OP.inv=1.4;OCN.flash=.5;snd('pHurt','self');if(from){const dx=$s.OP.x-from.x,dy=$s.OP.y-from.y,dz=$s.OP.z-from.z,l=Math.hypot(dx,dy,dz)||1;$s.OP.vx+=dx/l*160;$s.OP.vy+=dy/l*80;$s.OP.vz+=dz/l*160}
   OCN.tips['h'+Math.round($s.OP.hp)]=0;if($s.OP.hp>0)ocTip(null,why,2.6)}
 function ocFood(){const p=$s.OP,fx=Math.cos(p.pitch)*Math.cos(p.yaw),fy=Math.sin(p.pitch),fz=Math.cos(p.pitch)*Math.sin(p.yaw);let best=null,bd=1e9;
@@ -17,15 +32,15 @@ export function ocEat(){const p=$s.OP;if(!p||$s.phase!=='ocean'||p.hp<=0)return 
   if(f&&f.d<reach+f.sp.L){const dx=f.m.x-p.x,dy=f.m.y-p.y,dz=f.m.z-p.z,d=f.d||1;p.yaw=Math.atan2(dz,dx);p.pitch=clamp(Math.atan2(dy,Math.hypot(dx,dz)),-1.3,1.3);
     const v=Math.max(320,d*3.2);p.vx=dx/d*v;p.vy=dy/d*v;p.vz=dz/d*v;OCN.lunge=.55;snd('pLunge','self');return 'lunge'}
   const lat=-p.z/UPD,lon=wrapLon(p.x/UPD),fl=floorY(p.x,p.z),bio=biomeAt(lat,lon,depthAt(lat,lon));
-  if(p.y>-40&&nearChunks(p.x,p.z).some(c=>c.sarg.some(q=>Math.hypot(p.x-q[0],p.z-q[1])<q[2]+p.size*2))){$s.OP.food=Math.min(100,$s.OP.food+4);snd('pCrunch','self',{vol:-4});ocTip('grazesarg','You nibble the sargassum and the tiny crabs and shrimp hiding in it. +4 food each bite.',3);return}
-  if(p.y-fl<p.size*3+60&&(bio==='grass'||bio==='reef'||bio==='kelp')){$s.OP.food=Math.min(100,$s.OP.food+5);snd(bio==='reef'?'pCrunch':'pTear','self');
+  if(p.y>-40&&nearChunks(p.x,p.z).some(c=>c.sarg.some(q=>Math.hypot(p.x-q[0],p.z-q[1])<q[2]+p.size*2))){$s.OP.food=Math.min(100,$s.OP.food+4*dietMul('sarg'));snd('pCrunch','self',{vol:-4});ocTip('grazesarg','You nibble the sargassum and the tiny crabs and shrimp hiding in it. +4 food each bite.',3);return}
+  if(p.y-fl<p.size*3+60&&(bio==='grass'||bio==='reef'||bio==='kelp')){const dm=dietMul(bio);if(dm<=0){ocTip('nodiet'+bio,DIET[$s.B.species].txt,4);return}$s.OP.food=Math.min(100,$s.OP.food+5*dm);ppEmit(bio==='reef'?1:3,p.x+Math.cos(p.yaw)*p.size*.6,fl+3,p.z+Math.sin(p.yaw)*p.size*.6,8,{r:p.size*.2,sp:12,s:p.size/18+.4});snd(bio==='reef'?'pCrunch':'pTear','self');
     ocTip('graze'+bio,bio==='grass'?'You crop seagrass, the main food of green turtles once they leave the open ocean. +5 food each bite.':bio==='reef'?'You pick at sponges and algae on the reef, like a hawksbill. +5 food each bite.':'You tear at the kelp and the snails living on it. +5 food each bite.',3.5);return}
   ocTip(null,f?`Nothing within reach. The nearest food, a ${f.sp.n.toLowerCase()}, is ${Math.round(f.d/100)} m away.`:'Nothing to eat here. Look for pale jellyfish in open water, floating golden sargassum at the surface, or seagrass and reef on shallow bottoms.',3.2)}
 export function eatReward(sp){snd(sp.bad?'pCrinkle':sp.t==='jelly'?'pSquelch':'pCrunch','self');if(sp.bad){$s.OP.hp-=18;$s.OP.food=Math.min(100,$s.OP.food+5);OCN.flash=.4;ocTip('plastic','That was a plastic bag, not a jellyfish! Plastic in the ocean harms turtles. -18 health.',4.2)}
-  else{const v=sp.t==='shrimp'?6:sp.L>40?28:18;$s.OP.food=Math.min(100,$s.OP.food+v);OCN.eaten=(OCN.eaten||0)+1;blip(520,.15,'sine');ocTip('ate'+sp.n,`Yum, a ${sp.n.toLowerCase()}! +${v} food.`,2)}}
+  else{const v=Math.round((sp.t==='shrimp'?6:sp.L>40?28:18)*dietMul('animal'));$s.OP.food=Math.min(100,$s.OP.food+v);OCN.eaten=(OCN.eaten||0)+1;blip(520,.15,'sine');ocTip('ate'+sp.n,`Yum, a ${sp.n.toLowerCase()}! +${v} food.`,2)}}
 /* ---------- player ---------- */
 const OCSAVE='firsttide-ocean';
-export function ocSave(){if(!$s.OP)return;try{localStorage.setItem(OCSAVE,JSON.stringify({x:$s.OP.x,y:$s.OP.y,z:$s.OP.z,yaw:$s.OP.yaw,hp:$s.OP.hp,food:$s.OP.food,air:$s.OP.air,en:$s.OP.en,age:$s.OP.age,dist:$s.OP.dist,beach:$s.OP.beach,sp:$s.OP.species,big:$s.OP.big,shell:$s.OP.shell,trail:OCN.trail.slice(-600),disc:OCN.disc,eaten:OCN.eaten||0}))}catch(e){}}
+export function ocSave(){if(!$s.OP)return;try{localStorage.setItem(OCSAVE,JSON.stringify({x:$s.OP.x,y:$s.OP.y,z:$s.OP.z,yaw:$s.OP.yaw,hp:$s.OP.hp,food:$s.OP.food,air:$s.OP.air,en:$s.OP.en,age:$s.OP.age,dist:$s.OP.dist,beach:$s.OP.beach,sp:$s.OP.species,big:$s.OP.big,shell:$s.OP.shell,size:$s.OP.size,alg:$s.OP.alg,barn:$s.OP.barn,Tb:$s.OP.Tb,trail:OCN.trail.slice(-600),disc:OCN.disc,eaten:OCN.eaten||0,journal:OCN.journal||{}}))}catch(e){}}
 export function ocLoad(){try{return JSON.parse(localStorage.getItem(OCSAVE))}catch(e){return null}}
 export function ocStart(beachId,cont){
   if(!G3.ok){alertMsg('Your device does not support the 3D view needed for the open ocean.');return}
@@ -34,11 +49,14 @@ export function ocStart(beachId,cont){
   if(OCN.meshes)for(const id in OCN.meshes){const m=OCN.meshes[id];for(const key of ['body','tail','wing','ff','fr'])if(m[key])m[key].forEach(delMesh)}OCN.meshes={};
   const sv=cont?ocLoad():null;
   const b=BEACHES.find(x=>x.id===(sv?sv.beach:beachId))||BEACHES[0];$s.B=b;
-  if(!TUBE)prims();if(!G3.turtle||G3.turtleFor!==b.id){G3.turtle=mTurtle();G3.flipF=mFlipper(8.5,2.5);G3.flipR=mFlipper(4.6,1.8);G3.turtleFor=b.id;G3.turtleStage='hatch';G3.perm.push(...G3.turtle,...G3.flipF,...G3.flipR)}
+  if(!TUBE)prims();if(!G3.turtle||G3.turtleFor!==b.id||(sv&&sv.size>=15)){G3.turtle=mTurtle();G3.flipF=mFlipper(8.5,2.5);G3.flipR=mFlipper(4.6,1.8);G3.turtleFor=b.id;G3.turtleStage='hatch';G3.perm.push(...G3.turtle,...G3.flipF,...G3.flipR)}
   let [lat,lon]=BEACH_GEO[b.id];
   if(!sv){for(let r=0;r<40&&depthAt(lat,lon)<8;r++){let best=null,bd=0;for(let a=0;a<16;a++){const la=lat+Math.sin(a/16*TAU)*.1,lo=lon+Math.cos(a/16*TAU)*.1,dd=depthAt(la,lo);if(dd>bd){bd=dd;best=[la,lo]}}[lat,lon]=best}}
   $s.OP=sv?{...sv}:{x:lon*UPD,y:-40,z:-lat*UPD,yaw:0,hp:100,food:80,air:100,en:100,age:0,dist:0,beach:b.id};
-  Object.assign($s.OP,{vx:0,vy:0,vz:0,pitch:0,inv:0,hidden:false,size:5,beach:b.id});
+  Object.assign($s.OP,{vx:0,vy:0,vz:0,pitch:0,roll:0,u:0,inv:0,hidden:false,sleep:false,beach:b.id});
+  if(!(sv&&sv.size))$s.OP.size=sv?sizeFromAge(sv.age||0):5;$s.OP.alg=sv&&sv.alg||0;$s.OP.barn=sv&&sv.barn||0;$s.OP.Tb=sv&&sv.Tb||seaSurfaceTemp(lat,lon);
+  OCN.journal=sv&&sv.journal?sv.journal:{};OCN.pp=[];OCN.pings=[];OCN.cleaning=null;OCN.hydro=false;
+  G3.turtleStage=null;
   OCN.trail=sv&&sv.trail?sv.trail:[[lat,lon]];OCN.disc=sv&&sv.disc?sv.disc:[];OCN.eaten=sv?sv.eaten||0:0;OCN.region=null;OCN.place=null;OCN.saveT=10;OCN.spawnT=0;OCN.trT=0;OCN.flash=0;
   {const dir=[0,0];for(let a=0;a<16;a++){const t=a/16*TAU;const dd=depthAt(lat+Math.sin(t)*.3,lon+Math.cos(t)*.3);if(dd>dir[1]){dir[0]=t;dir[1]=dd}}if(!sv)$s.OP.yaw=Math.atan2(-Math.sin(dir[0]),Math.cos(dir[0]))}
   for(let i=0;i<9;i++)chunksUpdate();
@@ -50,11 +68,16 @@ export function ocStart(beachId,cont){
   $s.last=performance.now();
 }
 window.__oc={tp(lat,lon,y){$s.OP.x=lon*UPD;$s.OP.z=-lat*UPD;$s.OP.y=y||-300;for(const [k,ch] of OCN.chunks){delMesh(ch.terr);if(ch.feat)ch.feat.forEach(delMesh)}OCN.chunks.clear();OCN.ents=[];for(let i=0;i<40;i++)chunksUpdate();for(let i=0;i<60;i++)spawnLife()},op:()=>$s.OP,ents:()=>OCN.ents,ocn:()=>OCN,pose(id,ang,dist,dy){const sp=SPECIES[id],L=sp.L,p=$s.OP,d=dist||L*1.6,fx=Math.cos(p.yaw),fz=Math.sin(p.yaw);OCN.ents=OCN.ents.filter(e=>!e.frozen);const e={id,sp,frozen:1,x:p.x+fx*d,y:p.y+(dy||0),z:p.z+fz*d,yaw:p.yaw+Math.PI/2+(ang||0),pitch:0,roll:0,ph:0,sc:1,vx:0,vy:0,vz:0,dist:d};OCN.ents.push(e);return e},eat:()=>ocEat(),bio:()=>{const la=-$s.OP.z/UPD,lo=wrapLon($s.OP.x/UPD),d=depthAt(la,lo);return [biomeAt(la,lo,d),d,floorY($s.OP.x,$s.OP.z),$s.OP.y]}};
+const mixc2=(hex,k)=>{const n=parseInt(hex.slice(1),16),f=v=>Math.round(clamp(v*(1+k),0,255));return '#'+[n>>16,(n>>8)&255,n&255].map(v=>f(v).toString(16).padStart(2,'0')).join('')};
 function alertMsg(t){ocTip(null,t,4)}
+export function ocRest(){const p=$s.OP;if(!p||$s.phase!=='ocean')return;if(p.sleep){p.sleep=false;return}if(OCN.canRest){p.sleep=true;$s.ODRIFT=false;ocTip('sleeping','Zzz. Sleeping under the ledge. Your breath lasts much longer while you rest. Steer to wake up.',4)}}
 export function ocUpdate(dt){
   const p=$s.OP,ts=$s.ODRIFT?14:1;OCN.t+=dt;
-  if(p.size>=20&&G3.turtleStage!=='juv'&&JUV[$s.B.species]){const H=JUV[$s.B.species];G3.turtle=mTurtle(H);G3.flipF=mFlipper(8.5,2.5,H);G3.flipR=mFlipper(4.6,1.8,H);G3.perm.push(...G3.turtle,...G3.flipF,...G3.flipR);G3.turtleStage='juv';
-    if(!OCN.tips.juvcol)ocTip('juvcol',$s.B.species==='Green turtle'?'Your shell is turning brown with golden streaks, and your belly is cream now. Juvenile green turtles look like this.':'Your colours are changing as you grow out of the hatchling stage.',4)}
+  {const st=stageOf(p);if(p.stage!==undefined&&st>p.stage){ocTip('stage'+st,`You are now a ${STAGES[st].toLowerCase()}, ${p.size.toFixed(0)} cm long. ${st===1?(DIET[$s.B.species]||{txt:''}).txt:st===2?'Sub-adults roam between feeding grounds; fewer predators can catch you now.':'You are an adult! Only big sharks and orcas are a threat now. Adults migrate back to the beach where they hatched to nest.'}`,6);blip(880)}p.stage=st;
+    const want=st>=1&&JUV[$s.B.species]?'juv'+(st>=2?'2':''):'hatch';
+    if(G3.turtleStage!==want){const H0=want==='hatch'?null:JUV[$s.B.species],H=H0&&st>=2?{...H0,shell:mixc2(H0.shell,-.18),sun:H0.sun&&mixc2(H0.sun,-.08)}:H0;
+      G3.turtle=mTurtle(H||undefined);G3.flipF=mFlipper(8.5,2.5,H||undefined);G3.flipR=mFlipper(4.6,1.8,H||undefined);G3.perm.push(...G3.turtle,...G3.flipF,...G3.flipR);
+      if(G3.turtleStage&&want!=='hatch'&&!OCN.tips.juvcol)ocTip('juvcol',$s.B.species==='Green turtle'?'Your shell is turning brown with golden streaks, and your belly is cream now. Juvenile green turtles look like this.':'Your colours are changing as you grow.',4);G3.turtleStage=want}}
   if($s.tipT>0){$s.tipT-=dt;if($s.tipT<=0)$('tip').classList.add('hidden')}
   OCN.flash=Math.max(0,OCN.flash-dt);p.inv=Math.max(0,p.inv-dt);OCN.eatCd=Math.max(0,(OCN.eatCd||0)-dt);OCN.lunge=Math.max(0,(OCN.lunge||0)-dt);
   OCN.fT=(OCN.fT||0)-dt;if(OCN.fT<=0){OCN.fT=.4;const f=ocFood(),near=f&&f.d<p.size*6+260+f.sp.L;$('eatB').classList.toggle('go',!!near);if(f&&f.d<1600&&p.food<75&&$('tip').classList.contains('hidden'))ocTip('near'+f.sp.n,`Food! A ${f.sp.n.toLowerCase()} ahead. Swim close and tap Eat (or press E) to snap it up.`,3.5)}
@@ -63,37 +86,82 @@ export function ocUpdate(dt){
   if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy);if(d>8){ix=dx/Math.max(d,75);iy=dy/Math.max(d,75)}}
   {const k=Math.min(1,dt*5);p.six=(p.six||0)+(ix-(p.six||0))*k;p.siy=(p.siy||0)+(iy-(p.siy||0))*k;ix=Math.abs(p.six)<.02?0:p.six;iy=Math.abs(p.siy)<.02?0:p.siy}
   const atSurf=p.y>-14,[cu,cv]=currentAt(lat,lon),curK=40*Math.exp(p.y/700);
+  const fl0=floorY(p.x,p.z),nearFloor=p.y-fl0<p.size*3+60,dRealP=localToReal(p.y);
+  /* ectotherm: body temperature follows the water (leatherbacks keep warmer thanks to their size), basking in the sun warms you */
+  const Tw=waterTemp(lat,lon,p.y),bask=atSurf&&($s.ODRIFT||(p.rest&&!p.sleep)),lb=$s.B.species==='Leatherback'?Math.min(14,p.size*.09):0;
+  p.Tb+=((Tw+(bask?3:0)+lb)-p.Tb)*Math.min(1,dt*Math.min(ts,4)/(25+p.size*1.2));OCN.Tw=Tw;
+  const M=clamp(Math.pow(2,(p.Tb-26)/10),.22,1.12);p.met=M;
+  if(p.Tb<10){p.hp-=1.2*dt;ocTip('cold','Cold-stunned! Below about 10 °C sea turtles become sluggish and helpless. Swim up to warmer surface water, or head towards the tropics.',5)}
+  else if(p.Tb<17)ocTip('chilly','Brr. The water is cold, so your body cools and your flipper strokes slow down. Turtles are ectotherms: their body is as warm as the water around them.',5);
+  if(bask&&Tw<27)ocTip('bask','Basking: floating still at the sunny surface warms your body.',4);
+  /* living shell: algae grows fastest in warm, sunlit water; barnacles settle on slow-moving turtles */
+  {const warm=clamp((Tw-14)/14,0,1),light=dRealP<15?1.2:.6,k=Math.min(ts,4);
+    p.alg=Math.min(1,p.alg+dt*k*.00055*warm*light);p.barn=Math.min(1,p.barn+dt*k*.00026*(.4+warm)*(p.rest||$s.ODRIFT||p.sleep?1.8:1));
+    if(p.alg>.35)ocTip('alg','Algae is growing on your shell. It slows you down. Find a cleaning station on a reef, or rub your shell against a rock.',5);
+    if(p.barn>.35)ocTip('barn','Barnacles have settled on your shell, adding weight and drag. Rubbing against rocks scrapes them off; cleaner fish help too.',5)}
+  const drag=1+.7*p.barn+.4*p.alg;
+  /* cleaning stations: hold still close by and the cleaners come to you */
+  {const ns=nearestStation(p.x,p.y,p.z),still=Math.hypot(p.vx,p.vy,p.vz)<70&&!(keys.ShiftLeft||keys.Space||sprintBtn);
+    if(ns&&ns.d<420&&still&&!atSurf){OCN.cleaning={st:ns.st};p.alg=Math.max(0,p.alg-.05*dt);p.barn=Math.max(0,p.barn-.01*dt);
+      ocTip('cleaning',$s.B.species&&p.alg+p.barn>.05?'Cleaner fish are picking algae and parasites off your shell. Stay still to let them work.':'You are at a cleaning station. Cleaner fish will tidy your shell when it gets dirty.',4)}
+    else{OCN.cleaning=null;if(ns&&ns.d<1800&&p.alg+p.barn>.4)ocTip('stationnear','A cleaning station is nearby on the reef: look for the coral head with small striped fish, and hold still beside it.',5)}}
+  /* sleeping: tucked under a ledge or beside a boulder near the bottom */
+  const ledge=nearFloor&&!atSurf?nearChunks(p.x,p.z).flatMap(c=>c.cols).find(c=>c[3]>=40&&Math.hypot(p.x-c[0],p.z-c[2])<c[3]+p.size*3+40&&p.y<c[1]+c[3]):null;
+  OCN.canRest=!!ledge&&p.air>30;$('restB').classList.toggle('hidden',!(OCN.canRest||p.sleep));$('restB').textContent=p.sleep?'Wake':'Sleep';
+  if(ledge&&!p.sleep)ocTip('ledge','A sheltered ledge. Tap Sleep (or R) to tuck in and rest: sea turtles sleep wedged under ledges, holding their breath for hours.',5);
+  if(p.sleep){if(Math.abs(ix)>.3||Math.abs(iy)>.3||keys.ShiftLeft||keys.Space||sprintBtn||p.air<22){p.sleep=false;if(p.air<22)ocTip('wake','You wake up needing air. Swim to the surface to breathe!',4)}
+    else{p.vx*=.8;p.vz*=.8;p.vy=Math.min(p.vy,-8);p.u=0;p.en=Math.min(100,p.en+40*dt);OCN.zT=(OCN.zT||0)-dt;if(OCN.zT<=0){OCN.zT=rnd(4,8);ppEmit(0,p.x+Math.cos(p.yaw)*p.size*.55,p.y+p.size*.2,p.z+Math.sin(p.yaw)*p.size*.55,3,{r:1,s:p.size/18+.3})}}}
   if($s.ODRIFT&&!atSurf)$s.ODRIFT=false;
   if($s.ODRIFT){p.vx*=.9;p.vy=0;p.vz*=.9;p.y=-4;if(Math.abs(ix)>.3||Math.abs(iy)>.3){$s.ODRIFT=false;$('driftB').classList.remove('on')}}
+  else if(p.sleep){}
   else{
     if(OCN.lunge<=0){p.yaw+=ix*1.55*dt;p.pitch=clamp(p.pitch+(-iy)*1.2*dt,-1.3,1.3)}if(Math.abs(iy)<.1)p.pitch*=1-dt*.5;
+    /* bank into turns like a real swimmer */
+    p.roll+=((-ix*.5*(.6+Math.min(1,Math.abs(p.u||0)/250)))-p.roll)*Math.min(1,dt*3);
     const want=keys.ShiftLeft||keys.ShiftRight||keys.Space||sprintBtn;if(p.en<=1)p.tired=true;if(p.en>30)p.tired=false;
     const steering=Math.abs(ix)+Math.abs(iy)>.1,dash=want&&!p.tired,grow=.8+p.size/25;
     /* real turtles swim in powerful flipper strokes: cruise, then bursts when dashing */
-    const base=(steering?150:90)*grow,spd=base*(dash?2.4:1);
-    OCN.stroke=(OCN.stroke||0)+dt*(dash?9:steering?5.5:3.5);p.stroke=OCN.stroke;{const k=Math.floor(OCN.stroke/Math.PI);if(k!==OCN.stK){OCN.stK=k;if(k%2===0)snd('pStroke','self',{vol:(dash?4:0)+(p.y>-8?-6:0)})}}const surge=1+.38*Math.max(0,Math.sin(OCN.stroke));
-    if(dash)p.en=Math.max(0,p.en-20*dt);else p.en=Math.min(100,p.en+14*dt);
-    const fx=Math.cos(p.pitch)*Math.cos(p.yaw),fy=Math.sin(p.pitch),fz=Math.cos(p.pitch)*Math.sin(p.yaw);let k=Math.min(1,dt*3.2);
-    if(OCN.lunge>0)k*=.15;p.vx+=(fx*spd*surge-p.vx)*k;p.vy+=(fy*spd*surge-p.vy)*k+(atSurf?0:3*dt);p.vz+=(fz*spd*surge-p.vz)*k;
+    const base=(steering?150:90)*grow,spd=base*(dash?2.4:1)*(.45+.55*Math.min(1,M));
+    const prevPh=OCN.stroke||0;OCN.stroke=prevPh+dt*(dash?9:steering?5.5:3.5)*(.6+.4*Math.min(1,M))*(1.25-Math.min(p.size,120)/200);p.stroke=OCN.stroke;
+    /* flippers stir up the bottom on each downstroke */
+    if(nearFloor&&p.y-fl0<p.size*2.4+8&&Math.floor((prevPh-Math.PI/2)/TAU)!==Math.floor((OCN.stroke-Math.PI/2)/TAU)){const bio2=biomeAt(lat,lon,depthAt(lat,lon)),kk=bio2==='reef'||bio2==='sand'?1:bio2==='kelp'||bio2==='grass'?3:2,sx=-Math.sin(p.yaw),sz=Math.cos(p.yaw);
+      for(const sd of [-1,1])ppEmit(kk,p.x+Math.cos(p.yaw)*p.size*.15+sx*sd*p.size*.7,fl0+3,p.z+Math.sin(p.yaw)*p.size*.15+sz*sd*p.size*.7,Math.round(5+p.size*.25),{r:p.size*.25,sp:15+p.size,s:p.size/18*1.4+.5});
+      ocTip('silt','Your flippers kick up sand from the bottom. Divers try hard not to do this: the cloud can smother coral.',4)}{const k=Math.floor(OCN.stroke/Math.PI);if(k!==OCN.stK){OCN.stK=k;if(k%2===0)snd('pStroke','self',{vol:(dash?4:0)+(p.y>-8?-6:0)})}}const surge=1+.38*Math.max(0,Math.sin(OCN.stroke));
+    if(dash)p.en=Math.max(0,p.en-20*dt*drag);else p.en=Math.min(100,p.en+14*dt*M);
+    const fx=Math.cos(p.pitch)*Math.cos(p.yaw),fy=Math.sin(p.pitch),fz=Math.cos(p.pitch)*Math.sin(p.yaw);
+    const vf=p.vx*fx+p.vy*fy+p.vz*fz;
+    if(OCN.lunge>0){const k=Math.min(1,dt*.5);p.vx+=(fx*spd-p.vx)*k;p.vy+=(fy*spd-p.vy)*k;p.vz+=(fz*spd-p.vz)*k;p.u=vf}
+    else{
+      /* figure-eight power stroke: most thrust on the downstroke, a little on the recovery, then a glide; quadratic water drag (worse with a fouled shell) */
+      const sn=Math.sin(OCN.stroke),thrust=Math.max(0,sn)**2+.18*Math.max(0,-sn)**2,D=3/Math.max(spd,1),A=D*spd*spd/.3;
+      p.u=(p.u||vf)+(A*thrust-D*drag*p.u*Math.abs(p.u))*dt;
+      let px=p.vx-fx*vf,py=p.vy-fy*vf,pz=p.vz-fz*vf;const pd=Math.exp(-dt*3.5);
+      p.vx=fx*p.u+px*pd;p.vy=fy*p.u+py*pd;p.vz=fz*p.u+pz*pd}
+    /* lungs set buoyancy: full lungs float you up, and water pressure squeezes the air as you dive (neutral near 14 m with full lungs) */
+    if(!atSurf&&Math.abs(iy)<.15){const b=(p.air/100/(1+dRealP/10)-.42)*55;p.vy+=b*dt;OCN.buoy=b}
     p.rest=!steering&&!dash;
   }
   const ox=p.x,oz=p.z,mx=(p.vx+cu*curK)*dt*ts,mz=(p.vz-cv*curK)*dt*ts;
   p.x+=mx;p.z+=mz;p.y+=p.vy*dt;p.dist+=Math.hypot(mx,mz)/100;
   if(p.y>-3){p.y=-3;p.vy=Math.min(0,p.vy)}
+  if(OCN.wasSurf&&!atSurf)ppEmit(0,p.x+Math.cos(p.yaw)*p.size*.55,p.y+p.size*.15,p.z+Math.sin(p.yaw)*p.size*.55,6,{r:p.size*.08,s:p.size/18+.4});OCN.wasSurf=atSurf;
   const f=floorY(p.x,p.z);
   if(f>-25){p.x=ox;p.z=oz;p.vx*=-.4;p.vz*=-.4;ocTip('land','Land ahead! Turtles only come ashore to nest. Turn back to open water.',3)}
   else if(p.y<f+p.size+4){p.y=f+p.size+4;p.vy=Math.max(0,p.vy)}
-  for(const ch of nearChunks(p.x,p.z))for(const c of ch.cols){const dx=p.x-c[0],dy=p.y-c[1],dz=p.z-c[2],d=Math.hypot(dx,dy,dz),m=c[3]+p.size;if(d<m&&d>.01){p.x=c[0]+dx/d*m;p.y=c[1]+dy/d*m;p.z=c[2]+dz/d*m}}
+  let rub=false;for(const ch of nearChunks(p.x,p.z))for(const c of ch.cols){const dx=p.x-c[0],dy=p.y-c[1],dz=p.z-c[2],d=Math.hypot(dx,dy,dz),m=c[3]+p.size;if(d<m&&d>.01){p.x=c[0]+dx/d*m;p.y=c[1]+dy/d*m;p.z=c[2]+dz/d*m;if(Math.hypot(p.vx,p.vz)>25)rub=true}}
+  if(rub&&(p.alg>.02||p.barn>.02)){p.alg=Math.max(0,p.alg-.035*dt);p.barn=Math.max(0,p.barn-.03*dt);OCN.rubT=(OCN.rubT||0)-dt;if(OCN.rubT<=0){OCN.rubT=.7;snd('pRub','self')}
+    ocTip('rub','Scrape, scrape. Turtles rub their shells on rocks and coral to scrape off barnacles and algae.',4)}
   /* needs */
-  if(atSurf){p.air=Math.min(100,p.air+45*dt);OCN.brT=(OCN.brT||0)-dt;if(p.air<99&&OCN.brT<=0){OCN.brT=rnd(2.2,3.2);snd('pBreath','self',{vol:Math.min(12,p.size*.3)})}if(p.air<60&&!OCN.breath)OCN.breath=1}else{OCN.breath=0;OCN.brT=.35;const cap=180+p.size*28,use=($s.ODRIFT?.3:p.rest?.35:1)*(keys.ShiftLeft||keys.ShiftRight||keys.Space||sprintBtn?1.8:1);p.air=Math.max(0,p.air-dt*use*100/cap);if(!OCN.tips.breathfact&&p.air<85)ocTip('breathfact','Sea turtles can hold their breath for a long time. Resting uses much less air than dashing. Bigger turtles can stay down longer.',5)}
+  if(atSurf){p.air=Math.min(100,p.air+45*dt);OCN.brT=(OCN.brT||0)-dt;if(p.air<99&&OCN.brT<=0){OCN.brT=rnd(2.2,3.2);snd('pBreath','self',{vol:Math.min(12,p.size*.3)});ppEmit(0,p.x+Math.cos(p.yaw)*p.size*.6,-5,p.z+Math.sin(p.yaw)*p.size*.6,8,{r:p.size*.06,s:p.size/18*.8+.3})}if(p.air<60&&!OCN.breath)OCN.breath=1}else{OCN.breath=0;OCN.brT=.35;const cap=180+p.size*28,use=(p.sleep?.06:$s.ODRIFT?.3:p.rest?.35:1)*(.5+.5*Math.min(1,M))*(keys.ShiftLeft||keys.ShiftRight||keys.Space||sprintBtn?1.8:1);p.air=Math.max(0,p.air-dt*use*100/cap);if(!OCN.tips.breathfact&&p.air<85)ocTip('breathfact','Sea turtles can hold their breath for a long time. Resting uses much less air than dashing. Bigger turtles can stay down longer.',5)}
   if(p.air<20&&!atSurf)ocTip('air','You are running out of air! Swim up to the surface to breathe.',3);
   if(p.air<=0)p.hp-=9*dt;
-  p.food=Math.max(0,p.food-.22*dt*ts);if(p.food<20)ocTip('hungry','You are hungry. Look for jellyfish, salps and tiny shrimp, especially in floating seaweed.',4);if(p.food<=0)p.hp-=1.5*dt*ts;
-  if(p.y<-1700){p.hp-=5*dt;ocTip('deep','Too deep for a hatchling! Young turtles live near the surface.',3)}
+  p.food=Math.max(0,p.food-.22*dt*ts*(.5+.5*Math.min(1,M))*(p.sleep?.5:1));if(p.food<20)ocTip('hungry','You are hungry. Look for jellyfish, salps and tiny shrimp, especially in floating seaweed.',4);if(p.food<=0)p.hp-=1.5*dt*ts;
+  {const lim=-1700-Math.min(p.size,100)*25;if(p.y<lim){p.hp-=5*dt;ocTip('deep',stageOf(p)===0?'Too deep for a hatchling! Young turtles live near the surface.':'Too deep! The pressure is too much for you down here.',3)}}
   if(p.food>30&&p.air>15&&p.inv<=0)p.hp=Math.min(100,p.hp+.5*dt*ts);
-  p.age+=dt*ts/180;p.size=5+13*(1-Math.exp(-p.age/120));
+  {const tsx=p.sleep?6:ts;p.age+=dt*tsx/180;const A=(ADULT_CM[$s.B.species]||90)*1.03,fed=p.food>30?1:.25;p.size+=(A-p.size)*(1-Math.exp(-GROW_K*dt*tsx/180*fed*Math.min(1,M)))}
   p.hidden=false;for(const ch of nearChunks(p.x,p.z)){for(const s of ch.sarg)if(atSurf&&Math.hypot(p.x-s[0],p.z-s[1])<s[2])p.hidden=true;for(const c of ch.cols)if(Math.hypot(p.x-c[0],p.y-c[1],p.z-c[2])<c[3]+p.size*4)p.hidden=true}
-  if(p.hidden)ocTip('hide','Hidden! Predators lose track of you in seaweed and reef nooks.',3);
+  if(p.sleep)p.hidden=true;
+  if(p.hidden&&!p.sleep)ocTip('hide','Hidden! Predators lose track of you in seaweed and reef nooks.',3);
   lat=-p.z/UPD;lon=wrapLon(p.x/UPD);
   if(p.x>180*UPD)p.x-=360*UPD;if(p.x<-180*UPD)p.x+=360*UPD;
   const reg=regionAt(lat,lon),place=placeName(lat,lon,reg);
@@ -103,7 +171,7 @@ export function ocUpdate(dt){
   OCN.saveT-=dt;if(OCN.saveT<=0){OCN.saveT=10;ocSave()}
   chunksUpdate();
   if(!$s.ODRIFT){OCN.spawnT-=dt;if(OCN.spawnT<=0){OCN.spawnT=.35;spawnLife()}}else OCN.ents=OCN.ents.filter(e=>e.dist<2500);
-  updateLife(dt);fxUpdate(dt);
+  updateLife(dt);fxUpdate(dt);ppUpdate(dt);stationsTick(dt);pingsTick(dt);journalTick(dt);
   if(OCN.vents.length&&Math.random()<dt*20){for(const v of OCN.vents)if(Math.hypot(v[0]-p.x,v[2]-p.z)<3000){OCN.bub=OCN.bub||[];OCN.bub.push([v[0]+(Math.random()-.5)*60,v[1],v[2]+(Math.random()-.5)*60,2+Math.random()*4])}}
   if(OCN.bub){for(const b of OCN.bub)b[1]+=(40+b[3]*8)*dt;OCN.bub=OCN.bub.filter(b=>b[1]<-2).slice(-300)}
   if(p.hp<=0)ocDie();
@@ -115,7 +183,7 @@ function ocDie(){
   try{localStorage.removeItem(OCSAVE)}catch(e){}
   setTimeout(()=>{$('resP').innerHTML=`<div class="art" style="${art($s.B)}"></div><div class="pb"><h2>Your journey ended</h2>
     <p>You survived ${Math.max(1,Math.floor($s.OP.age)+1)} days at sea and travelled about ${Math.round($s.OP.dist).toLocaleString()} km, reaching the ${esc(OCN.place||'open ocean')}. Very few hatchlings make it through their first year.</p>
-    <dl><dt>Size</dt><dd>${$s.OP.size.toFixed(1)} cm</dd><dt>Meals</dt><dd>${OCN.eaten||0}</dd><dt>Places discovered</dt><dd>${OCN.disc.length}</dd><dt>Last position</dt><dd>${fmtLL(lat,lon)}</dd></dl>
+    <dl><dt>Size</dt><dd>${$s.OP.size.toFixed(1)} cm (${STAGES[stageOf($s.OP)].toLowerCase()})</dd><dt>Species in journal</dt><dd>${Object.keys(OCN.journal||{}).length}</dd><dt>Meals</dt><dd>${OCN.eaten||0}</dd><dt>Places discovered</dt><dd>${OCN.disc.length}</dd><dt>Last position</dt><dd>${fmtLL(lat,lon)}</dd></dl>
     <div class="btns"><button class="btn alt" id="rMenu">Main menu</button><button class="btn" id="rAgain">Start again from ${esc($s.B.name)}</button></div></div>`;
     $('result').classList.remove('hidden');$('rMenu').onclick=toMenu;$('rAgain').onclick=()=>ocStart($s.B.id,false)},900);
 }

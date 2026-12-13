@@ -4,7 +4,7 @@ import { $s } from './state.js';
 import { BANKS, DEEP_LIFE, HOTSPOTS, KELP_BOX, LANDP, LIFE, NAMED, REEF_BOX, REGIONS, RIDGES, SARG_BOX, SHELVES, SPECIES, TAU, TRENCHES, UPD, angDiff, clamp, fbm2, ihash, inBox, rnd, rngS, sstep, vnoise, wrapLon } from './config.js';
 import { G3, LEAF, SPHL, SPHQ, addTo, bake, batch, deform, gl, lin, loft, mixc, normals, ring, rot3 } from './engine-webgl.js';
 import { arch, coral, rock, vent, wreck } from './meshes.js';
-import { snd, voiceTick } from './audio-vox.js';
+import { SND, snd, voiceTick } from './audio-vox.js';
 import { eatReward, ocHurt } from './turtle-biology.js';
 import { ocTip } from './main.js';
 
@@ -136,7 +136,7 @@ function chunkBuild(ci,cj){
     const v=vnoise(x*.004,z*.004);C.push(...c.map(q=>q*(.85+.3*v)));M.push(16);
   }
   for(let j=0;j<CG;j++)for(let i=0;i<CG;i++){const a=j*n+i,b=a+n;I.push(a,b,a+1,b,b+1,a+1)}
-  const ch={ci,cj,x0,z0,terr:G3.mk(P,N,I,C,M),feat:null,cols:[],pois:[],sarg:[],anem:[]};
+  const ch={ci,cj,x0,z0,terr:G3.mk(P,N,I,C,M),feat:null,cols:[],pois:[],sarg:[],anem:[],stations:[]};
   G3.owned.pop();return ch;
 }
 function chunkFeatures(ch){
@@ -165,6 +165,9 @@ function chunkFeatures(ch){
   if(sd>0){const cols2=[lin('#b8892e'),lin('#9c7426'),lin('#cfa043'),lin('#7d6020')];const nm=Math.round(sd*7*(.5+R()));for(let m=0;m<nm;m++){const mx=R()*CS,mz=R()*CS,r=80+R()*180;
     for(let i=0;i<Math.round(r*.6);i++){const a=R()*TAU,dd=Math.sqrt(R())*r,px=mx+Math.cos(a)*dd,pz=mz+Math.sin(a)*dd*.7;if(i%3)addTo(bt,SPHL,{t:[px,-4-R()*6,pz],s:[3+R()*3,3+R()*3,3+R()*3],col:cols2[i%4],mat:10});else addTo(bt,LEAF,{t:[px,-3-R()*8,pz],R:rot3(R()*TAU,R()*.6,R()*.6),s:[9+R()*6,1,3],col:cols2[(i+1)%4],mat:10})}
     ch.sarg.push([ch.x0+mx,ch.z0+mz,r])}}
+  /* cleaning stations: a coral head where cleaner fish wait for clients (placed last so reef layouts stay the same) */
+  if((bio==='reef'&&R()<.6)||(bio==='sand'&&R()<.15))place(1,(x,y,z)=>{rock(bt,R,x,y,z,48+R()*22,cols);for(let i=0;i<9;i++){const qx=x+(R()-.5)*160,qz=z+(R()-.5)*160;coral(bt,R,qx,fy(qx,qz),qz,atl,cols,ch)}
+    ch.stations.push({x:ch.x0+x,y:y+70,z:ch.z0+z});ch.pois.push({n:'Cleaning station',t:'clean',x:ch.x0+x,y,z:ch.z0+z,f:'Cleaner fish wait here to pick algae and parasites off visiting turtles. Stay still nearby to get your shell cleaned.'})},120);
   ch.feat=bake(bt);for(const m of ch.feat)G3.owned.pop();
   ch.cols=cols.map(c=>[ch.x0+c[0],c[1],ch.z0+c[2],c[3]]);
 }
@@ -202,6 +205,55 @@ export function spawnLife(){
   if(sp.s){e.mem=[];const k=sp.s,R=sp.L*(1+Math.sqrt(k)*.5),a=e.yaw,v0=spSpeed(sp);for(let i=0;i<k;i++)e.mem.push({x:x+(Math.random()-.5)*R*1.6,y:y+(Math.random()-.5)*R*.5,z:z+(Math.random()-.5)*R,vx:Math.cos(a)*v0,vy:0,vz:Math.sin(a)*v0,ph:Math.random()*9,roll:0,yaw:a,pitch:0})}
   OCN.ents.push(e);
 }
+/* ---------- water temperature ---------- */
+/* local depth (cm units, compressed below 3.2 m) -> real metres */
+export function localToReal(y){const l=Math.max(0,-y)/100;return l<3.2?l:3.2+12*(Math.exp((l-3.2)/6.6)-1)}
+/* sea-surface temperature: warm tropics, cold poles; cold eastern-boundary upwelling, warm western-boundary currents */
+const SSTADJ=[[20,45,-130,-110,-4],[-45,-5,-85,-70,-5],[-3,2,-95,-85,-3],[-35,-15,5,18,-4],[15,35,-25,-10,-2],[25,42,-82,-60,2.5],[25,40,125,150,2.5],[12,30,32,44,2],[30,46,-5,36,1]];
+export function seaSurfaceTemp(lat,lon){let t=28.5*Math.cos(lat*Math.PI/180)**2;for(const [a,b,c,d,k] of SSTADJ)if(lat>a&&lat<b&&lon>c&&lon<d)t+=k;return Math.max(-1.8,t)}
+/* mixed layer ~35 m, then a thermocline down towards ~4 °C deep water */
+export function waterTemp(lat,lon,y){const sst=seaSurfaceTemp(lat,lon),d=localToReal(y),deep=Math.min(sst,4);return d<35?sst:deep+(sst-deep)*Math.exp(-(d-35)/110)}
+
+/* ---------- cleaning stations: the right cleaner for each ocean ---------- */
+function cleanerFor(lat,lon){if(lat>15&&lat<25&&lon>-162&&lon<-150)return 'cleantang';if(lon>-100&&lon<30)return 'cleanergoby';return 'cleanerwrasse'}
+export function stationsTick(dt){OCN.stT=(OCN.stT||0)-dt;if(OCN.stT>0)return;OCN.stT=1;const p=$s.OP;
+  for(const ch of nearChunks(p.x,p.z))for(const st of ch.stations){if(Math.hypot(st.x-p.x,st.z-p.z)>3200)continue;if(st.ent&&OCN.ents.includes(st.ent))continue;
+    const id=cleanerFor(-st.z/UPD,wrapLon(st.x/UPD)),sp=SPECIES[id];
+    const e={id,sp,x:st.x,y:st.y,z:st.z,hx:st.x,hy:st.y,hz:st.z,range:160,bored:0,nCh:0,vx:0,vy:0,vz:0,yaw:Math.random()*TAU,pitch:0,ph:0,tt:0,cool:0,ty:st.y,mem:[],sc:1,station:st};
+    for(let i=0;i<sp.s;i++)e.mem.push({x:st.x+(Math.random()-.5)*80,y:st.y+(Math.random()-.5)*40,z:st.z+(Math.random()-.5)*80,vx:0,vy:0,vz:0,ph:Math.random()*9,roll:0,yaw:Math.random()*TAU,pitch:0});
+    OCN.ents.push(e);st.ent=e}}
+export function nearestStation(x,y,z){let best=null,bd=1e9;for(const ch of nearChunks(x,z))for(const st of ch.stations){const d=Math.hypot(st.x-x,(st.y-y)*.6,st.z-z);if(d<bd){bd=d;best=st}}return best?{st:best,d:bd}:null}
+/* cleaners swarm onto the turtle's shell while it holds still at their station */
+function cleanerSwarm(e,dt){const p=$s.OP,M=e.mem,t=OCN.t;
+  for(let i=0;i<M.length;i++){const m=M[i],a=i*2.39+t*.3,k=p.size;
+    const tx=p.x+Math.cos(a)*k*.45+Math.cos(p.yaw)*k*(.1-(i%3)*.15),ty=p.y+k*.32+Math.sin(t*4+i)*k*.05,tz=p.z+Math.sin(a)*k*.35+Math.sin(p.yaw)*k*(.1-(i%3)*.15);
+    const dx=tx-m.x,dy=ty-m.y,dz=tz-m.z,d=Math.hypot(dx,dy,dz)||1,v=Math.min(160,d*3),k2=Math.min(1,dt*5);
+    m.vx+=(dx/d*v-m.vx)*k2;m.vy+=(dy/d*v-m.vy)*k2;m.vz+=(dz/d*v-m.vz)*k2;
+    m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;m.yaw=Math.atan2(dz,dx);m.pitch=d<k*.4?-.5+Math.sin(t*9+i)*.3:Math.atan2(dy,Math.hypot(dx,dz))*.6;m.ph+=dt*14;
+    if(d<k*.5&&Math.random()<dt*1.5)snd('peck',[m.x,m.y,m.z],{src:e.id})}
+  e.x=e.cx=M[0].x;e.y=e.cy=M[0].y;e.z=e.cz=M[0].z}
+
+/* ---------- point particles: bubbles (0), sand puffs (1), mud (2), detritus (3) ---------- */
+export function ppEmit(k,x,y,z,n,o={}){OCN.pp=OCN.pp||[];
+  for(let i=0;i<n;i++){const a=Math.random()*TAU,r=Math.random()*(o.r||4);
+    OCN.pp.push({k,x:x+Math.cos(a)*r,y:y+(Math.random()-.5)*(o.r||4)*.5,z:z+Math.sin(a)*r,vx:(o.vx||0)+Math.cos(a)*(o.sp||20)*Math.random(),vy:(o.vy||0)+(k===0?rnd(10,30):rnd(4,(o.sp||20)*.8)),vz:(o.vz||0)+Math.sin(a)*(o.sp||20)*Math.random(),
+      t:0,T:k===0?rnd(3,6):rnd(2.5,5),s:k===0?rnd(.5,1.6)*(o.s||1):rnd(2,5)*(o.s||1),g:k===0?0:rnd(1.6,3)*(o.s||1),a:k===0?.9:rnd(.35,.6),w:Math.random()})}
+  if(OCN.pp.length>1300)OCN.pp.splice(0,OCN.pp.length-1300)}
+export function ppUpdate(dt){if(!OCN.pp)return;const [cu,cv]=currentAt(-$s.OP.z/UPD,wrapLon($s.OP.x/UPD));
+  for(const q of OCN.pp){q.t+=dt;
+    if(q.k===0){q.vy+=(70+q.s*25-q.vy)*Math.min(1,dt*2);q.x+=(q.vx+Math.sin(q.t*7+q.w*9)*8)*dt;q.y+=q.vy*dt;q.z+=(q.vz+Math.cos(q.t*6+q.w*7)*8)*dt;q.vx*=1-Math.min(1,dt*2);q.vz*=1-Math.min(1,dt*2);if(q.y>-2)q.t=q.T}
+    else{const dr=Math.exp(-dt*2.2);q.vx=q.vx*dr+cu*6*dt;q.vz=q.vz*dr-cv*6*dt;q.vy=q.vy*dr-3*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.s+=q.g*dt}}
+  OCN.pp=OCN.pp.filter(q=>q.t<q.T)}
+
+/* ---------- hydrophone: every sound heard underwater leaves a "ping" the Listen mode can show ---------- */
+SND.onPing=(kind,pos,eq,x)=>{if(!OCN.active||!x||!x.src)return;
+  (OCN.pings=OCN.pings||[]).push({x:pos[0],y:pos[1],z:pos[2],t:0,kind,src:x.src,eq});if(OCN.pings.length>60)OCN.pings.shift();
+  if(eq>18&&OCN.onHeard)OCN.onHeard(x.src,kind)};
+export function pingsTick(dt){if(OCN.pings){for(const q of OCN.pings)q.t+=dt;OCN.pings=OCN.pings.filter(q=>q.t<6)}
+  /* snapping shrimp: thousands of tiny snaps from the reef floor; the hydrophone picks out the nearest */
+  if(OCN.hydro&&$s.OP.y<-10){OCN.shT=(OCN.shT||0)-dt;if(OCN.shT<=0){OCN.shT=.35;const p=$s.OP,lat=-p.z/UPD,lon=wrapLon(p.x/UPD),d=depthAt(lat,lon),bio=biomeAt(lat,lon,d);
+    if(d<120&&Math.abs(lat)<40&&(bio==='reef'||bio==='rock'||bio==='kelp'||bio==='grass')){const a=Math.random()*TAU,r=300+Math.random()*1500,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r,y=floorY(x,z)+6;
+      (OCN.pings=OCN.pings||[]).push({x,y,z,t:0,kind:'shrimp',src:'snapshrimp',eq:40});if(OCN.onHeard)OCN.onHeard('snapshrimp','shrimp')}}}}
 /* home ranges: reef and bottom animals stay near home; morays never leave their crevice */
 function homeRange(sp){if(sp.t==='eel')return 60;if(sp.t==='octopus'||sp.t==='conch')return 250;if(sp.h==='floor')return 900;if(sp.h==='reef'||sp.h==='kelp')return 1300;if(sp.h==='sarg')return 2200;return 1e9}
 const reachOf=sp=>sp.t==='eel'?240:sp.h==='reef'||sp.h==='floor'||sp.h==='kelp'?650:1500;
@@ -304,6 +356,7 @@ function memberAir(e,m,kind,dt){
   return true}
 
 function schoolUpdate(e,dt){
+  if(e.station&&OCN.cleaning&&OCN.cleaning.st===e.station){cleanerSwarm(e,dt);return}
   const sp=e.sp,L=sp.L,M=e.mem,n=M.length;if(!n){e.dead=1;return}
   const spd=spSpeed(sp),p=$s.OP;let cx=0,cy=0,cz=0;for(const m of M){cx+=m.x;cy+=m.y;cz+=m.z}cx/=n;cy/=n;cz/=n;e.cx=cx;e.cy=cy;e.cz=cz;
   let thr=null,td=1800;if(L<70&&sp.t!=='jelly')for(const o of OCN.ents){if(o===e||!isHunter(o)||o.sp.L<L*3)continue;const d=Math.hypot(o.x-cx,o.y-cy,o.z-cz);if(d<td){td=d;thr=o}}

@@ -3,11 +3,12 @@
 import { $s } from './state.js';
 import { $, BEACHES, FIN, NEST, UPD, WW, clamp, esc, wrapLon } from './config.js';
 import { G3, ctx, cv, glInit, glc } from './engine-webgl.js';
-import { audioInit, blip, master, surfG } from './audio-vox.js';
+import { SND, audioInit, blip, master, surfG } from './audio-vox.js';
 import { OCN } from './world-ocean.js';
 import { start, update, withTime } from './beach.js';
 import { draw2D, render3D } from './beach-render.js';
-import { ocEat, ocLoad, ocSave, ocStart, ocUpdate } from './turtle-biology.js';
+import { ocEat, ocLoad, ocRest, ocSave, ocStart, ocUpdate } from './turtle-biology.js';
+import { journalClose, journalOpen } from './journal.js';
 import { WM, ocHud, ocRender, wmClose, wmDraw, wmOpen, wmPick } from './render-ocean.js';
 
 export function art(b){
@@ -33,8 +34,9 @@ addEventListener('keydown',e=>{
   keys[e.code]=true;
   if($s.phase==='play'||$s.phase==='intro'){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='Escape'||e.code==='KeyP')pause(true);if(e.code==='KeyV')setView(view==='eye'?'map':'eye')}
   else if($s.phase==='pause'&&(e.code==='Escape'||e.code==='KeyP'))pause(false);
-  else if($s.phase==='ocean'){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyM')wmOpen();if(e.code==='KeyV')ocCam();if(e.code==='KeyF')ocDrift();if(e.code==='KeyE')ocEat();if(e.code==='Escape'||e.code==='KeyP')ocPause(true)}
+  else if($s.phase==='ocean'){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyM')wmOpen();if(e.code==='KeyV')ocCam();if(e.code==='KeyF')ocDrift();if(e.code==='KeyE')ocEat();if(e.code==='KeyR')ocRest();if(e.code==='KeyL')ocListen();if(e.code==='KeyJ')journalOpen();if(e.code==='Escape'||e.code==='KeyP')ocPause(true)}
   else if($s.phase==='omap'&&(e.code==='KeyM'||e.code==='Escape'))wmClose();
+  else if($s.phase==='ojournal'&&(e.code==='KeyJ'||e.code==='Escape'))journalClose();
   else if($s.phase==='opause'&&(e.code==='Escape'||e.code==='KeyP'))ocPause(false);
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
@@ -57,9 +59,10 @@ export function setView(v){
 }
 $('viewB').onclick=()=>setView(view==='eye'?'map':'eye');
 function ocPause(on){if(on&&$s.phase==='ocean'){$s.phase='opause';ocSave();$('pause').classList.remove('hidden');$('resume').focus()}else if(!on&&$s.phase==='opause'){$s.phase='ocean';$('pause').classList.add('hidden');$s.last=performance.now()}}
+function ocListen(){if(!OCN.active)return;OCN.hydro=SND.hydro=!OCN.hydro;const b=$('oListenB');b.classList.toggle('on',OCN.hydro);b.setAttribute('aria-pressed',OCN.hydro);if(OCN.hydro)ocTip('listen','Listening with a hydrophone. Sounds show up as rings where they came from; arrows at the edge point to sounds behind you. Track them down to add the animal to your Field Journal.',6)}
 function ocCam(){$s.OCAM=$s.OCAM==='eye'?'chase':'eye';$('oCamB').textContent=$s.OCAM==='eye'?'Behind':'Eyes'}
 function ocDrift(){if(!$s.OP)return;if($s.OP.y<-14){ocTip(null,'Swim up to the surface to drift with the current.',2.5);return}$s.ODRIFT=!$s.ODRIFT;$('driftB').classList.toggle('on',$s.ODRIFT);if($s.ODRIFT)ocTip('drift','Drifting with the current. Days pass quickly; you still get hungry. Steer to stop.',4)}
-$('oMapB').onclick=wmOpen;$('oCamB').onclick=ocCam;$('oPauseB').onclick=()=>ocPause(true);$('driftB').onclick=ocDrift;$('eatB').onclick=()=>ocEat();$('wmClose').onclick=wmClose;
+$('oMapB').onclick=wmOpen;$('oCamB').onclick=ocCam;$('oPauseB').onclick=()=>ocPause(true);$('driftB').onclick=ocDrift;$('eatB').onclick=()=>ocEat();$('restB').onclick=ocRest;$('oListenB').onclick=ocListen;$('oJournalB').onclick=journalOpen;$('jClose').onclick=journalClose;$('wmClose').onclick=wmClose;
 $('wmZin').onclick=()=>{WM.z=Math.min(60,WM.z*1.6);wmDraw()};$('wmZout').onclick=()=>{WM.z=Math.max(1,WM.z/1.6);wmDraw()};$('wmMe').onclick=()=>{WM.lat=-$s.OP.z/UPD;WM.lon=wrapLon($s.OP.x/UPD);WM.sel=null;wmDraw()};
 {const c=$('wmc');let dr=null;c.addEventListener('pointerdown',e=>{dr={x:e.clientX,y:e.clientY,lat:WM.lat,lon:WM.lon,m:0};try{c.setPointerCapture(e.pointerId)}catch(_){}});
  c.addEventListener('pointermove',e=>{if(!dr)return;const ppd=WM.z*c.getBoundingClientRect().width/360,dx=e.clientX-dr.x,dy=e.clientY-dr.y;dr.m=Math.max(dr.m,Math.hypot(dx,dy));WM.lon=wrapLon(dr.lon-dx/ppd);WM.lat=clamp(dr.lat+dy/ppd,-85,85);wmDraw()});
@@ -102,7 +105,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if($s.phas
 export function toMenu(){
   if(OCN.active&&$s.phase!=='odead')ocSave();OCN.active=false;$s.ODRIFT=false;
   $s.phase='menu';renderCh2();
-  for(const id of ['hud','sprint','hint','pause','result','tip','ohud','driftB','eatB','wmap'])$(id).classList.add('hidden');
+  for(const id of ['hud','sprint','hint','pause','result','tip','ohud','driftB','eatB','restB','journal','wmap'])$(id).classList.add('hidden');
   glc.classList.add('hidden');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
   $('menu').classList.remove('hidden');if(surfG)surfG.gain.value=0;
 }
@@ -140,7 +143,7 @@ function loop(now){
   const dt=clamp((now-$s.last)/1000,0,.033);$s.last=now;
   if($s.phase==='ocean'){ocUpdate(dt);ocRender();ocHud()}
   else if($s.phase==='opause'||$s.phase==='odead')ocRender();
-  else if($s.phase==='omap'){}
+  else if($s.phase==='omap'||$s.phase==='ojournal'){}
   else if($s.S&&$s.phase!=='menu'){
     if($s.phase==='play'||$s.phase==='intro'||$s.phase==='won'||$s.phase==='lost')update($s.phase==='won'||$s.phase==='lost'?dt*.5:dt);
     if(view==='eye'&&G3.ok)render3D();else draw2D();

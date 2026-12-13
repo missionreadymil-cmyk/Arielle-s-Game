@@ -227,6 +227,8 @@ function fishColor(sp,u,v){
     case 'sardine':if(Math.abs(v-.2)<.07&&fr(u*11)<.28&&u>.25&&u<.8)col=mixc(col,dk,.8);break;
     case 'lantern':if(v<-.25&&fr(u*13)<.3&&fr(v*4)<.5)col=lin('#9ef4ff');break;
     case 'ytang':if(u>.055&&u<.1&&Math.abs(v)<.14)col=wh;break;
+    case 'cleaner':col=v>.05?mixc(top,bel,sstep(.95,.3,u)*.6):bel;if(Math.abs(v-.02)<.08+.22*(1-u)*(1-u))col=dk;if(Math.abs(v-.02)>.08+.22*(1-u)*(1-u)&&Math.abs(v-.02)<.13+.22*(1-u)*(1-u))col=mixc(col,lin('#5aa0f0'),.6);break;
+    case 'neongoby':col=top;if(Math.abs(v-.35)<.09&&u>.05)col=lin('#3ad6ff');if(v<-.4)col=mixc(col,lin('#c8ccd0'),.4);break;
     case 'flying':col=mixc(bel,top,sstep(-.1,.3,v));if(Math.abs(v-.12)<.05)col=mixc(col,lin('#8ab8e8'),.6);break;
   }
   /* gill-cover edge and faint lateral line for most fish */

@@ -96,6 +96,9 @@ const VOX={
  pCrinkle:{self:1,play(o,t){for(let i=0;i<8;i++)nb(o,t+i*rnd(.02,.05),.01,'highpass',4500,0,.001,.015,1);return .5}},
  pLunge:{self:1,play(o,t){nb(o,t,.3,'lowpass',500,0,.03,.15,1,200);return .5}},
  pHurt:{self:1,play(o,t){tone(o,t,.12,'sine',[[0,140],[.12,55]],0,0,.004,.15,1);nb(o,t,.06,'lowpass',900,0,.002,.08,.6);return .4}},
+ pRub:{self:1,play(o,t){pulses(o,t,.45,40,60,.003,700,.9);nb(o,t,.4,'bandpass',1100,1.2,.05,.1,.5);return .6}},
+ pBubble:{self:1,play(o,t){const n=Math.floor(rnd(6,12));for(let i=0;i<n;i++)tone(o,t+i*rnd(.02,.05),.04,'sine',[[0,rnd(400,900)],[.04,rnd(1200,2200)]],0,0,.003,.04,.6);return .7}},
+ peck:{w:104,play(o,t){const n=Math.floor(rnd(1,4));for(let i=0;i<n;i++)nb(o,t+i*.06,.008,'bandpass',rnd(3000,5000),1.5,.001,.015,1);return .3}},
  pCrawl:{self:1,play(o,t,x){nb(o,t,.05,'bandpass',x&&x.wet?900:3200,1,.006,.05,1);return .15}},
  /* beach wildlife */
  gull:{a:88,play(o,t){const n=Math.floor(rnd(4,8));let f=rnd(1250,1450);for(let i=0;i<n;i++){tone(o,t+i*.15,.11,'sawtooth',[[0,f*1.08],[.11,f*.9]],2000,1.3,.012,.04,.8);f*=.97}return n*.15+.1}},
@@ -122,7 +125,7 @@ export function snd(kind,pos,x){
   if(!AC||$s.muted||AC.state!=='running')return;const V=VOX[kind];if(!V)return;
   const L=SND.lis,t0=AC.currentTime+.01;let eq,lp=0,pan=0;
   if(V.ui)eq=58;
-  else if(pos==='self'||V.self){eq={pStroke:40,pBreath:54,pSquelch:50,pCrunch:52,pTear:50,pCrinkle:52,pLunge:46,pHurt:66,pCrawl:42}[kind]+(x&&x.vol||0);if(L.under&&kind!=='pBreath')lp=2500}
+  else if(pos==='self'||V.self){eq=(SND.hydro&&L.under?-8:0)+{pStroke:40,pBreath:54,pSquelch:50,pCrunch:52,pTear:50,pCrinkle:52,pLunge:46,pHurt:66,pCrawl:42,pRub:46,pBubble:44}[kind]+(x&&x.vol||0);if(L.under&&kind!=='pBreath')lp=2500}
   else{
     const dx=pos[0]-L.x,dy=pos[1]-L.y,dz=pos[2]-L.z,d=Math.hypot(dx,dy,dz)/L.upm,r=Math.max(d,.5);
     const db=V.db?V.db(x):V,srcW=V.both?L.under:V.w!==undefined&&(V.a===undefined||(x&&x.under!==undefined?x.under:pos[1]<0));
@@ -130,6 +133,9 @@ export function snd(kind,pos,x){
     lvl-=20*Math.log10(r);
     if(!V.both&&srcW!==L.under){lvl-=srcW?20:26;lp=srcW?500:700}else if(L.under)lp=Math.max(1800,18000/(1+r/25));
     eq=lvl+(x&&x.vol||0);
+    /* hydrophone (Listen mode) amplifies what travels through the water */
+    if(SND.hydro&&L.under&&(srcW||V.both))eq+=10;
+    if(SND.onPing&&L.under&&(srcW||V.both))SND.onPing(kind,pos,eq,x);
     if(d>.05){const hd=Math.hypot(dx,dz)||1;pan=L.map?clamp(dx/(L.upm*4),-1,1)*.8:clamp((dz*Math.cos(L.yaw)-dx*Math.sin(L.yaw))/hd,-1,1)*.75}}
   if(eq<14)return;if(SND.voices>24&&eq<50)return;if(SND.voices>40)return;
   try{const g=A_.g(eqGain(eq));let head=g;
@@ -159,4 +165,4 @@ export function voiceTick(e,dt){
   if(!e.vt)e.vt=V.map(v=>rnd(0,v[2]));
   for(let i=0;i<V.length;i++){e.vt[i]-=dt;if(e.vt[i]>0)continue;e.vt[i]=rnd(V[i][1],V[i][2]);
     const m=e.mem&&e.mem.length?e.mem[Math.floor(Math.random()*e.mem.length)]:e;
-    if(sp.t==='sealion'&&m.y>-sp.L*.4)snd('bark',[m.x,20,m.z],{air:1,under:false});else if(m.y<-10)snd(V[i][0],[m.x,m.y,m.z])}}
+    if(sp.t==='sealion'&&m.y>-sp.L*.4)snd('bark',[m.x,20,m.z],{air:1,under:false,src:id});else if(m.y<-10)snd(V[i][0],[m.x,m.y,m.z],{src:id})}}

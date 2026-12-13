@@ -350,7 +350,10 @@ export function render3D(){
   /* terrain */
   useProg(G3.ter);setL(G3.ter);gl.bindTexture(gl.TEXTURE_2D,G3.tex);
   if($s.sandDirty&&(t-$s.G3t0>.2||t<$s.G3t0)){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sandC);gl.generateMipmap(gl.TEXTURE_2D);$s.sandDirty=false;$s.G3t0=t}
-  gl.uniform1i(G3.ter.u.uTex,0);gl.uniform1f(G3.ter.u.uWl,wl);bindMesh(G3.terrain);gl.drawElements(gl.TRIANGLES,G3.terrain.n,gl.UNSIGNED_SHORT,0);
+  gl.uniform1i(G3.ter.u.uTex,0);gl.uniform1f(G3.ter.u.uWl,wl);
+  /* remember how far up the last wave ran so the swash zone can dry */
+  {const dtw=G3.wetT===undefined?0:clamp(t-G3.wetT,0,.2);G3.wetT=t;if(G3.wetHi===undefined||wl>=G3.wetHi){G3.wetHi=wl;G3.dryT=0}else{G3.wetHi-=dtw*.12;G3.dryT+=dtw}
+    gl.uniform1f(G3.ter.u.uWetHi,G3.wetHi);gl.uniform1f(G3.ter.u.uDryT,G3.dryT)}bindMesh(G3.terrain);gl.drawElements(gl.TRIANGLES,G3.terrain.n,gl.UNSIGNED_SHORT,0);
   /* objects */
   useProg(G3.obj);setL(G3.obj);
   G3.cull=(x,z,r)=>{const dx=x-eye[0],dz=z-eye[2];return dx*dx+dz*dz<1000*1000&&dx*ca+dz*sa>-r-14};
