@@ -533,7 +533,7 @@ function glInit(){
   if(!gl)return;
   try{
   const HP='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
-  const COMMON=`uniform float uExp;
+  const COMMON=`uniform float uExp;uniform vec4 uTV;
   float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
   vec2 hash2(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.xx+p3.yz)*p3.zy);}
   float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
@@ -542,7 +542,16 @@ function glInit(){
     for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),o=hash2(n+g)*.8+.1,r=g+o-f;float d=dot(r,r);if(d<md){md=d;mr=r;mg=g;}}
     float ed=8.;for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 g=mg+vec2(float(i),float(j)),o=hash2(n+g)*.8+.1,r=g+o-f;if(dot(mr-r,mr-r)>.00001)ed=min(ed,dot(.5*(mr+r),normalize(r-mr)));}
     return vec3(sqrt(md),ed,hash(n+mg));}
-  vec3 tonemap(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;
+  /* how a sea turtle sees (uTV: x on/off, y dim-light vision, z long-wave loss, w short-wave cut)
+     daylight: cones at ~440/502/562 nm behind coloured oil droplets, overall peak ~580 nm and weak below 500 nm,
+     so yellow-greens read brighter, deep blues darker, and hues are more distinct;
+     dim light: hatchlings are most sensitive at 360-480 nm and see light far dimmer than a moonless beach, with little colour */
+  vec3 turtleEye(vec3 c){if(uTV.x<.01)return c;vec3 o=c;o.r*=1.-uTV.z;o.b*=1.-uTV.w;
+    const vec3 HL=vec3(.2126,.7152,.0722);float Lh=dot(o,HL),Lt=dot(o,vec3(.36,.56,.08));
+    vec3 p=o*clamp(Lt/max(Lh,1e-5),.62,1.45);float Lp=dot(p,HL);p=max(mix(vec3(Lp),p,1.22),0.);
+    float Ls=dot(o,vec3(.03,.42,.75));vec3 sc=mix(vec3(Ls)*vec3(.7,.93,1.22),p,.38)*(1.18-uTV.z*.9);
+    return mix(c,mix(p,sc,uTV.y),uTV.x);}
+  vec3 tonemap(vec3 c){c=turtleEye(c);c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;
   const LIGHT=`uniform vec3 uL,uLC,uSky,uGnd,uFog,uEye;uniform float uFogD,uShOn,uUnder,uSurf;uniform sampler2D uShadow;uniform mat4 uLVP;
   float unpack(vec4 v){return dot(v,vec4(1.,1./255.,1./65025.,1./16581375.));}
   float shadowAt(vec3 w){if(uShOn<.5)return 1.;vec4 lp=uLVP*vec4(w,1.);vec3 p=lp.xyz/lp.w*.5+.5;if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||p.z>1.)return 1.;
@@ -717,6 +726,43 @@ function bindMesh(m){
   if(P.aM>=0){if(m.mb){gl.bindBuffer(gl.ARRAY_BUFFER,m.mb);gl.enableVertexAttribArray(P.aM);gl.vertexAttribPointer(P.aM,1,gl.FLOAT,false,0,0)}else{gl.disableVertexAttribArray(P.aM);gl.vertexAttrib1f(P.aM,0)}}
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);
 }
+/* ---------- turtle-eye defocus: sea turtles' rigid, nearly round lens makes them strongly short-sighted in air (sharp underwater) ---------- */
+function postInit(){if(G3.post!==undefined)return G3.post;G3.post=null;
+  const ext=gl.getExtension('WEBGL_depth_texture');if(!ext)return null;
+  const VS='attribute vec3 aP;varying vec2 vU;void main(){vU=aP.xy*.5+.5;gl_Position=vec4(aP.xy,0.,1.);}';
+  const LIN='uniform sampler2D uD;uniform vec2 uNF,uFoc;float dist(vec2 u){float z=texture2D(uD,u).r*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}float coc(vec2 u){return smoothstep(uFoc.x,uFoc.y,dist(u));}';
+  const blur=G3.prog(VS,G3.HP+`varying vec2 vU;uniform sampler2D uC;uniform vec2 uStep;${LIN}
+    void main(){vec3 s=vec3(0.);float W=0.;for(int i=-4;i<=4;i++){vec2 u=vU+uStep*float(i);float w=exp(-float(i*i)/8.)*(coc(u)+.02);s+=texture2D(uC,u).rgb*w;W+=w;}gl_FragColor=vec4(s/W,1.);}`);
+  const comp=G3.prog(VS,G3.HP+`varying vec2 vU;uniform sampler2D uC,uB;${LIN}
+    void main(){float k=coc(vU);vec3 a=texture2D(uC,vU).rgb,b=texture2D(uB,vU).rgb;gl_FragColor=vec4(mix(a,b,min(1.,k*1.15)),1.);}`);
+  const tex=(f,t)=>{const x=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,x);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,f);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return x};
+  G3.post={blur,comp,c:tex(gl.LINEAR),d:tex(gl.NEAREST),a:tex(gl.LINEAR),b:tex(gl.LINEAR),fb:gl.createFramebuffer(),fa:gl.createFramebuffer(),fbb:gl.createFramebuffer(),w:0,h:0};return G3.post}
+function postSize(P,W,H){if(P.w===W&&P.h===H)return true;P.w=W;P.h=H;const hw=Math.max(1,W>>1),hh=Math.max(1,H>>1);
+  gl.bindTexture(gl.TEXTURE_2D,P.c);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindTexture(gl.TEXTURE_2D,P.d);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT,W,H,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+  for(const t of [P.a,P.b]){gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,hw,hh,0,gl.RGBA,gl.UNSIGNED_BYTE,null)}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,P.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,P.c,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,P.d,0);
+  P.ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,P.fa);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,P.a,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,P.fbb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,P.b,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);return P.ok}
+/* call before drawing the scene: returns true if the frame now renders off-screen */
+function postBegin(W,H){if(window.__tvOff)return false;const P=postInit();if(!P||!postSize(P,W,H)){if(P)P.ok=false;return false}gl.bindFramebuffer(gl.FRAMEBUFFER,P.fb);gl.viewport(0,0,W,H);return true}
+/* blur by distance from the eye and draw to the screen. near/far: the projection; f0..f1: distance from sharp to fully blurred; px: blur radius (screen px) */
+function postEnd(near,far,f0,f1,px){const P=G3.post,W=P.w,H=P.h,hw=Math.max(1,W>>1),hh=Math.max(1,H>>1);
+  gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(false);
+  const quad=prog=>{useProg(prog);gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
+    gl.uniform2f(prog.u.uNF,near,far);gl.uniform2f(prog.u.uFoc,f0,f1);gl.uniform1i(prog.u.uD,1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,P.d);gl.activeTexture(gl.TEXTURE0)};
+  const st=px/4/2;
+  quad(P.blur);gl.bindFramebuffer(gl.FRAMEBUFFER,P.fa);gl.viewport(0,0,hw,hh);gl.bindTexture(gl.TEXTURE_2D,P.c);gl.uniform1i(P.blur.u.uC,0);gl.uniform2f(P.blur.u.uStep,st/hw*2,0);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,P.fbb);gl.bindTexture(gl.TEXTURE_2D,P.a);gl.uniform2f(P.blur.u.uStep,0,st/hh*2);gl.drawArrays(gl.TRIANGLES,0,3);
+  quad(P.comp);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.uniform1i(P.comp.u.uC,0);gl.uniform1i(P.comp.u.uB,2);
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,P.b);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,P.c);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,G3.stex);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);
+  gl.enable(gl.DEPTH_TEST);gl.depthMask(true)}
+/* turtle vision settings for the frame: on, dim-light amount, and the species' filters */
+function turtleVision(on,dim){if(window.__tvOff)on=false;const sp=$s.B&&$s.B.species;G3.tv=on?[1,clamp(dim,0,1),sp==='Leatherback'?.28:0,sp==='Green turtle'?0:.22]:[0,0,0,0];return G3.tv}
 function part(m,Pn,lx,ly,lz,ry,rx,rz,sx,sy,sz,tint,em,a){
   const n=child(Pn,lx,ly,lz,ry,rx,rz),R=n.R,M=G3.M,NM=G3.NM,s=[sx,sy,sz];
   for(let c=0;c<3;c++){for(let r=0;r<3;r++){M[c*4+r]=R[r*3+c]*s[c];NM[c*3+r]=R[r*3+c]/s[c]}M[c*4+3]=0}
@@ -1553,6 +1599,8 @@ function render3D(){
   const L3=night?{L:[.12,.34,.93],LC:[.34,.4,.58],sky:[.03,.045,.09],gnd:[.012,.01,.009],fog:lin($s.B.sky[1],.3),top:lin($s.B.sky[0],.22),fd:.0026,exp:3.2}
                :{L:[.3,.5,.81],LC:[2.4,2.1,1.7],sky:[.2,.28,.45],gnd:[.1,.08,.055],fog:lin($s.B.sky[1],.8),top:lin($s.B.sky[0],.9),fd:.0006,exp:.72};
   const ll=Math.hypot(...L3.L);L3.L=L3.L.map(v=>v/ll);
+  /* this is the hatchling's own view: turtle colour vision, dim-light vision at night */
+  const TV=turtleVision(true,night?.85:0);
   G3.frame={t,wl,sy};
   /* shadow pass */
   const scx=p.x+ca*45,scz=p.y+sa*45,sc=[scx,terrH(scx,scz),scz];
@@ -1561,16 +1609,17 @@ function render3D(){
   $s.curProg=null;$s.curMesh=null;
   if(G3.shadow){gl.bindFramebuffer(gl.FRAMEBUFFER,G3.sfb);gl.viewport(0,0,G3.SZ,G3.SZ);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     useProg(G3.dep);gl.uniformMatrix4fv(G3.dep.u.uLVP,false,LVP);G3.depth=true;G3.cull=(x,z,r)=>Math.hypot(x-scx,z-scz)<195+r;drawCasters();G3.depth=false;gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
-  gl.viewport(0,0,W,Hh);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  /* draw off-screen so the short-sighted blur can be applied */
+  const post=postBegin(W,Hh);if(!post)gl.viewport(0,0,W,Hh);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   /* sky */
-  useProg(G3.sky);const su=G3.sky.u;
+  useProg(G3.sky);const su=G3.sky.u;gl.uniform4fv(su.uTV,TV);
   gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
   gl.uniform3fv(su.uR,V.x);gl.uniform3fv(su.uU,V.y);gl.uniform3fv(su.uF,V.z.map(v=>-v));gl.uniform2f(su.uTan,Math.tan(fov/2)*as,Math.tan(fov/2));
   gl.uniform3fv(su.uTop,L3.top);gl.uniform3fv(su.uHor,L3.fog);gl.uniform3fv(su.uMoon,L3.L);gl.uniform3fv(su.uLC,L3.LC);gl.uniform1f(su.uNight,night?1:0);gl.uniform3fv(su.uGlow,[1.2,.55,.18]);gl.uniform1f(su.uGlowAmt,$s.B.lights?.25:0);gl.uniform1f(su.uExp,L3.exp);gl.uniform1f(su.uTf,t);
   gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,G3.stex);gl.activeTexture(gl.TEXTURE0);
   const setL=P=>{const u=P.u;gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uL,L3.L);gl.uniform3fv(u.uLC,L3.LC);gl.uniform3fv(u.uSky,L3.sky);gl.uniform3fv(u.uGnd,L3.gnd);gl.uniform3fv(u.uFog,L3.fog);gl.uniform1f(u.uFogD,L3.fd);gl.uniform3fv(u.uEye,eye);
-    gl.uniformMatrix4fv(u.uLVP,false,LVP);gl.uniform1i(u.uShadow,1);gl.uniform1f(u.uShOn,G3.shadow?1:0);gl.uniform1f(u.uExp,L3.exp);gl.uniform1f(u.uNight,night?1:0);gl.uniform1f(u.uSpecies,$s.B.big?1:0);gl.uniform1f(u.uCost,{'Loggerhead':5,'Green turtle':4,"Kemp's ridley":5,'Olive ridley':6}[$s.B.species]||5)};
+    gl.uniformMatrix4fv(u.uLVP,false,LVP);gl.uniform4fv(u.uTV,TV);gl.uniform1i(u.uShadow,1);gl.uniform1f(u.uShOn,G3.shadow?1:0);gl.uniform1f(u.uExp,L3.exp);gl.uniform1f(u.uNight,night?1:0);gl.uniform1f(u.uSpecies,$s.B.big?1:0);gl.uniform1f(u.uCost,{'Loggerhead':5,'Green turtle':4,"Kemp's ridley":5,'Olive ridley':6}[$s.B.species]||5)};
   /* terrain */
   useProg(G3.ter);setL(G3.ter);gl.bindTexture(gl.TEXTURE_2D,G3.tex);
   if($s.sandDirty&&(t-$s.G3t0>.2||t<$s.G3t0)){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sandC);gl.generateMipmap(gl.TEXTURE_2D);$s.sandDirty=false;$s.G3t0=t}
@@ -1594,6 +1643,8 @@ function render3D(){
   useProg(G3.obj);setL(G3.obj);
   for(const c of L.sarg)if(G3.cull(c.x,c.y,c.r)){part(G3.sargM,node(c.x,wl+waveH(c.x,c.y,t)-.1,c.y),0,0,0,c.x,0,0,c.r*1.1,c.r*1.1,c.r*1.1)}
   gl.depthMask(true);
+  /* hatchlings are very short-sighted on land: sharp within ~30 cm, a soft diffuse image by a few metres */
+  if(post)postEnd(.3,1800,30,420,Hh*.016);
   /* 2D overlay: danger arrows, vignette, joystick, hit flash */
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);
   const threats=[];
@@ -2727,6 +2778,7 @@ function updateLife(dt){
    Ocean rendering: cameras, the frame (light absorption, fog, Snell's window, particles, FX), creature/player drawing, ocean HUD and world map. */
 const PINGC={whistle:[.4,1,1],clicks:[.4,1,1],squawk:[.4,1,1],dBlow:[.4,1,1],orca:[1,.55,.9],humpSong:[.75,.6,1],humpCall:[.75,.6,1],hBlow:[.75,.6,1],shrimp:[1,.88,.4],bark:[1,.7,.45],dugong:[.6,1,.6]};
 const pingCol=k=>PINGC[k]||[.6,1,.7];
+const smoothstep2=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 
 function ocCamera(){
   const p=$s.OP,cp=Math.cos(p.pitch);let f=[cp*Math.cos(p.yaw),Math.sin(p.pitch),cp*Math.sin(p.yaw)],E;
@@ -2754,9 +2806,11 @@ function ocRender(){
   const sky=under?mixc(waterC,[.45,.62,.66],.45):[.3,.38,.52],gnd=under?waterC.map(v=>v*.3):[.12,.1,.08],fd=under?.00026+murk*.0009:.00012;
   /* Beer-Lambert absorption coefficients per metre (red goes first), exp2 haze from suspended particles, and how deep the eye is in real metres */
   const ABS=[.45,.12,.05],fog2=under?.00034+murk*.0005:0,camD=under?localToReal(E[1]):0;
+  /* through the turtle's eyes: its colour vision, switching to dim-light vision as sunlight fades with depth; short-sighted above water */
+  const eyeV=$s.OCAM==='eye',TV=turtleVision(eyeV,smoothstep2(35,220,camD)),post=eyeV&&!under&&postBegin(W,Hh);
   gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
   gl.clearColor(...fogC.map(v=>Math.pow(Math.min(1,v*1.2),1/2.2)),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);$s.curProg=null;$s.curMesh=null;
-  {useProg(G3.sky);const su=G3.sky.u;gl.uniform1f(su.uUnderS,under?1:0);gl.uniform1f(su.uDim,Math.exp(-depthE*.00025));gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
+  {useProg(G3.sky);const su=G3.sky.u;gl.uniform4fv(su.uTV,TV);gl.uniform1f(su.uUnderS,under?1:0);gl.uniform1f(su.uDim,Math.exp(-depthE*.00025));gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
     gl.uniform3fv(su.uR,V.x);gl.uniform3fv(su.uU,V.y);gl.uniform3fv(su.uF,V.z.map(v=>-v));gl.uniform2f(su.uTan,Math.tan(fov/2)*as,Math.tan(fov/2));
     gl.uniform3fv(su.uTop,lin('#3a7cc8'));gl.uniform3fv(su.uHor,fogC);gl.uniform3fv(su.uMoon,L);gl.uniform3fv(su.uLC,LC);gl.uniform1f(su.uNight,0);gl.uniform1f(su.uGlowAmt,0);gl.uniform1f(su.uExp,.8);gl.uniform1f(su.uTf,t);
     gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true)}
@@ -2764,7 +2818,7 @@ function ocRender(){
   const off=[((E[0]%10000)+10000)%10000,((E[2]%10000)+10000)%10000];
   const setO=P=>{const u=P.u;gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uL,L);gl.uniform3fv(u.uLC,LC);gl.uniform3fv(u.uSky,sky);gl.uniform3fv(u.uGnd,gnd);gl.uniform3fv(u.uFog,fogC);gl.uniform1f(u.uFogD,fd);gl.uniform3fv(u.uEye,[0,0,0]);
     gl.uniform1i(u.uShadow,1);gl.uniform1f(u.uShOn,0);gl.uniform1f(u.uExp,under?1.3:1.05);gl.uniform1f(u.uNight,0);gl.uniform1f(u.uSpecies,$s.B.big?1:0);gl.uniform1f(u.uUnder,under?1:0);gl.uniform1f(u.uTurb,turb);gl.uniform1f(u.uSurf,-E[1]);gl.uniform2fv(u.uOff,off);gl.uniform2fv(u.uOffv,off);gl.uniform1f(u.uTf,t);gl.uniform1f(u.uTv,t);
-    gl.uniform3fv(u.uAbs,ABS);gl.uniform1f(u.uFog2,fog2);gl.uniform1f(u.uCamD,camD);gl.uniform1f(u.uBarn,0);gl.uniform1f(u.uAlg,0)};
+    gl.uniform3fv(u.uAbs,ABS);gl.uniform1f(u.uFog2,fog2);gl.uniform1f(u.uCamD,camD);gl.uniform1f(u.uBarn,0);gl.uniform1f(u.uAlg,0);gl.uniform4fv(u.uTV,TV)};
   useProg(G3.obj);setO(G3.obj);
   const R=(x,y,z)=>[x-E[0],y-E[1],z-E[2]];
   const vis=(x,z,r)=>{const dx=x-E[0],dz=z-E[2],d=Math.hypot(dx,dz);return d<(under?5200:9000)+r&&(dx*fn[0]+dz*fn[2])>-r-d*.55};
@@ -2786,7 +2840,7 @@ function ocRender(){
   fxDraw(0);
   /* sea surface */
   useProg(G3.osurf);const ou=G3.osurf.u;gl.uniformMatrix4fv(ou.uVP,false,VP);gl.uniform2fv(ou.uOffv,off);gl.uniform2fv(ou.uOff,off);gl.uniform1f(ou.uTv,t);gl.uniform1f(ou.uTf,t);gl.uniform1f(ou.uY,-E[1]);
-  gl.uniform1f(ou.uUnder,under?1:0);gl.uniform1f(ou.uFogD,fd);gl.uniform3fv(ou.uFog,fogC.map(v=>v*Math.exp(-depthE*.00025)));gl.uniform3fv(ou.uSkyC,lin('#9cc8ea'));gl.uniform3fv(ou.uSun,[2.2,2.1,1.8]);gl.uniform3fv(ou.uWater,mixc(surfC,deepC,.4));gl.uniform3fv(ou.uL,L);gl.uniform1f(ou.uExp,1);gl.uniform1f(ou.uFog2,fog2);
+  gl.uniform1f(ou.uUnder,under?1:0);gl.uniform1f(ou.uFogD,fd);gl.uniform3fv(ou.uFog,fogC.map(v=>v*Math.exp(-depthE*.00025)));gl.uniform3fv(ou.uSkyC,lin('#9cc8ea'));gl.uniform3fv(ou.uSun,[2.2,2.1,1.8]);gl.uniform3fv(ou.uWater,mixc(surfC,deepC,.4));gl.uniform3fv(ou.uL,L);gl.uniform1f(ou.uExp,1);gl.uniform1f(ou.uFog2,fog2);gl.uniform4fv(ou.uTV,TV);
   gl.depthMask(true);bindMesh(G3.osm);gl.drawElements(gl.TRIANGLES,G3.osm.n,gl.UNSIGNED_SHORT,0);gl.depthMask(false);
   fxDraw(1);
   if(under){
@@ -2816,6 +2870,8 @@ function ocRender(){
       gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
   }
   gl.disable(gl.BLEND);gl.depthMask(true);
+  /* head out of the water: the same rigid lens that focuses underwater leaves the turtle short-sighted in air */
+  if(post)postEnd(.4,14000,60,1500,Hh*.014);
   if($s.OCAM==='eye'){gl.clear(gl.DEPTH_BUFFER_BIT);useProg(G3.obj);setO(G3.obj);gl.uniformMatrix4fv(G3.obj.u.uVP,false,mat4mul(persp(2.05,as,.02,500),V.m));drawPlayerTurtle(R,true)}
   /* overlay */
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);

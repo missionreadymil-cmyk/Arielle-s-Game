@@ -19,6 +19,7 @@ Controls: drag (or WASD / arrow keys) to steer · **Dash** for a burst · **Eat*
 - **Living shell:** algae and barnacles build up and add drag. Rub against rocks, or hold still at a reef cleaning station (wrasse, gobies or tangs depending on the region) to get cleaned.
 - **Sleep:** tuck under a large rock or ledge near the bottom to sleep. You use very little air while asleep.
 - **Hydrophone and Field Journal:** Listen mode shows sounds as expanding rings in 3D, with arrows for sounds off screen. Every animal you see or hear is logged with where and when you found it, plus a fact card.
+- **Turtle eyes:** the eye view shows the world the way a sea turtle sees it. In daylight its cones and coloured oil droplets peak around 580 nm, so yellow-greens look brighter, deep blues darker and colours more distinct. Loggerheads, ridleys and leatherbacks miss the deepest violets, and leatherbacks also see less red. In dim light (night on the beach, or deep water) vision shifts toward blue-violet with little colour, like real hatchlings. The rigid round lens focuses underwater but leaves turtles short-sighted in air, so on the beach and with the head out of the water, things more than a few metres away are blurred. The Behind camera shows normal human-eye colours.
 - **Light:** Beer-Lambert colour absorption (red fades first), dual-layer caustics on the seafloor and your shell, volumetric light shafts, exp² haze, plus bubbles and sand or silt puffs. On the beach, wet sand stays glassy after each wave and then dries.
 
 ## Code layout

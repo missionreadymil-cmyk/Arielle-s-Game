@@ -2,7 +2,7 @@
    Chapter 1 rendering: 2D overhead view, 3D scene build (terrain, vegetation, backdrop) and the turtle's-eye 3D renderer. */
 import { $s } from './state.js';
 import { CRABS, FIN, NEST, SHORE, SURF, TAU, WW, XMAX, XMIN, angDiff, clamp, rnd, sstep } from './config.js';
-import { BOXR, G3, LEAF, ROOT, SPHL, TUBE, WHITE, addTo, bake, batch, bindMesh, ctx, deform, gl, glc, lin, loft, lookAt, mat4mul, mixc, node, normals, ortho, part, persp, prims, ring, rot3, smooth, useProg } from './engine-webgl.js';
+import { BOXR, G3, LEAF, ROOT, SPHL, TUBE, WHITE, addTo, bake, batch, bindMesh, ctx, deform, gl, glc, lin, loft, lookAt, mat4mul, mixc, node, normals, ortho, part, persp, prims, ring, rot3, smooth, useProg, postBegin, postEnd, turtleVision } from './engine-webgl.js';
 import { birdKinds, mBird, mClaw, mCrab, mDactyl, mFish, mFlipper, mLog, mMammal, mSarg, mTurtle } from './meshes.js';
 import { L, SPX, SX0, SXW, SZ0, sandC, sandPat, shoreY, terrH, waterL, waveH } from './beach.js';
 import { ch, cw, dpr, joy, scale } from './main.js';
@@ -329,6 +329,8 @@ export function render3D(){
   const L3=night?{L:[.12,.34,.93],LC:[.34,.4,.58],sky:[.03,.045,.09],gnd:[.012,.01,.009],fog:lin($s.B.sky[1],.3),top:lin($s.B.sky[0],.22),fd:.0026,exp:3.2}
                :{L:[.3,.5,.81],LC:[2.4,2.1,1.7],sky:[.2,.28,.45],gnd:[.1,.08,.055],fog:lin($s.B.sky[1],.8),top:lin($s.B.sky[0],.9),fd:.0006,exp:.72};
   const ll=Math.hypot(...L3.L);L3.L=L3.L.map(v=>v/ll);
+  /* this is the hatchling's own view: turtle colour vision, dim-light vision at night */
+  const TV=turtleVision(true,night?.85:0);
   G3.frame={t,wl,sy};
   /* shadow pass */
   const scx=p.x+ca*45,scz=p.y+sa*45,sc=[scx,terrH(scx,scz),scz];
@@ -337,16 +339,17 @@ export function render3D(){
   $s.curProg=null;$s.curMesh=null;
   if(G3.shadow){gl.bindFramebuffer(gl.FRAMEBUFFER,G3.sfb);gl.viewport(0,0,G3.SZ,G3.SZ);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     useProg(G3.dep);gl.uniformMatrix4fv(G3.dep.u.uLVP,false,LVP);G3.depth=true;G3.cull=(x,z,r)=>Math.hypot(x-scx,z-scz)<195+r;drawCasters();G3.depth=false;gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
-  gl.viewport(0,0,W,Hh);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  /* draw off-screen so the short-sighted blur can be applied */
+  const post=postBegin(W,Hh);if(!post)gl.viewport(0,0,W,Hh);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   /* sky */
-  useProg(G3.sky);const su=G3.sky.u;
+  useProg(G3.sky);const su=G3.sky.u;gl.uniform4fv(su.uTV,TV);
   gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
   gl.uniform3fv(su.uR,V.x);gl.uniform3fv(su.uU,V.y);gl.uniform3fv(su.uF,V.z.map(v=>-v));gl.uniform2f(su.uTan,Math.tan(fov/2)*as,Math.tan(fov/2));
   gl.uniform3fv(su.uTop,L3.top);gl.uniform3fv(su.uHor,L3.fog);gl.uniform3fv(su.uMoon,L3.L);gl.uniform3fv(su.uLC,L3.LC);gl.uniform1f(su.uNight,night?1:0);gl.uniform3fv(su.uGlow,[1.2,.55,.18]);gl.uniform1f(su.uGlowAmt,$s.B.lights?.25:0);gl.uniform1f(su.uExp,L3.exp);gl.uniform1f(su.uTf,t);
   gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,G3.stex);gl.activeTexture(gl.TEXTURE0);
   const setL=P=>{const u=P.u;gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uL,L3.L);gl.uniform3fv(u.uLC,L3.LC);gl.uniform3fv(u.uSky,L3.sky);gl.uniform3fv(u.uGnd,L3.gnd);gl.uniform3fv(u.uFog,L3.fog);gl.uniform1f(u.uFogD,L3.fd);gl.uniform3fv(u.uEye,eye);
-    gl.uniformMatrix4fv(u.uLVP,false,LVP);gl.uniform1i(u.uShadow,1);gl.uniform1f(u.uShOn,G3.shadow?1:0);gl.uniform1f(u.uExp,L3.exp);gl.uniform1f(u.uNight,night?1:0);gl.uniform1f(u.uSpecies,$s.B.big?1:0);gl.uniform1f(u.uCost,{'Loggerhead':5,'Green turtle':4,"Kemp's ridley":5,'Olive ridley':6}[$s.B.species]||5)};
+    gl.uniformMatrix4fv(u.uLVP,false,LVP);gl.uniform4fv(u.uTV,TV);gl.uniform1i(u.uShadow,1);gl.uniform1f(u.uShOn,G3.shadow?1:0);gl.uniform1f(u.uExp,L3.exp);gl.uniform1f(u.uNight,night?1:0);gl.uniform1f(u.uSpecies,$s.B.big?1:0);gl.uniform1f(u.uCost,{'Loggerhead':5,'Green turtle':4,"Kemp's ridley":5,'Olive ridley':6}[$s.B.species]||5)};
   /* terrain */
   useProg(G3.ter);setL(G3.ter);gl.bindTexture(gl.TEXTURE_2D,G3.tex);
   if($s.sandDirty&&(t-$s.G3t0>.2||t<$s.G3t0)){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sandC);gl.generateMipmap(gl.TEXTURE_2D);$s.sandDirty=false;$s.G3t0=t}
@@ -370,6 +373,8 @@ export function render3D(){
   useProg(G3.obj);setL(G3.obj);
   for(const c of L.sarg)if(G3.cull(c.x,c.y,c.r)){part(G3.sargM,node(c.x,wl+waveH(c.x,c.y,t)-.1,c.y),0,0,0,c.x,0,0,c.r*1.1,c.r*1.1,c.r*1.1)}
   gl.depthMask(true);
+  /* hatchlings are very short-sighted on land: sharp within ~30 cm, a soft diffuse image by a few metres */
+  if(post)postEnd(.3,1800,30,420,Hh*.016);
   /* 2D overlay: danger arrows, vignette, joystick, hit flash */
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);
   const threats=[];

@@ -1,7 +1,7 @@
 /* First Tide - engine-webgl.js
    G3 WebGL renderer: canvases, shaders (beach + ocean programs), shadow-map FBO, procedural mesh toolkit (sphRaw, normals, deform, loft, smooth, batch, addTo, bake), transforms, part()/limb() drawing and matrices. */
 import { $s } from './state.js';
-import { $, K, SHORE, TAU, hex3 } from './config.js';
+import { $, K, SHORE, TAU, clamp, hex3 } from './config.js';
 
 export const cv=$('c'),ctx=cv.getContext('2d'),glc=$('gl');
 
@@ -67,7 +67,7 @@ export function glInit(){
   if(!gl)return;
   try{
   const HP='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
-  const COMMON=`uniform float uExp;
+  const COMMON=`uniform float uExp;uniform vec4 uTV;
   float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
   vec2 hash2(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.xx+p3.yz)*p3.zy);}
   float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
@@ -76,7 +76,16 @@ export function glInit(){
     for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),o=hash2(n+g)*.8+.1,r=g+o-f;float d=dot(r,r);if(d<md){md=d;mr=r;mg=g;}}
     float ed=8.;for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 g=mg+vec2(float(i),float(j)),o=hash2(n+g)*.8+.1,r=g+o-f;if(dot(mr-r,mr-r)>.00001)ed=min(ed,dot(.5*(mr+r),normalize(r-mr)));}
     return vec3(sqrt(md),ed,hash(n+mg));}
-  vec3 tonemap(vec3 c){c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;
+  /* how a sea turtle sees (uTV: x on/off, y dim-light vision, z long-wave loss, w short-wave cut)
+     daylight: cones at ~440/502/562 nm behind coloured oil droplets, overall peak ~580 nm and weak below 500 nm,
+     so yellow-greens read brighter, deep blues darker, and hues are more distinct;
+     dim light: hatchlings are most sensitive at 360-480 nm and see light far dimmer than a moonless beach, with little colour */
+  vec3 turtleEye(vec3 c){if(uTV.x<.01)return c;vec3 o=c;o.r*=1.-uTV.z;o.b*=1.-uTV.w;
+    const vec3 HL=vec3(.2126,.7152,.0722);float Lh=dot(o,HL),Lt=dot(o,vec3(.36,.56,.08));
+    vec3 p=o*clamp(Lt/max(Lh,1e-5),.62,1.45);float Lp=dot(p,HL);p=max(mix(vec3(Lp),p,1.22),0.);
+    float Ls=dot(o,vec3(.03,.42,.75));vec3 sc=mix(vec3(Ls)*vec3(.7,.93,1.22),p,.38)*(1.18-uTV.z*.9);
+    return mix(c,mix(p,sc,uTV.y),uTV.x);}
+  vec3 tonemap(vec3 c){c=turtleEye(c);c*=uExp;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;
   const LIGHT=`uniform vec3 uL,uLC,uSky,uGnd,uFog,uEye;uniform float uFogD,uShOn,uUnder,uSurf;uniform sampler2D uShadow;uniform mat4 uLVP;
   float unpack(vec4 v){return dot(v,vec4(1.,1./255.,1./65025.,1./16581375.));}
   float shadowAt(vec3 w){if(uShOn<.5)return 1.;vec4 lp=uLVP*vec4(w,1.);vec3 p=lp.xyz/lp.w*.5+.5;if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||p.z>1.)return 1.;
@@ -251,6 +260,43 @@ export function bindMesh(m){
   if(P.aM>=0){if(m.mb){gl.bindBuffer(gl.ARRAY_BUFFER,m.mb);gl.enableVertexAttribArray(P.aM);gl.vertexAttribPointer(P.aM,1,gl.FLOAT,false,0,0)}else{gl.disableVertexAttribArray(P.aM);gl.vertexAttrib1f(P.aM,0)}}
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);
 }
+/* ---------- turtle-eye defocus: sea turtles' rigid, nearly round lens makes them strongly short-sighted in air (sharp underwater) ---------- */
+export function postInit(){if(G3.post!==undefined)return G3.post;G3.post=null;
+  const ext=gl.getExtension('WEBGL_depth_texture');if(!ext)return null;
+  const VS='attribute vec3 aP;varying vec2 vU;void main(){vU=aP.xy*.5+.5;gl_Position=vec4(aP.xy,0.,1.);}';
+  const LIN='uniform sampler2D uD;uniform vec2 uNF,uFoc;float dist(vec2 u){float z=texture2D(uD,u).r*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}float coc(vec2 u){return smoothstep(uFoc.x,uFoc.y,dist(u));}';
+  const blur=G3.prog(VS,G3.HP+`varying vec2 vU;uniform sampler2D uC;uniform vec2 uStep;${LIN}
+    void main(){vec3 s=vec3(0.);float W=0.;for(int i=-4;i<=4;i++){vec2 u=vU+uStep*float(i);float w=exp(-float(i*i)/8.)*(coc(u)+.02);s+=texture2D(uC,u).rgb*w;W+=w;}gl_FragColor=vec4(s/W,1.);}`);
+  const comp=G3.prog(VS,G3.HP+`varying vec2 vU;uniform sampler2D uC,uB;${LIN}
+    void main(){float k=coc(vU);vec3 a=texture2D(uC,vU).rgb,b=texture2D(uB,vU).rgb;gl_FragColor=vec4(mix(a,b,min(1.,k*1.15)),1.);}`);
+  const tex=(f,t)=>{const x=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,x);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,f);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return x};
+  G3.post={blur,comp,c:tex(gl.LINEAR),d:tex(gl.NEAREST),a:tex(gl.LINEAR),b:tex(gl.LINEAR),fb:gl.createFramebuffer(),fa:gl.createFramebuffer(),fbb:gl.createFramebuffer(),w:0,h:0};return G3.post}
+function postSize(P,W,H){if(P.w===W&&P.h===H)return true;P.w=W;P.h=H;const hw=Math.max(1,W>>1),hh=Math.max(1,H>>1);
+  gl.bindTexture(gl.TEXTURE_2D,P.c);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindTexture(gl.TEXTURE_2D,P.d);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT,W,H,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+  for(const t of [P.a,P.b]){gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,hw,hh,0,gl.RGBA,gl.UNSIGNED_BYTE,null)}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,P.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,P.c,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,P.d,0);
+  P.ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,P.fa);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,P.a,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,P.fbb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,P.b,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);return P.ok}
+/* call before drawing the scene: returns true if the frame now renders off-screen */
+export function postBegin(W,H){if(window.__tvOff)return false;const P=postInit();if(!P||!postSize(P,W,H)){if(P)P.ok=false;return false}gl.bindFramebuffer(gl.FRAMEBUFFER,P.fb);gl.viewport(0,0,W,H);return true}
+/* blur by distance from the eye and draw to the screen. near/far: the projection; f0..f1: distance from sharp to fully blurred; px: blur radius (screen px) */
+export function postEnd(near,far,f0,f1,px){const P=G3.post,W=P.w,H=P.h,hw=Math.max(1,W>>1),hh=Math.max(1,H>>1);
+  gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(false);
+  const quad=prog=>{useProg(prog);gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
+    gl.uniform2f(prog.u.uNF,near,far);gl.uniform2f(prog.u.uFoc,f0,f1);gl.uniform1i(prog.u.uD,1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,P.d);gl.activeTexture(gl.TEXTURE0)};
+  const st=px/4/2;
+  quad(P.blur);gl.bindFramebuffer(gl.FRAMEBUFFER,P.fa);gl.viewport(0,0,hw,hh);gl.bindTexture(gl.TEXTURE_2D,P.c);gl.uniform1i(P.blur.u.uC,0);gl.uniform2f(P.blur.u.uStep,st/hw*2,0);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,P.fbb);gl.bindTexture(gl.TEXTURE_2D,P.a);gl.uniform2f(P.blur.u.uStep,0,st/hh*2);gl.drawArrays(gl.TRIANGLES,0,3);
+  quad(P.comp);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.uniform1i(P.comp.u.uC,0);gl.uniform1i(P.comp.u.uB,2);
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,P.b);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,P.c);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,G3.stex);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);
+  gl.enable(gl.DEPTH_TEST);gl.depthMask(true)}
+/* turtle vision settings for the frame: on, dim-light amount, and the species' filters */
+export function turtleVision(on,dim){if(window.__tvOff)on=false;const sp=$s.B&&$s.B.species;G3.tv=on?[1,clamp(dim,0,1),sp==='Leatherback'?.28:0,sp==='Green turtle'?0:.22]:[0,0,0,0];return G3.tv}
 export function part(m,Pn,lx,ly,lz,ry,rx,rz,sx,sy,sz,tint,em,a){
   const n=child(Pn,lx,ly,lz,ry,rx,rz),R=n.R,M=G3.M,NM=G3.NM,s=[sx,sy,sz];
   for(let c=0;c<3;c++){for(let r=0;r<3;r++){M[c*4+r]=R[r*3+c]*s[c];NM[c*3+r]=R[r*3+c]/s[c]}M[c*4+3]=0}
