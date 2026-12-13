@@ -155,7 +155,7 @@ export function ocUpdate(dt){
   if($s.ODRIFT){p.vx*=.9;p.vy=0;p.vz*=.9;p.y=-4;if(Math.abs(ix)>.3||Math.abs(iy)>.3){$s.ODRIFT=false;$('driftB').classList.remove('on')}}
   else if(p.sleep){}
   else{
-    if(OCN.lunge<=0){p.yaw+=ix*1.55*dt;p.pitch=clamp(p.pitch+(-iy)*1.2*dt,-1.3,1.3)}if(Math.abs(iy)<.1)p.pitch*=1-dt*.5;
+    if(OCN.lunge<=0){p.yaw+=ix*1.55*dt;p.pitch=clamp(p.pitch+(-iy)*1.2*dt,-1.3,1.3)}if(Math.abs(iy)<.1)p.pitch*=1-dt*(p.y>-40&&p.pitch>0?2.2:.5);
     /* bank into turns like a real swimmer */
     p.roll+=((-ix*.5*(.6+Math.min(1,Math.abs(p.u||0)/250)))-p.roll)*Math.min(1,dt*3);
     const want=keys.ShiftLeft||keys.ShiftRight||keys.Space||sprintBtn;if(p.en<=1)p.tired=true;if(p.en>30)p.tired=false;
@@ -173,7 +173,7 @@ export function ocUpdate(dt){
     if(OCN.lunge>0){const k=Math.min(1,dt*.5);p.vx+=(fx*spd-p.vx)*k;p.vy+=(fy*spd-p.vy)*k;p.vz+=(fz*spd-p.vz)*k;p.u=vf}
     else{
       /* figure-eight power stroke: most thrust on the downstroke, a little on the recovery, then a glide; quadratic water drag (worse with a fouled shell) */
-      const sn=Math.sin(OCN.stroke),thrust=Math.max(0,sn)**2+.18*Math.max(0,-sn)**2,D=3/Math.max(spd,1),A=D*spd*spd/.3;
+      const sn=Math.sin(OCN.stroke),raw=Math.max(0,sn)**2+.18*Math.max(0,-sn)**2,thrust=.295+(raw-.295)*.4,D=1.2/Math.max(150*grow*(.45+.55*Math.min(1,M)),1),A=D*spd*spd/.295;
       p.u=(p.u||vf)+(A*thrust-D*drag*p.u*Math.abs(p.u))*dt;
       let px=p.vx-fx*vf,py=p.vy-fy*vf,pz=p.vz-fz*vf;const pd=Math.exp(-dt*3.5);
       p.vx=fx*p.u+px*pd;p.vy=fy*p.u+py*pd;p.vz=fz*p.u+pz*pd}
@@ -183,12 +183,14 @@ export function ocUpdate(dt){
   }
   const ox=p.x,oz=p.z,mx=(p.vx+cu*curK)*dt*ts,mz=(p.vz-cv*curK)*dt*ts;
   p.x+=mx;p.z+=mz;p.y+=p.vy*dt;p.dist+=Math.hypot(mx,mz)/100;
+  if(p.y>-45&&p.vy>0){const room=Math.max(0,-3-p.y);p.vy=Math.min(p.vy,room*5+8)}
   if(p.y>-3){p.y=-3;p.vy=Math.min(0,p.vy)}
   if(OCN.wasSurf&&!atSurf)ppEmit(0,p.x+Math.cos(p.yaw)*p.size*.55,p.y+p.size*.15,p.z+Math.sin(p.yaw)*p.size*.55,6,{r:p.size*.08,s:p.size/18+.4});OCN.wasSurf=atSurf;
   const f=floorY(p.x,p.z);
-  if(f>-25){p.x=ox;p.z=oz;p.vx*=-.4;p.vz*=-.4;ocTip('land','Land ahead! Turtles only come ashore to nest. Turn back to open water.',3)}
-  else if(p.y<f+p.size+4){p.y=f+p.size+4;p.vy=Math.max(0,p.vy)}
-  let rub=false;for(const ch of nearChunks(p.x,p.z))for(const c of ch.cols){const dx=p.x-c[0],dy=p.y-c[1],dz=p.z-c[2],d=Math.hypot(dx,dy,dz),m=c[3]+p.size;if(d<m&&d>.01){p.x=c[0]+dx/d*m;p.y=c[1]+dy/d*m;p.z=c[2]+dz/d*m;if(Math.hypot(p.vx,p.vz)>25)rub=true}}
+  if(f>-25){if(floorY(p.x,oz)<=-25){p.z=oz;p.vz*=.2}else if(floorY(ox,p.z)<=-25){p.x=ox;p.vx*=.2}else{p.x=ox;p.z=oz;p.vx*=.2;p.vz*=.2}ocTip('land','Land ahead! Turtles only come ashore to nest. Turn back to open water.',3)}
+  else if(p.y<f+p.size+4){const tgt=f+p.size+4,gap=tgt-p.y;p.y=gap>p.size*.6?tgt-p.size*.6:p.y+gap*Math.min(1,dt*14);p.vy=Math.max(p.vy,gap*4);if(p.pitch<0&&p.u>0)p.u*=1+Math.sin(p.pitch)*Math.min(1,dt*6)}
+  let rub=false;{let qx=0,qy=0,qz=0,hit=0;for(const ch of nearChunks(p.x,p.z))for(const c of ch.cols){const dx=p.x-c[0],dy=p.y-c[1],dz=p.z-c[2],d=Math.hypot(dx,dy,dz),m=c[3]+p.size;if(d<m&&d>.01){hit=1;const k=d<m-p.size*.6?1:Math.min(1,dt*14),q=(m-d)*k;qx+=dx/d*q;qy+=dy/d*q;qz+=dz/d*q;const vn=(p.vx*dx+p.vy*dy+p.vz*dz)/d;if(vn<0){p.vx-=vn*dx/d;p.vy-=vn*dy/d;p.vz-=vn*dz/d}{const cp=Math.cos(p.pitch),hn=(cp*Math.cos(p.yaw)*dx+Math.sin(p.pitch)*dy+cp*Math.sin(p.yaw)*dz)/d;if(hn<0&&p.u>0)p.u*=1+hn*Math.min(1,dt*8)}if(Math.hypot(p.vx,p.vz)>25)rub=true}}
+    if(hit){const ql=Math.hypot(qx,qy,qz),cap=Math.max(6,p.size*.5);if(ql>cap){qx*=cap/ql;qy*=cap/ql;qz*=cap/ql}p.x+=qx;p.y+=qy;p.z+=qz}}
   if(rub&&(p.alg>.02||p.barn>.02)){p.alg=Math.max(0,p.alg-.035*dt);p.barn=Math.max(0,p.barn-.03*dt);OCN.rubT=(OCN.rubT||0)-dt;if(OCN.rubT<=0){OCN.rubT=.7;snd('pRub','self')}
     ocTip('rub','Scrape, scrape. Turtles rub their shells on rocks and coral to scrape off barnacles and algae.',4)}
   /* needs */

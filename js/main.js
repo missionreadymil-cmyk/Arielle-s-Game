@@ -183,7 +183,9 @@ export function frameHud(){
   else if($s.S&&$s.phase!=='menu'&&$s.phase!=='won'&&$s.phase!=='lost'&&!/^o/.test($s.phase))hud();
 }
 function loop(now){
-  const dt=clamp((now-$s.last)/1000,0,.033);$s.last=now;
+  const raw=clamp((now-$s.last)/1000,0,.033);$s.last=now;
+  /* browser frame timestamps jitter by a millisecond or two; a lightly smoothed step keeps motion even */
+  $s.dts=$s.dts?$s.dts+(raw-$s.dts)*.25:raw;const dt=Math.abs(raw-$s.dts)>.012?raw:$s.dts;
   /* while a VR headset session runs, the headset drives frames (see xr.js) */
   if(!$s.XR){frameUpdate(dt);frameRender();frameHud()}
   requestAnimationFrame(loop);

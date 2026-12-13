@@ -17,6 +17,7 @@ const pingCol=k=>PINGC[k]||[.6,1,.7];
 const smoothstep2=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 import { ch, cw, dpr, joy } from './main.js';
 
+const CAM={};
 function ocCamera(){
   const p=$s.OP,cp=Math.cos(p.pitch);let f=[cp*Math.cos(p.yaw),Math.sin(p.pitch),cp*Math.sin(p.yaw)],E;
   if($s.OCAM==='eye'&&$s.phase!=='ostyle'){const k=p.size/18,bob=Math.sin((p.stroke||0)*2)*k*.25,C=child(node(p.x,p.y,p.z,-p.yaw,0,p.pitch),9.4*k,4.4*k+bob,0);E=C.t.slice();if(p.y>-6)E[1]=Math.max(E[1],p.y+3);const pc=p.pitch-.2;f=[Math.cos(pc)*Math.cos(p.yaw),Math.sin(pc),Math.cos(pc)*Math.sin(p.yaw)]}
@@ -27,6 +28,15 @@ function ocCamera(){
   /* outside cameras stay on the turtle's side of the surface, or the surface would hide it */
   if($s.OCAM!=='eye'||$s.phase==='ostyle'){if(p.y<-6)E[1]=Math.min(E[1],-14);else E[1]=Math.max(E[1],12)}
   if(Math.abs(E[1])<12)E[1]=p.y>-6?12:-12;
+  /* outside cameras follow on a critically damped spring: same framing when settled, but no jolts from bumps,
+     and the camera glides through the surface when the turtle comes up to breathe instead of popping across */
+  if($s.OCAM!=='eye'&&!$s.XR){const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-(CAM.t||now))/1000));CAM.t=now;
+    const aim=[E[0]+f[0]*1000,E[1]+f[1]*1000,E[2]+f[2]*1000];
+    if(!CAM.p||Math.hypot(CAM.p[0]-E[0],CAM.p[1]-E[1],CAM.p[2]-E[2])>p.size*40+3000||CAM.mode!==$s.OCAM){CAM.p=E.slice();CAM.v=[0,0,0]}
+    else{const w=$s.phase==='ostyle'?14:9;for(let i=0;i<3;i++){const x=CAM.p[i]-E[i];CAM.v[i]+=(-w*w*x-2*w*CAM.v[i])*dt;CAM.p[i]+=CAM.v[i]*dt}}
+    CAM.mode=$s.OCAM;const fl=floorY(CAM.p[0],CAM.p[2]);if(CAM.p[1]<fl+10)CAM.p[1]=fl+10;
+    E=CAM.p.slice();const d=Math.hypot(aim[0]-E[0],aim[1]-E[1],aim[2]-E[2])||1;f=[(aim[0]-E[0])/d,(aim[1]-E[1])/d,(aim[2]-E[2])/d]}
+  else CAM.p=null;
   return {E,f}
 }
 export function ocRender(){

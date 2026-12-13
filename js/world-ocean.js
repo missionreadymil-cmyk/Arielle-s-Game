@@ -176,7 +176,7 @@ function chunkFeatures(ch){
     ch.sarg.push([ch.x0+mx,ch.z0+mz,r])}}
   /* cleaning stations: a coral head where cleaner fish wait for clients (placed last so reef layouts stay the same) */
   if((bio==='reef'&&R()<.6)||(bio==='sand'&&R()<.15))place(1,(x,y,z)=>{rock(bt,R,x,y,z,48+R()*22,cols);for(let i=0;i<9;i++){const qx=x+(R()-.5)*160,qz=z+(R()-.5)*160;coral(bt,R,qx,fy(qx,qz),qz,atl,cols,ch)}
-    ch.stations.push({x:ch.x0+x,y:y+70,z:ch.z0+z});ch.pois.push({n:'Cleaning station',t:'clean',x:ch.x0+x,y,z:ch.z0+z,f:'Cleaner fish wait here to pick algae and parasites off visiting turtles. Stay still nearby to get your shell cleaned.'})},120);
+    {const rc=cols[cols.length-1]||[0,y,0,0];ch.stations.push({x:ch.x0+x,y:Math.max(y+70,rc[1]+rc[3]+25),z:ch.z0+z})}ch.pois.push({n:'Cleaning station',t:'clean',x:ch.x0+x,y,z:ch.z0+z,f:'Cleaner fish wait here to pick algae and parasites off visiting turtles. Stay still nearby to get your shell cleaned.'})},120);
   /* seabed habitats and life: oyster and mussel beds, Posidonia, sponge gardens, cold-water coral, glass sponges, mangroves, garden eels, sea pens */
   habitatFeatures(ch,bt,place,fy,lat,lon,d,bio,cols);
   /* the human ocean: rigs, turbines, bridges, tunnels, cables and fishing gear */
@@ -335,18 +335,18 @@ function aerialStep(e,A,dt){
       const hv0=Math.hypot(e.vx,e.vz);
       if(A.k==='leap'&&e.y>tgt&&hv0<sv*.72){if(e.at>7){e.st=0;e.lt=rnd(3,8);e.pitchO=undefined}else e.vy=Math.min(e.vy,40);return true}
       if(e.y>tgt||e.at>14){
-        if(A.k==='leap'){const h=rnd(A.h[0],A.h[1])*(e.en!==undefined?.75+.4*e.en:1),vy=Math.sqrt(2*GR*(h+L*.35)),hv=Math.max(hv0,A.v*.85);e.vx=ux*hv;e.vz=uz*hv;e.vy=vy;e.st='air';e.at=0;e.spinV=A.spin?rnd(13,19)*(Math.random()<.5?-1:1):0;if(e.en!==undefined)e.en=Math.max(0,e.en-.2);aerialTip(e,A)}
+        if(A.k==='leap'){const h=rnd(A.h[0],A.h[1])*(e.en!==undefined?.75+.4*e.en:1),vy=Math.sqrt(2*GR*(h+L*.35)),hv=Math.max(hv0,A.v*.85),hb=Math.hypot(e.vx,e.vz)||1;e.vx=e.vx/hb*hv;e.vz=e.vz/hb*hv;e.vy=Math.max(e.vy,vy);e.st='air';e.at=0;e.spinV=A.spin?rnd(13,19)*(Math.random()<.5?-1:1):0;if(e.en!==undefined)e.en=Math.max(0,e.en-.2);aerialTip(e,A)}
         else if(A.k==='whale'){if(Math.random()<.4){const vy=Math.sqrt(2*GR*L*.72);e.vx=ux*160;e.vz=uz*160;e.vy=vy;e.st='breach';e.at=0;e.T=2*vy/GR;e.side=Math.random()<.5?-1:1;
             if(e.dist<4500)ocTip('breach','A humpback whale is breaching! These 30-tonne whales can throw almost their whole body out of the sea.',4.5)}
           else{e.st='blow';e.at=0;e.blown=0}}
         else{e.st='hold';e.at=0}}
       return true}
-    case 'air':case 'breach':{e.vy-=GR*dt;
+    case 'air':case 'breach':{e.vy-=GR*dt*(e.y>0?1:.25);
       if(e.st==='air'){e.pitchO=Math.atan2(e.vy,Math.hypot(e.vx,e.vz))*(A.flat?.35:1);if(e.spinV)e.roll=(e.roll||0)+e.spinV*dt}
       else{const q=clamp(e.at/e.T,0,1);e.pitchO=1.45-1.3*q;e.roll=e.side*1.55*sstep(.2,.85,q)}
       if(!e.out&&e.y>0){e.out=1;fxSplash(e.x,e.z,L*(e.st==='breach'?.25:.18),e.vx,e.vz);if(sp.t==='dolphin')snd(sp.id==='orca'?'hBlow':'dBlow',[e.x,30,e.z],{vol:sp.id==='orca'?-10:0});if(sp.t==='sealion')snd('bark',[e.x,30,e.z],{air:1,under:false})}
       if(!e.out&&e.y<0&&e.vy<0){e.st=0;e.lt=rnd(A.ev[0],A.ev[1]);e.pitchO=undefined;e.roll=0;return true}
-      if(e.out&&e.y<0&&e.vy<0){e.out=0;fxSplash(e.x+ux*L*.2,e.z+uz*L*.2,e.st==='breach'?L*.9:A.flat?L*.7:L*.45,e.vx,e.vz);e.vy*=.35;e.vx*=.8;e.vz*=.8;e.pitchO=undefined;
+      if(e.out&&e.y<0&&e.vy<0){e.out=0;fxSplash(e.x+ux*L*.2,e.z+uz*L*.2,e.st==='breach'?L*.9:A.flat?L*.7:L*.45,e.vx,e.vz);e.wet=.45;e.pitchO=undefined;
         /* re-entry: with energy left, dolphins chain leaps (porpoising); otherwise they slow down and recover */
         const tired=e.en===undefined?.5:e.en;if(A.k==='leap'&&tired>.55&&Math.random()<.6){e.st='rise';e.at=1.6}else{e.st=0;e.lt=rnd(A.ev[0],A.ev[1])*(1.6-tired);e.rec=rnd(2,5)*(1.3-tired)}
         if(A.spin)e.roll=0}
@@ -362,7 +362,7 @@ function aerialStep(e,A,dt){
       if(A.k==='skim'){aerialTip(e,A);e.fT=(e.fT||0)-dt;if(e.fT<=0){e.fT=.45;fxPush({k:'foam',x:e.x,y:0,z:e.z,t:0,T:2.2,s0:L*.05,s1:L*.16})}}
       if(e.at>.3&&!e.blown){e.blown=1;if(A.k==='roll'){fxBlow(e.x+ux*L*.3,e.z+uz*L*.3,false);fxPush({k:'foam',x:e.x,y:0,z:e.z,t:0,T:1.4,s0:L*.15,s1:L*.4})}
         else if(A.k==='breathe'){snd('tBreath',[e.x+ux*L*.45,10,e.z+uz*L*.45],{vol:sp.t==='dugong'?4:0});fxPush({k:'foam',x:e.x+ux*L*.45,y:0,z:e.z+uz*L*.45,t:0,T:1.8,s0:L*.08,s1:L*.4});if(e.dist<2500)ocTip('turtlebreath',`A ${sp.n.toLowerCase()} pokes its head up to breathe, just like you have to.`,3.5)}}
-      if(e.at>dur){e.st=0;e.blown=0;e.lt=rnd(A.ev[0],A.ev[1]);e.pitchO=undefined;e.vy=-120}return true}
+      if(e.at>dur){e.st=0;e.blown=0;e.lt=rnd(A.ev[0],A.ev[1]);e.pitchO=undefined;e.ty=-L*1.5}return true}
   }
   return false}
 /* school members: flying-fish glides, tuna boils, baitfish skittering, dolphin pods leaping together.
@@ -386,17 +386,17 @@ function memberAir(e,m,kind,dt){
     m.st='pre';m.pt=kind==='glide'?rnd(.35,.6):rnd(.6,1.2);m.pk=kind}
   if(m.st==='pre'){const A=AERIAL[e.id],tv=kind==='pod'?A.v:kind==='glide'?1150:520,hv=Math.hypot(m.vx,m.vz)||1,dx=m.vx/hv,dz=m.vz/hv,k=Math.min(1,dt*2.4);
     m.vx+=(dx*tv-m.vx)*k;m.vz+=(dz*tv-m.vz)*k;m.vy+=(tv*.4-m.vy)*k;m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;m.ph+=dt*16;
-    m.yaw=Math.atan2(m.vz,m.vx);m.pitch=Math.atan2(m.vy,Math.hypot(m.vx,m.vz));m.pt-=dt;
+    m.yaw+=angDiff(Math.atan2(m.vz,m.vx),m.yaw)*Math.min(1,dt*10);m.pitch+=(Math.atan2(m.vy,Math.hypot(m.vx,m.vz))-m.pitch)*Math.min(1,dt*10);m.pt-=dt;
     if(m.pt<=0||m.y>-e.sp.L*.15)memberLaunch(e,m,kind);return true}
   if(m.st==='glide'){m.gt-=dt;if(m.y>0&&m.gt>0){m.vy=m.vy>0?m.vy-GR*dt:Math.max(-22,m.vy-GR*.02*dt)}else m.vy-=GR*dt*(m.gt>0?1:.6);
-    m.yaw=Math.atan2(m.vz,m.vx);m.pitch=clamp(Math.atan2(m.vy,1400),-.3,.3);m.roll=Math.sin(m.gt*3)*.12}
-  else{m.vy-=GR*dt;m.yaw=Math.atan2(m.vz,m.vx);m.pitch=Math.atan2(m.vy,Math.hypot(m.vx,m.vz));if(m.spinV&&m.y>0)m.roll+=m.spinV*dt;else m.roll*=.9;
-    if(!m.out&&m.y<0&&m.vy<0){m.st=0;m.spinV=0;m.roll=0;return true}}
+    m.yaw+=angDiff(Math.atan2(m.vz,m.vx),m.yaw)*Math.min(1,dt*10);m.pitch+=(clamp(Math.atan2(m.vy,1400),-.3,.3)-m.pitch)*Math.min(1,dt*10);m.roll=Math.sin(m.gt*3)*.12}
+  else{m.vy-=GR*dt;m.yaw+=angDiff(Math.atan2(m.vz,m.vx),m.yaw)*Math.min(1,dt*12);m.pitch+=(Math.atan2(m.vy,Math.hypot(m.vx,m.vz))-m.pitch)*Math.min(1,dt*12);if(m.spinV&&m.y>0)m.roll+=m.spinV*dt;else m.roll*=Math.exp(-dt*6);
+    if(!m.out&&m.y<0&&m.vy<0){m.st=0;m.spinV=0;return true}}
   m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;m.ph+=dt*(m.st==='glide'?2:12);
   if(!m.out&&m.y>0){m.out=1;fxSplash(m.x,m.z,e.sp.L*.5,0,0);if(kind==='pod')snd('dBlow',[m.x,20,m.z])}
   if(m.out&&m.y<0&&m.vy<0){m.out=0;fxSplash(m.x,m.z,e.sp.L*(kind==='jump'?.8:.45),m.vx,m.vz);
     if(m.st==='glide'&&Math.random()<.35&&m.en>.25){m.vy=Math.sqrt(2*GR*rnd(30,60));m.gt=rnd(1,2.5);m.y=1;m.en-=.06}
-    else{m.st=0;m.spinV=0;m.roll=0;m.vx*=.8;m.vz*=.8;m.vy=kind==='pod'?-220:-60;m.rec=rnd(1.5,4)*(1.3-m.en)}}
+    else{m.st=0;m.spinV=0;m.wet=.45;m.rec=rnd(1.5,4)*(1.3-m.en)}}
   return true}
 
 function schoolUpdate(e,dt){
@@ -419,11 +419,11 @@ function schoolUpdate(e,dt){
     else{ax+=(e.x-m.x)*.9+(e.vx-m.vx)*1.5;ay+=(e.y-m.y)*.9+(e.vy-m.vy)*1.5;az+=(e.z-m.z)*.9+(e.vz-m.vz)*1.5}
     for(let j=1;j<=3;j++){const o=M[(i+j)%n],dx=m.x-o.x,dy=m.y-o.y,dz=m.z-o.z,d=Math.hypot(dx,dy,dz)||1;if(d<L*1.15){const f=(L*1.15-d)/d*7;ax+=dx*f;ay+=dy*f;az+=dz*f}}
     const qx=m.x-p.x,qy=m.y-p.y,qz=m.z-p.z,qd=Math.hypot(qx,qy,qz)||1,av=L*2.2+p.size*5;if(qd<av&&!sp.e){const f=(av-qd)/qd*5;ax+=qx*f;ay+=qy*f;az+=qz*f}
-    const fl=floorY(m.x,m.z);if(m.y<fl+L*1.5)ay+=spd*4;if(m.y>-L-4)ay-=spd*3;if(fl>-80){ax+=(e.x-m.x)*3;az+=(e.z-m.z)*3}
+    const fl=floorY(m.x,m.z),flA=floorY(m.x+m.vx*.35,m.z+m.vz*.35);if(m.y<fl+L*1.5)ay+=spd*4;if(flA<-60&&m.y<flA+L*1.5){ay+=Math.min(spd*12,spd*4+(flA+L*1.5-m.y)*6);if(m.vy<0)ay-=m.vy*4}if(m.y>-L-4)ay-=spd*3;if(fl>-80){ax+=(e.x-m.x)*3;az+=(e.z-m.z)*3}
     for(const c of e.solM||[]){const dx=m.x-c[0],dy=m.y-c[1],dz=m.z-c[2],d=Math.hypot(dx,dy,dz)||1,rr=c[3]+L*2.5;if(d<rr){const f=(rr-d)/d*9;ax+=dx*f;ay+=dy*f*.5;az+=dz*f}}
-    if(m.rec>0)m.rec-=dt;m.vx+=ax*dt;m.vy+=ay*dt;m.vz+=az*dt;const v=Math.hypot(m.vx,m.vy,m.vz)||1,vmax=spd*(e.ball?2.5:1.8)*(m.rec>0?.6:1),vmin=spd*.45,cl=v>vmax?vmax/v:v<vmin?vmin/v:1;m.vx*=cl;m.vy*=cl;m.vz*=cl;
-    const mox=m.x,moz=m.z;m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;keepOut(m,L,mox,moz,e.solM);
-    const ny=Math.atan2(m.vz,m.vx),dyaw=angDiff(ny,m.yaw);m.yaw=ny;m.roll+=(clamp(-dyaw/Math.max(dt,.001)*.12,-1,1)-m.roll)*Math.min(1,dt*5);m.pitch=Math.atan2(m.vy,Math.hypot(m.vx,m.vz))*.7;m.ph+=dt*(5+v*.05)}
+    if(m.rec>0)m.rec-=dt;if(m.wet>0){m.wet-=dt;const w=Math.exp(-dt*3.2);m.vx*=w;m.vz*=w;m.vy*=Math.exp(-dt*5)}m.vx+=ax*dt;m.vy+=ay*dt;m.vz+=az*dt;const v=Math.hypot(m.vx,m.vy,m.vz)||1,vmax=spd*(e.ball?2.5:1.8)*(m.rec>0?.6:1),vmin=spd*.45,cl0=v>vmax?vmax/v:v<vmin?vmin/v:1,cl=1+(cl0-1)*Math.min(1,dt*(cl0<1?3.5:5));m.vx*=cl;m.vy*=cl;m.vz*=cl;
+    const mox=m.x,moz=m.z;m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;keepOut(m,L,mox,moz,e.solM,dt);
+    const ny=Math.atan2(m.vz,m.vx),dyaw=angDiff(ny,m.yaw)*Math.min(1,dt*9);m.yaw+=dyaw;m.roll+=(clamp(-dyaw/Math.max(dt,.001)*.12,-1,1)-m.roll)*Math.min(1,dt*5);m.pitch+=(Math.atan2(m.vy,Math.hypot(m.vx,m.vz))*.7-m.pitch)*Math.min(1,dt*8);m.ph+=dt*(5+v*.05)}
   if(e.ball){e.vx*=.92;e.vz*=.92;e.vy*=.92}
 }
 /* ---------- movement: feel ahead, steer around what is solid, turn and accelerate like a real body ---------- */
@@ -446,17 +446,26 @@ function avoid(e,ux,uy,uz,s,L){
   const m=Math.hypot(ux,uy,uz)||1;return [ux/m,uy/m,uz/m,slow]}
 /* turn toward a direction at a rate set by body size, bank into the turn, and change speed with limited acceleration */
 function steerTo(e,ux,uy,uz,s,dt,burst){
+  if(e.stF!==OCN.fr-1){const hv=Math.hypot(e.vx,e.vz);if(hv+Math.abs(e.vy)>1){e.pv=Math.atan2(e.vy,hv);if(hv>1)e.yaw=Math.atan2(e.vz,e.vx)}}e.stF=OCN.fr;
   const L=e.sp.L,w=clamp(320/L,.5,3.4)*(burst?1.4:1),yD=Math.atan2(uz,ux),pD=clamp(Math.atan2(uy,Math.hypot(ux,uz)),-.95,.95);
   const dy=clamp(angDiff(yD,e.yaw),-w*dt,w*dt);e.yaw+=dy;e.pv=(e.pv||0)+clamp(pD-(e.pv||0),-w*.7*dt,w*.7*dt);
   const cur=Math.hypot(e.vx,e.vy,e.vz),acc=Math.max(60,spSpeed(e.sp)*(burst?2.4:1.1)),sp2=cur+clamp(s-cur,-acc*1.6*dt,acc*dt);
   const cp=Math.cos(e.pv);e.vx=Math.cos(e.yaw)*cp*sp2;e.vy=Math.sin(e.pv)*sp2;e.vz=Math.sin(e.yaw)*cp*sp2;
   e.roll=(e.roll||0)+(clamp(-dy/Math.max(dt,1e-3)*.22,-.8,.8)-(e.roll||0))*Math.min(1,dt*4)}
 /* after moving: never inside the seabed, the shore or a solid object */
-function keepOut(o,L,ox,oz,sol){
-  const f=floorY(o.x,o.z);if(f>-45){o.x=ox;o.z=oz;o.vx*=-.2;o.vz*=-.2;return}
-  if(o.y<f+L*.12+4){o.y=f+L*.12+4;if(o.vy<0)o.vy=0}
-  for(const c of sol||[]){const dx=o.x-c[0],dy=o.y-c[1],dz=o.z-c[2],d=Math.hypot(dx,dy,dz),m=c[3]+L*.3;if(d<m&&d>.01){const k=m/d;o.x=c[0]+dx*k;o.y=c[1]+dy*k;o.z=c[2]+dz*k;const vn=(o.vx*dx+o.vy*dy+o.vz*dz)/d;if(vn<0){o.vx-=vn*dx/d;o.vy-=vn*dy/d;o.vz-=vn*dz/d}}}}
+function keepOut(o,L,ox,oz,sol,dt){
+  const mv=Math.hypot(o.vx,o.vy,o.vz)*(dt||1/60);
+  /* shore: slide along the coast instead of bouncing */
+  let f=floorY(o.x,o.z);if(f>-45){if(floorY(o.x,oz)<=-45){o.z=oz;o.vz*=.3}else if(floorY(ox,o.z)<=-45){o.x=ox;o.vx*=.3}else{o.x=ox;o.z=oz;o.vx*=.3;o.vz*=.3;return}f=floorY(o.x,o.z)}
+  /* seabed: ease up over bumps, never more than a short step per frame */
+  {const t=f+L*.12+4,g=t-o.y;if(g>0){o.y+=Math.min(g,Math.max(g*.3,mv*1.5+3));if(o.vy<g*3)o.vy=g*3}}
+  /* solids: one combined push away from everything it touches, capped per frame, and no velocity into them */
+  let px=0,py=0,pz=0,hit=0;
+  for(const c of sol||[]){const dx=o.x-c[0],dy=o.y-c[1],dz=o.z-c[2],d=Math.hypot(dx,dy,dz),m=c[3]+L*.3;if(d<m&&d>.01){hit=1;const want=(m-d)*(d<m*.8?1:.5);px+=dx/d*want;py+=dy/d*want;pz+=dz/d*want;
+    const vn=(o.vx*dx+o.vy*dy+o.vz*dz)/d;if(vn<0){o.vx-=vn*dx/d;o.vy-=vn*dy/d;o.vz-=vn*dz/d}}}
+  o.ins=hit?(o.ins||0)+1:0;if(hit){const pl=Math.hypot(px,py,pz),cap=o.ins>6?pl:Math.max(4,L*.06,mv*1.6,pl*.25);if(pl>cap){const k=cap/pl;px*=k;py*=k;pz*=k}o.x+=px;o.y+=py;o.z+=pz}}
 export function updateLife(dt){
+  OCN.fr=(OCN.fr||0)+1;
   const p=$s.OP,head=[p.x+Math.cos(p.pitch)*Math.cos(p.yaw)*p.size*.6,p.y+Math.sin(p.pitch)*p.size*.6,p.z+Math.cos(p.pitch)*Math.sin(p.yaw)*p.size*.6];
   for(const e of OCN.ents){
     if(e.frozen){e.ph+=dt*4;continue}
@@ -466,13 +475,13 @@ export function updateLife(dt){
     const dx=p.x-e.x,dy=p.y-e.y,dz=p.z-e.z,dist=Math.hypot(dx,dy,dz);e.dist=dist;
     let tv=null;
     if(sp.d&&e.cool<=0&&e.bored<=0&&!p.hidden&&p.hp>0&&dist<(sp.t==='eel'?280:1500)&&pFromHome<e.range+reachOf(sp)&&p.size<sp.L*.6){tv=[dx/dist,dy/dist,dz/dist];if(!e.chasing){e.chasing=1;ocTip('chase'+e.id,`A ${sp.n.toLowerCase()} is hunting you! Dash away, or hide in seaweed or the reef.`,3)}
-      if(dist<sp.L*.32+p.size){ocHurt(clamp(sp.L/10,12,35),`A ${sp.n.toLowerCase()} bit you!`,e);e.cool=6;e.chasing=0;e.yaw+=Math.PI;if(++e.nCh>=2)e.bored=30}}
+      if(dist<sp.L*.32+p.size){ocHurt(clamp(sp.L/10,12,35),`A ${sp.n.toLowerCase()} bit you!`,e);e.cool=6;e.chasing=0;if(++e.nCh>=2)e.bored=30}}
     else e.chasing=0;
     if(sp.t==='jelly'||sp.t==='plastic'||sp.t==='conch'){e.vx*=.98;e.vz*=.98;e.vy=Math.sin(e.ph*.5)*3;const [cu,cv]=currentAt(-e.z/UPD,e.x/UPD);e.x+=cu*10*dt;e.z-=cv*10*dt}
     else if(AERIAL[e.id]&&!e.mem&&!tv&&aerialStep(e,AERIAL[e.id],dt)){}
     else{e.pitchO=undefined;
-      if(e.tt<=0){e.tt=2+Math.random()*4;e.yaw+=(Math.random()-.5)*1.8;e.ty=e.sp.h==='surf'?-6:e.sp.h==='surfz'?-50-Math.random()*70:clamp(e.ty+(Math.random()-.5)*120,-2500,-30)}
-      let ux=Math.cos(e.yaw),uz=Math.sin(e.yaw),uy=clamp((e.ty-e.y)*(e.upT?.02:.01),-.6,e.upT?1.2:.6),s=e.upT?spd*1.3:spd;
+      if(e.wy===undefined)e.wy=e.yaw;if(e.tt<=0){e.tt=2+Math.random()*4;e.wy=e.yaw+(Math.random()-.5)*1.8;e.ty=e.sp.h==='surf'?-6:e.sp.h==='surfz'?-50-Math.random()*70:clamp(e.ty+(Math.random()-.5)*120,-2500,-30)}
+      let ux=Math.cos(e.wy),uz=Math.sin(e.wy),uy=clamp((e.ty-e.y)*(e.upT?.02:.01),-.6,e.upT?1.2:.6),s=e.upT?spd*1.3:spd;
       if(isHunter(e)&&!tv){e.hT=(e.hT||0)-dt;if(e.hT<=0){e.hT=2;e.prey=null;let bd=3500;for(const o of OCN.ents)if(o.mem&&o.mem.length&&o.cx!==undefined&&o.sp.L<sp.L*.33&&o.sp.t!=='jelly'){const d=Math.hypot(o.cx-e.x,o.cy-e.y,o.cz-e.z);if(d<bd){bd=d;e.prey=o}}}
         const pr=e.prey;if(pr&&!pr.dead&&pr.mem.length&&fromHome<=e.range){const dx=pr.cx-e.x,dy=pr.cy-e.y,dz=pr.cz-e.z,d=Math.hypot(dx,dy,dz)||1;ux=dx/d;uy=dy/d;uz=dz/d;s=Math.min(spd*1.5,300);
           e.eatT=(e.eatT||0)-dt;if(e.eatT<=0)for(let i=0;i<pr.mem.length;i++){const m=pr.mem[i];if(Math.hypot(m.x-e.x,m.y-e.y,m.z-e.z)<sp.L*.45+pr.sp.L){pr.mem.splice(i,1);e.eatT=1.6;break}}}}
@@ -485,11 +494,12 @@ export function updateLife(dt){
       if(sp.t==='eel'&&s===0){e.vx*=.9;e.vy*=.9;e.vz*=.9}
       else{const a=avoid(e,ux,uy,uz,s,sp.L);steerTo(e,a[0],a[1],a[2],s*a[3],dt,burst)}
     }
+    if(e.wet>0){e.wet-=dt;const w=Math.exp(-dt*3.2);e.vx*=w;e.vz*=w;e.vy*=Math.exp(-dt*5)}
     if(!e.st&&!e.mem&&e.roll)e.roll*=Math.exp(-dt*3);
     e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;voiceTick(e,dt);
-    if(!(e.st==='air'||e.st==='breach')&&sp.t!=='jelly'&&sp.t!=='plastic'){if(!e.sol)e.sol=solidsNear(e.x,e.z,600);keepOut(e,sp.L,ox,oz,e.sol)}
+    if(!(e.st==='air'||e.st==='breach')&&sp.t!=='jelly'&&sp.t!=='plastic'){if(!e.sol)e.sol=solidsNear(e.x,e.z,600);keepOut(e,sp.L,ox,oz,e.sol,dt)}
     if(Math.hypot(e.vx,e.vz)>1&&!(e.st==='air'||e.st==='breach'||e.st==='fluke')){const ny=Math.atan2(e.vz,e.vx);e.yaw+=angDiff(ny,e.yaw)*Math.min(1,dt*8);e.pitch+=(Math.atan2(e.vy,Math.hypot(e.vx,e.vz))*.7-e.pitch)*Math.min(1,dt*5)}
-    if(e.pitchO!==undefined)e.pitch+=(e.pitchO-e.pitch)*(e.st==='air'||e.st==='breach'?1:Math.min(1,dt*3));
+    if(e.pitchO!==undefined)e.pitch+=(e.pitchO-e.pitch)*Math.min(1,dt*(e.st==='air'||e.st==='breach'?12:3));
     if(e.mem)schoolUpdate(e,dt);
     if((sp.e||sp.bad)&&p.hp>0&&e.mem){for(let i=0;i<e.mem.length;i++){const m=e.mem[i];if(Math.hypot(head[0]-m.x,head[1]-m.y,head[2]-m.z)<p.size*(OCN.lunge>0?2:1.2)+sp.L*.6){e.mem.splice(i,1);eatReward(sp);break}}}
     else if((sp.e||sp.bad)&&p.hp>0){const hd=Math.hypot(head[0]-e.x,head[1]-e.y,head[2]-e.z);if(hd<p.size*(OCN.lunge>0?2:1.2)+sp.L*.6){e.dead=1;OCN.lunge=0;
