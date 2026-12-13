@@ -717,10 +717,10 @@ function glInit(){
   function sh(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
   function prog(vs,fs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,0,'aP');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
     const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name.replace('[0]','')]=gl.getUniformLocation(p,a.name)}
-    return {p,u,aP:gl.getAttribLocation(p,'aP'),aN:gl.getAttribLocation(p,'aN'),aC:gl.getAttribLocation(p,'aC'),aM:gl.getAttribLocation(p,'aM')}}
-  G3.obj=prog(`attribute vec3 aP,aN,aC;attribute float aM;uniform mat4 uVP,uM;uniform mat3 uNM;uniform float uTv;uniform vec2 uOffv;varying vec3 vW,vN,vO,vC;varying float vM;
-    void main(){vec4 w=uM*vec4(aP,1.);if(aM>18.5&&aM<19.95){float sw=(aM-19.)*1.1;vec2 q=w.xz+uOffv;w.x+=sin(uTv*1.1+q.x*.004+q.y*.003)*sw*60.;w.z+=cos(uTv*.9+q.y*.004)*sw*40.;}vW=w.xyz;vN=uNM*aN;vO=aP;vC=aC;vM=aM;gl_Position=uVP*w;}`,
-    HP+`varying vec3 vW,vN,vO,vC;varying float vM;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg;uniform vec4 uPat;uniform vec3 uPatC;uniform vec2 uOff;${COMMON}${LIGHT}
+    return {p,u,aP:gl.getAttribLocation(p,'aP'),aN:gl.getAttribLocation(p,'aN'),aC:gl.getAttribLocation(p,'aC'),aM:gl.getAttribLocation(p,'aM'),aUV:gl.getAttribLocation(p,'aUV')}}
+  G3.obj=prog(`attribute vec3 aP,aN,aC;attribute float aM;attribute vec2 aUV;uniform mat4 uVP,uM;uniform mat3 uNM;uniform float uTv;uniform vec2 uOffv;varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;
+    void main(){vec4 w=uM*vec4(aP,1.);if(aM>18.5&&aM<19.95){float sw=(aM-19.)*1.1;vec2 q=w.xz+uOffv;w.x+=sin(uTv*1.1+q.x*.004+q.y*.003)*sw*60.;w.z+=cos(uTv*.9+q.y*.004)*sw*40.;}vW=w.xyz;vN=uNM*aN;vO=aP;vC=aC;vM=aM;vUV=aUV;gl_Position=uVP*w;}`,
+    HP+`varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;uniform sampler2D uTex;uniform float uUseTex;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg;uniform vec4 uPat;uniform vec3 uPatC;uniform vec2 uOff;${COMMON}${LIGHT}
     /* player shell designs: x pattern, y strength, z shell shade */
     vec3 cellv(vec2 x){vec2 n=floor(x),f=fract(x),mr=vec2(8.);float h=0.,md=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),o=hash2(n+g)*.7+.15,r=g+o-f;float d=dot(r,r);if(d<md){md=d;mr=r;h=hash(n+g);}}return vec3(mr,h);}
     float dot2(vec2 v){return dot(v,v);}
@@ -745,6 +745,7 @@ function glInit(){
       return d;}
     void main(){vec3 v=normalize(uEye-vW),n=length(vN)>1e-4?normalize(vN):vec3(0.,1.,0.);if(dot(n,v)<0.)n=-n;
       vec3 col=vC*uTint;float spec=.12,rough=20.,sss=0.,em=uEm,m=vM;vec3 o=vO;
+      if(uUseTex>.5){vec4 tx=texture2D(uTex,vUV);if(tx.a<.4)discard;col*=pow(tx.rgb,vec3(2.2));}
       if(m>.5&&m<1.5){float cid;float d=scute(o,cid);
         if(o.y>-.4){float seam=smoothstep(0.,.022,d);col*=mix(.28,1.,seam)*(.9+.1*sin(d*260.))*(.8+.4*hash(vec2(cid,7.)))*(.9+.2*noise(o.xz*2.));
           /* scute micro-texture: growth rings and fine pitting bend the normal */
@@ -800,7 +801,14 @@ function glInit(){
       else if(m>33.5&&m<34.5){col*=.82+.28*noise(o.xz*3.5);spec=.12;rough=10.;}
       else if(m>34.5&&m<35.5){vec2 tq=abs(fract(vec2(o.x+o.z,o.y)/15.)-.5);float gr=smoothstep(.46,.49,max(tq.x,tq.y));col*=mix(.94+.08*noise(floor(vec2(o.x+o.z,o.y)/15.)*3.1),.62,gr);spec=mix(1.4,.1,gr);rough=mix(90.,8.,gr);}
       else if(m>35.5&&m<36.5){col*=.9+.12*noise(o.xz*.03)+.05*noise(o.xz*.4);spec=1.5;rough=120.;}
-      else if(m>36.5&&m<37.5){col*=(.7+.42*noise(vec2(o.z*2.6+o.y*1.6,o.x*.35)))*(.92+.1*noise(vec2(o.z*9.+o.y*6.,o.x*.8)));spec=.32;rough=34.;}
+      /* 40: hair strands running along the segment's length (ponytail clumps): fine strands around the clump, tone variation and a sheen */
+      /* 41-43: imported character models (their texture carries the detail): 41 skin, 42 hair cards, 43 anything else */
+      else if(m>40.5&&m<41.5){sss=.9;spec=.26;rough=18.;}
+      else if(m>41.5&&m<42.5){spec=.45;rough=40.;}
+      else if(m>42.5&&m<43.5){spec=.18;rough=24.;}
+      else if(m>39.5&&m<40.5){float a=atan(o.z,o.y);float s1=noise(vec2(a*6.+o.x*.7,o.x*1.2)),s2=noise(vec2(a*38.+s1*3.,o.x*2.2)),s3=noise(vec2(a*90.,o.x*4.));
+        col*=(.58+.5*s1)*(.8+.3*s2)*(.9+.14*s3);spec=.55+.9*s2*s2;rough=55.;}
+      else if(m>36.5&&m<37.5){float c1=noise(vec2(o.z*2.4+o.y*1.4,o.x*.3)),c2=noise(vec2(o.z*13.+o.y*8.+c1*2.,o.x*.55)),c3=noise(vec2(o.z*34.+o.y*21.,o.x*1.4));col*=(.66+.44*c1)*(.8+.28*c2)*(.9+.14*c3);spec=.35+.7*c2*c2;rough=48.;}
       else if(m>37.5&&m<38.5){spec=3.2;rough=220.;}
       else if(m>38.5&&m<39.5){em=1.;}
       else{em=uNight*.9;col=mix(col,vec3(.8,1.,.45)*3.,uNight);spec=2.;rough=120.;}
@@ -870,8 +878,8 @@ function glInit(){
       if(d.y>0.){vec2 cp=d.xz/(d.y+.12)*1.1+vec2(uTf*.008,0.);float cl=fbm(cp*.5);float cov=smoothstep(.5,.78,cl)*smoothstep(0.,.12,d.y);
         vec3 cc=uNight>.5?mix(vec3(.004,.006,.012),uLC*.12,smoothstep(.55,.95,cl))+uLC*pow(max(m,0.),5.)*.25:mix(vec3(.55,.6,.68),vec3(1.4,1.35,1.25),smoothstep(.5,.9,cl));c=mix(c,cc,cov*.85);}
       c+=uGlow*pow(max(dot(d,normalize(vec3(0.,.04,-1.))),0.),5.)*uGlowAmt*(1.-t);if(d.y<0.)c=uHor;gl_FragColor=vec4(tonemap(c),1.);}`);
-  G3.mk=(P,N,I,C,M)=>{const m={n:I.length};const buf=(d,T)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new T(d),gl.STATIC_DRAW);return b};
-    m.vb=buf(P,Float32Array);if(N)m.nb=buf(N,Float32Array);if(C)m.cb=buf(C,Float32Array);if(M)m.mb=buf(M,Float32Array);
+  G3.mk=(P,N,I,C,M,UV)=>{const m={n:I.length};const buf=(d,T)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new T(d),gl.STATIC_DRAW);return b};
+    m.vb=buf(P,Float32Array);if(N)m.nb=buf(N,Float32Array);if(C)m.cb=buf(C,Float32Array);if(M)m.mb=buf(M,Float32Array);if(UV)m.ub=buf(UV,Float32Array);
     m.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(I),gl.STATIC_DRAW);G3.owned.push(m);return m};
   /* permanent meshes */
   {const P=[0,0,0],N=[0,1,0],I=[],s=24;for(let j=0;j<=s;j++){const u=j/s*TAU;P.push(Math.cos(u)*.82,0,Math.sin(u)*.82,Math.cos(u),0,Math.sin(u));N.push(0,1,0,0,1,0)}for(let j=0;j<s;j++){const a=1+j*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}G3.ring=G3.mk(P,N,I)}
@@ -902,13 +910,14 @@ const SPHQ=()=>({P:SPH0.P,I:SPH0.I,N:normals(SPH0.P,SPH0.I)});
 
 /* ---------- drawing ---------- */
 /* curMesh, curProg -> state.js ($s) */
-function useProg(P){if($s.curProg===P)return;$s.curProg=P;$s.curMesh=null;gl.useProgram(P.p)}
+function useProg(P){if($s.curProg===P)return;$s.curProg=P;$s.curMesh=null;if($s.uvOn!==undefined&&$s.uvOn>=0){gl.disableVertexAttribArray($s.uvOn);$s.uvOn=undefined}gl.useProgram(P.p)}
 function bindMesh(m){
   if($s.curMesh===m)return;$s.curMesh=m;const P=$s.curProg;
   gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.enableVertexAttribArray(P.aP);gl.vertexAttribPointer(P.aP,3,gl.FLOAT,false,0,0);
   if(P.aN>=0){if(m.nb){gl.bindBuffer(gl.ARRAY_BUFFER,m.nb);gl.enableVertexAttribArray(P.aN);gl.vertexAttribPointer(P.aN,3,gl.FLOAT,false,0,0)}else{gl.disableVertexAttribArray(P.aN);gl.vertexAttrib3f(P.aN,0,1,0)}}
   if(P.aC>=0){if(m.cb){gl.bindBuffer(gl.ARRAY_BUFFER,m.cb);gl.enableVertexAttribArray(P.aC);gl.vertexAttribPointer(P.aC,3,gl.FLOAT,false,0,0)}else{gl.disableVertexAttribArray(P.aC);gl.vertexAttrib3f(P.aC,1,1,1)}}
   if(P.aM>=0){if(m.mb){gl.bindBuffer(gl.ARRAY_BUFFER,m.mb);gl.enableVertexAttribArray(P.aM);gl.vertexAttribPointer(P.aM,1,gl.FLOAT,false,0,0)}else{gl.disableVertexAttribArray(P.aM);gl.vertexAttrib1f(P.aM,0)}}
+  if(P.aUV>=0){if(m.ub){$s.uvOn=P.aUV;gl.bindBuffer(gl.ARRAY_BUFFER,m.ub);gl.enableVertexAttribArray(P.aUV);gl.vertexAttribPointer(P.aUV,2,gl.FLOAT,false,0,0)}else{gl.disableVertexAttribArray(P.aUV);gl.vertexAttrib2f(P.aUV,0,0)}}
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);
 }
 /* ---------- turtle-eye defocus: sea turtles' rigid, nearly round lens makes them strongly short-sighted in air (sharp underwater) ---------- */
@@ -956,7 +965,8 @@ function part(m,Pn,lx,ly,lz,ry,rx,rz,sx,sy,sz,tint,em,a){
   if(G3.depth){gl.uniformMatrix4fv(G3.dep.u.uM,false,M);for(const mm of list){bindMesh(mm);gl.drawElements(gl.TRIANGLES,mm.n,gl.UNSIGNED_SHORT,0)}return}
   const u=G3.obj.u;gl.uniformMatrix4fv(u.uM,false,M);gl.uniformMatrix3fv(u.uNM,false,NM);
   gl.uniform3fv(u.uTint,tint||WHITE);gl.uniform1f(u.uEm,em||0);gl.uniform1f(u.uA,a===undefined?1:a);
-  for(const mm of list){bindMesh(mm);gl.drawElements(gl.TRIANGLES,mm.n,gl.UNSIGNED_SHORT,0)}
+  for(const mm of list){bindMesh(mm);const tx=mm.tex||null;if(tx!==G3.curTex){G3.curTex=tx;if(tx){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,tx);gl.uniform1i(u.uTex,3)}gl.uniform1f(u.uUseTex,tx?1:0)}gl.drawElements(gl.TRIANGLES,mm.n,gl.UNSIGNED_SHORT,0)}
+  if(G3.curTex){G3.curTex=null;gl.uniform1f(u.uUseTex,0)}
 }
 function limb(Pn,p1,p2,r,tint,mesh){const dx=p2[0]-p1[0],dy=p2[1]-p1[1],dz=p2[2]-p1[2],L=Math.hypot(dx,dy,dz);part(mesh,Pn,(p1[0]+p2[0])/2,(p1[1]+p2[1])/2,(p1[2]+p2[2])/2,-Math.atan2(dz,dx),0,Math.atan2(dy,Math.hypot(dx,dz)),L,r,r,tint)}
 function mat4mul(a,b){const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o}
@@ -1012,6 +1022,157 @@ function ocInitGL(){
   /* hydrophone wavefront ring (unit torus in the xy plane) */
   {const P=[],N=[],I=[],S=48,T=6,r=.028;for(let i=0;i<=S;i++){const a=i/S*TAU;for(let j=0;j<=T;j++){const b=j/T*TAU,cx=Math.cos(a),cy=Math.sin(a);P.push((1+r*Math.cos(b))*cx,(1+r*Math.cos(b))*cy,r*Math.sin(b));N.push(Math.cos(b)*cx,Math.cos(b)*cy,Math.sin(b))}}
     for(let i=0;i<S;i++)for(let j=0;j<T;j++){const a=i*(T+1)+j,b=a+T+1;I.push(a,b,a+1,b,b+1,a+1)}const bt=batch();addTo(bt,{P,I,N},{col:WHITE,mat:0});G3.ringM=bake(bt);G3.perm.push(...G3.ringM)}
+}
+
+/* ===== gltf.js ===== */
+/* ---------- character models: loads standard glTF binary (.glb) models with their textures ----------
+   Lets a sculpted head (from a 3D artist or a character generator) replace a character's built-in head.
+   models/manifest.json, for example:
+     { "arielle": { "head": "dr-arielle-head.glb", "scale": 1, "offset": [0, 0, 0], "turn": 0, "ponytail": "simulate" } }
+   - file units are metres, facing +Z, origin at the centre of the head between the ears (glTF defaults)
+   - "scale" multiplies the model's own size; "offset" nudges it in cm (forward, up, right); "turn" rotates it (radians)
+   - "ponytail": "simulate" keeps the game's swinging ponytail; "model" uses only what is in the file
+   Missing folder or file = the built-in head, as before. See docs/character-models.md. */
+
+const MODELS = {};
+let modelsTried = false;
+const SKIN_RX = /skin|face|head|body/i, HAIR_RX = /hair|brow|lash|scalp/i, EYE_RX = /eye|cornea|iris/i;
+
+/* reads models/manifest.json and every file it names (skipped when the game runs from a single file or file://) */
+function loadModels(base = 'models/') {
+  if (modelsTried) return; modelsTried = true;
+  if (location.protocol === 'file:' || !document.querySelector('script[type=module][src]')) return;
+  fetch(base + 'manifest.json').then(r => r.ok ? r.json() : null).then(m => {
+    if (!m) return;
+    for (const [id, slots] of Object.entries(m)) for (const [slot, opt] of Object.entries(slots)) {
+      if (slot !== 'head' && slot !== 'body') continue;
+      const o = Object.assign({}, slots, typeof opt === 'string' ? { file: opt } : opt); delete o.head; delete o.body; if (!o.file) continue;
+      fetch(base + o.file).then(r => r.ok ? r.arrayBuffer() : null).then(ab => ab && registerModel(id, slot, ab, o)).catch(e => console.warn('model', o.file, e));
+    }
+  }).catch(() => {});
+}
+
+/* also callable by a host page (e.g. Base44 storage) with a .glb already downloaded */
+async function registerModel(id, slot, ab, opt = {}) {
+  const meshes = await parseGLB(ab, opt);
+  (MODELS[id] = MODELS[id] || {})[slot] = { meshes, opt };
+  return meshes.length;
+}
+if (typeof window !== 'undefined') window.firstTideModel = registerModel;
+
+function modelFor(id, slot) { const m = MODELS[id]; return m && m[slot] || null; }
+
+/* ---------- GLB parsing ---------- */
+const COMP = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
+const NCOMP = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+const NORM = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
+
+async function parseGLB(ab, opt = {}) {
+  const dv = new DataView(ab);
+  if (dv.getUint32(0, true) !== 0x46546C67) throw new Error('not a .glb file');
+  let off = 12, J = null, BIN = null;
+  while (off < ab.byteLength) {
+    const len = dv.getUint32(off, true), type = dv.getUint32(off + 4, true);
+    if (type === 0x4E4F534A) J = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, off + 8, len)));
+    else if (type === 0x004E4942) BIN = new Uint8Array(ab, off + 8, len);
+    off += 8 + len;
+  }
+  if (!J) throw new Error('glb has no JSON');
+  const view = i => { const v = J.bufferViews[i]; return { bytes: BIN.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength), stride: v.byteStride || 0 }; };
+  const acc = i => {
+    const a = J.accessors[i], n = NCOMP[a.type], T = COMP[a.componentType], out = new Float32Array(a.count * n);
+    if (a.bufferView === undefined) return { d: out, n };
+    const { bytes, stride } = view(a.bufferView), es = T.BYTES_PER_ELEMENT, st = stride || es * n, base = a.byteOffset || 0;
+    const d = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), get = {
+      5120: o => d.getInt8(o), 5121: o => d.getUint8(o), 5122: o => d.getInt16(o, true), 5123: o => d.getUint16(o, true),
+      5125: o => d.getUint32(o, true), 5126: o => d.getFloat32(o, true) }[a.componentType];
+    const nm = a.normalized && NORM[a.componentType];
+    for (let k = 0; k < a.count; k++) for (let c = 0; c < n; c++) { const v = get(base + k * st + c * es); out[k * n + c] = nm ? Math.max(-1, v / nm) : v; }
+    return { d: out, n };
+  };
+  /* textures: each image becomes a power-of-two WebGL texture with mipmaps (opaque materials get their alpha filled) */
+  const texCache = {};
+  const texture = async (ti, opaque) => {
+    const key = ti + (opaque ? 'o' : 'a'); if (texCache[key]) return texCache[key];
+    const t = J.textures[ti], img = J.images[t.source];
+    let blob;
+    if (img.bufferView !== undefined) blob = new Blob([view(img.bufferView).bytes], { type: img.mimeType || 'image/png' });
+    else blob = await (await fetch(img.uri)).blob();
+    const bmp = await createImageBitmap(blob);
+    const p2 = v => Math.min(2048, 1 << Math.round(Math.log2(Math.max(1, v))));
+    const cvs = document.createElement('canvas'); cvs.width = p2(bmp.width); cvs.height = p2(bmp.height);
+    const x = cvs.getContext('2d'); if (opaque) { x.fillStyle = '#000'; x.fillRect(0, 0, cvs.width, cvs.height); }
+    x.drawImage(bmp, 0, 0, cvs.width, cvs.height);
+    const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cvs);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    const af = gl.getExtension('EXT_texture_filter_anisotropic'); if (af) gl.texParameterf(gl.TEXTURE_2D, af.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(af.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    G3.owned && G3.owned.push(tx);
+    return texCache[key] = tx;
+  };
+  /* node transforms (matrix or translation/rotation/scale), column-major like glTF */
+  const mmul = (a, b) => { const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; };
+  const local = nd => {
+    if (nd.matrix) return nd.matrix.slice();
+    const [x, y, z, w] = nd.rotation || [0, 0, 0, 1], [sx, sy, sz] = nd.scale || [1, 1, 1], t = nd.translation || [0, 0, 0];
+    return [(1 - 2 * (y * y + z * z)) * sx, 2 * (x * y + z * w) * sx, 2 * (x * z - y * w) * sx, 0,
+      2 * (x * y - z * w) * sy, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z + x * w) * sy, 0,
+      2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0, t[0], t[1], t[2], 1];
+  };
+  /* glTF metres facing +Z -> game cm facing +x (right = +z); then the manifest's scale, turn and offset */
+  const S = 100 * (opt.scale || 1), tr = opt.turn || 0, ct = Math.cos(tr), sn = Math.sin(tr), O = opt.offset || [0, 0, 0];
+  const toGame = (x, y, z) => { const gx = z * S, gy = y * S, gz = -x * S; return [gx * ct - gz * sn + O[0], gy + O[1], gx * sn + gz * ct + O[2]]; };
+  const toGameN = (x, y, z) => { const gx = z, gz = -x; return [gx * ct - gz * sn, y, gx * sn + gz * ct]; };
+  const out = [];
+  const visit = async (ni, parent) => {
+    const nd = J.nodes[ni], W = mmul(parent, local(nd));
+    if (nd.mesh !== undefined) for (const pr of J.meshes[nd.mesh].primitives) {
+      if (pr.mode !== undefined && pr.mode !== 4) continue;
+      const at = pr.attributes, pos = acc(at.POSITION).d, nv = pos.length / 3;
+      const nrm = at.NORMAL !== undefined ? acc(at.NORMAL).d : null, uv = at.TEXCOORD_0 !== undefined ? acc(at.TEXCOORD_0).d : null;
+      const vc = at.COLOR_0 !== undefined ? acc(at.COLOR_0) : null;
+      const idx = pr.indices !== undefined ? acc(pr.indices).d : Float32Array.from({ length: nv }, (_, k) => k);
+      const ma = pr.material !== undefined ? J.materials[pr.material] : {}, pbr = ma.pbrMetallicRoughness || {}, f = pbr.baseColorFactor || [1, 1, 1, 1];
+      const nm = (ma.name || '') + ' ' + (J.meshes[nd.mesh].name || '') + ' ' + (nd.name || '');
+      const opaque = (ma.alphaMode || 'OPAQUE') === 'OPAQUE';
+      const tex = pbr.baseColorTexture && uv ? await texture(pbr.baseColorTexture.index, opaque) : null;
+      const mat = HAIR_RX.test(nm) ? 42 : SKIN_RX.test(nm) ? 41 : EYE_RX.test(nm) ? 38 : 43;
+      /* bake the node transform: positions by W, normals by W's upper 3x3 (fine for the uniform scales models use) */
+      const P = new Array(nv * 3), N = new Array(nv * 3), Cc = new Array(nv * 3), Mm = new Array(nv), U = uv ? new Array(nv * 2) : null;
+      for (let k = 0; k < nv; k++) {
+        const x = pos[k * 3], y = pos[k * 3 + 1], z = pos[k * 3 + 2];
+        const wx = W[0] * x + W[4] * y + W[8] * z + W[12], wy = W[1] * x + W[5] * y + W[9] * z + W[13], wz = W[2] * x + W[6] * y + W[10] * z + W[14];
+        const g = toGame(wx, wy, wz); P[k * 3] = g[0]; P[k * 3 + 1] = g[1]; P[k * 3 + 2] = g[2];
+        if (nrm) { const a = nrm[k * 3], b = nrm[k * 3 + 1], c = nrm[k * 3 + 2], nx = W[0] * a + W[4] * b + W[8] * c, ny = W[1] * a + W[5] * b + W[9] * c, nz = W[2] * a + W[6] * b + W[10] * c, l = Math.hypot(nx, ny, nz) || 1, q = toGameN(nx / l, ny / l, nz / l); N[k * 3] = q[0]; N[k * 3 + 1] = q[1]; N[k * 3 + 2] = q[2]; }
+        const cr = vc ? vc.d[k * vc.n] : 1, cg = vc ? vc.d[k * vc.n + 1] : 1, cb = vc ? vc.d[k * vc.n + 2] : 1;
+        Cc[k * 3] = f[0] * cr; Cc[k * 3 + 1] = f[1] * cg; Cc[k * 3 + 2] = f[2] * cb; Mm[k] = mat;
+        if (U) { U[k * 2] = uv[k * 2]; U[k * 2 + 1] = uv[k * 2 + 1]; }
+      }
+      const NN = nrm ? N : normals(P, Array.from(idx));
+      /* WebGL1 draws with 16-bit indices: split big primitives into pieces of at most 65535 vertices */
+      let map = new Map(), p = [], n = [], c = [], m = [], u = [], I = [];
+      const flush = () => { if (!I.length) return; const mesh = G3.mk(p, n, I, c, m, U ? u : null); mesh.tex = tex; mesh.mat = mat; out.push(mesh); map = new Map(); p = []; n = []; c = []; m = []; u = []; I = []; };
+      for (let t = 0; t + 2 < idx.length; t += 3) {
+        if (map.size > 65532) flush();
+        for (let e = 0; e < 3; e++) {
+          const v = idx[t + e]; let j = map.get(v);
+          if (j === undefined) { j = map.size; map.set(v, j); p.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); n.push(NN[v * 3], NN[v * 3 + 1], NN[v * 3 + 2]); c.push(Cc[v * 3], Cc[v * 3 + 1], Cc[v * 3 + 2]); m.push(Mm[v]); if (U) u.push(U[v * 2], U[v * 2 + 1]); }
+          I.push(j);
+        }
+      }
+      flush();
+    }
+    for (const ch of nd.children || []) await visit(ch, W);
+  };
+  const scene = J.scenes ? J.scenes[J.scene || 0] : { nodes: J.nodes.map((_, i) => i) };
+  const I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  for (const ni of scene.nodes) await visit(ni, I4);
+  /* opaque pieces first, then alpha-cut hair cards */
+  out.sort((a, b) => (a.mat === 42) - (b.mat === 42));
+  return out;
 }
 
 /* ===== audio-vox.js ===== */
@@ -4067,8 +4228,9 @@ function buildHead(b, L, C, skin, hair) {
     addTo(b, deform(unitSphere(10, 12), (x, y, z) => [x * 1.55 - Math.max(0, x) * .5, y * 2.9, z * .7 + (x < 0 ? Math.abs(x) * .3 : 0)]), { t: [-1.2 * f, -.4 * f, sd * 7.45 * f], col: skin, mat: SKIN }); /* ears */
     const ez = sd * 2.95 * f, ex = 7.3 * f, ey = .75 * f;
     sphere(b, [ex, ey, ez], [1.25, 1.22, 1.28], C('#f1eee8'), GLASS); /* eyeball */
-    sphere(b, [ex + 1.08, ey - .02, ez], [.2, .6, .6], iris, GLASS); sphere(b, [ex + 1.2, ey - .02, ez], [.1, .27, .27], C('#0c0806'), GLASS); /* iris and pupil */
-    sphere(b, [ex + .12, ey + .7, ez], [1.26, .52, 1.34], skin, SKIN); sphere(b, [ex + .08, ey - .84, ez], [1.12, .28, 1.22], skin, SKIN); /* upper and lower lids */
+    sphere(b, [ex + 1.08, ey - .08, ez], [.2, .6, .6], iris, GLASS); sphere(b, [ex + 1.2, ey - .08, ez], [.1, .27, .27], C('#0c0806'), GLASS); /* iris and pupil */
+    sphere(b, [ex + 1.27, ey + .14, ez + .16], [.05, .09, .09], C('#ffffff'), 39); /* catchlight */
+    sphere(b, [ex + .14, ey + .62, ez], [1.28, .5, 1.36], skin, SKIN); sphere(b, [ex + .08, ey - .84, ez], [1.12, .28, 1.22], skin, SKIN); /* upper and lower lids */
     addTo(b, loft([0, 1, 2, 3, 4].map(k => { const u = k / 4 * 2 - 1; return ring(ex + 1.05 - u * u * .45, ey + .58 + (1 - u * u) * .12 + (u * sd > .5 ? .1 : 0), ez + u * 1.25, .1, .14); }), 5, true), { col: C('#140e0a'), mat: HAIR }); /* upper lash line */
     addTo(b, deform(loft([0, 1, 2, 3, 4].map(k => ring((9.1 - k * .42) * f, (3 + Math.sin(k / 4 * Math.PI) * .42 - k * .05) * f, sd * (1.3 + k * 1.05) * f, .22, .5 - k * .05)), 6, true), (x, y, z) => [x, y, z]), { col: hair, mat: HAIR }); /* brows */
   }
@@ -4165,10 +4327,12 @@ function personMeshes(L) {
   if (L.pen) M.pen = mk(b => tube(b, [[2.4, -31, .8, .45], [5.5, -41, 2.2, .4]], C('#1c2a4a'), RUBBER, 6));
   M.neck = mk(b => tube(b, [[0, 0, 0, 5.4 * (F ? .86 : 1), 5 * (F ? .88 : 1)], [.6, 9, 0, 4.9 * (F ? .86 : 1), 4.6 * (F ? .88 : 1)]], skin, SKIN, 10, false));
   M.head = mk(b => buildHead(b, L, C, skin, hair));
-  if (L.hairStyle === 'long') M.ponySeg = mk(b => addTo(b, loft([ring(-.5, 0, 0, .55), ring(-.35, 0, 0, .9), ring(0, 0, 0, 1), ring(.35, 0, 0, .9), ring(.5, 0, 0, .55)], 12, true), { col: hair, mat: HAIR }));
+  if (L.hairStyle === 'long') { M.ponySeg = mk(b => addTo(b, loft([ring(-.5, 0, 0, .7), ring(-.3, 0, 0, .95), ring(0, 0, 0, 1), ring(.3, 0, 0, .95), ring(.5, 0, 0, .7)], 12, true), { col: hair, mat: 40 }));
+    M.ponySegL = mk(b => addTo(b, loft([ring(-.5, 0, 0, .7), ring(-.3, 0, 0, .95), ring(0, 0, 0, 1), ring(.3, 0, 0, .95), ring(.5, 0, 0, .7)], 12, true), { col: [hair[0] * 1.35, hair[1] * 1.3, hair[2] * 1.22], mat: 40 })); }
   return PEOPLE[key] = M;
 }
 /* ---------- the ponytail: a chain of hair segments simulated with gravity and inertia, so it trails after head turns and steps ---------- */
+const PONY_CLUMPS = (() => { const r = rngS(77), C = []; for (let k = 0; k < 13; k++) C.push({ a: r() * TAU, rho: k === 0 ? 0 : .3 + r() * .45, w: k === 0 ? .62 : .3 + r() * .2, ph: r() * 6, len: 11 - (k > 8 ? 2 + Math.floor(r() * 3) : k > 4 ? Math.floor(r() * 2) : 0), light: r() < .35 }); for (let k = 0; k < 5; k++) C.push({ a: r() * TAU, rho: .75 + r() * .3, w: .08, ph: r() * 6, len: 4 + Math.floor(r() * 7), light: r() < .5 }); return C; })();
 const PONY_N = 11, PONY_SEG = 3.9, PONY_R = [2.9, 2.95, 2.85, 2.7, 2.5, 2.3, 2.05, 1.8, 1.5, 1.2, .85];
 let CAM_E = [0, 0, 0];
 function ponytail(M, look, head, tor) {
@@ -4194,10 +4358,19 @@ function ponytail(M, look, head, tor) {
       const dh = Math.hypot(p[0] - hc[0], p[1] - hc[1], p[2] - hc[2]), mh = 10.6; if (dh < mh) { const s = mh / dh; for (let k = 0; k < 3; k++) p[k] = hc[k] + (p[k] - hc[k]) * s; }
       const l = toL(p); if (l[1] < 60 && l[1] > -5) { const bx = -(l[1] > 40 ? 10.2 : 9.6) - PONY_R[Math.min(i, PONY_N - 1)] * .55; if (l[0] > bx) { l[0] = bx; const q = toW(l); p[0] = q[0]; p[1] = q[1]; p[2] = q[2]; } } }
   }
-  const root = node(0, 0, 0);
-  for (let i = 0; i < PONY_N; i++) { const p = H.p[i], q = H.p[i + 1], dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], L = Math.hypot(dx, dy, dz) || 1, r = PONY_R[i];
-    part(M.ponySeg, root, (p[0] + q[0]) / 2 - E[0], (p[1] + q[1]) / 2 - E[1], (p[2] + q[2]) / 2 - E[2], -Math.atan2(dz, dx), 0, Math.atan2(dy, Math.hypot(dx, dz)), L + r * 1.3, r, r * .8, PEOPLE_TINT); }
+  /* drawn as strand clumps: a gathered bundle at the tie that fans out a little toward uneven, wispy ends */
+  const root = node(0, 0, 0), CL = PONY_CLUMPS;
+  for (let i = 0; i < PONY_N; i++) { const p = H.p[i], q = H.p[i + 1], tx = q[0] - p[0], ty = q[1] - p[1], tz = q[2] - p[2], tl = Math.hypot(tx, ty, tz) || 1, t = [tx / tl, ty / tl, tz / tl];
+    let sx = t[2], sz = -t[0]; const sl = Math.hypot(sx, sz) || 1; sx /= sl; sz /= sl; const u = [t[1] * sz, t[2] * sx - t[0] * sz, -t[1] * sx];
+    const r = PONY_R[i], sp0 = 1 + i / PONY_N * .45, sp1 = 1 + (i + 1) / PONY_N * .45;
+    for (const c of CL) { if (i >= c.len) continue; const w0 = Math.sin(i * .8 + c.ph) * .22, w1 = Math.sin((i + 1) * .8 + c.ph) * .22;
+      const o0 = [ (sx * Math.cos(c.a + w0) + u[0] * Math.sin(c.a + w0)) * c.rho * r * sp0, u[1] * Math.sin(c.a + w0) * c.rho * r * sp0, (sz * Math.cos(c.a + w0) + u[2] * Math.sin(c.a + w0)) * c.rho * r * sp0 ];
+      const o1 = [ (sx * Math.cos(c.a + w1) + u[0] * Math.sin(c.a + w1)) * c.rho * PONY_R[Math.min(i + 1, PONY_N - 1)] * sp1, u[1] * Math.sin(c.a + w1) * c.rho * PONY_R[Math.min(i + 1, PONY_N - 1)] * sp1, (sz * Math.cos(c.a + w1) + u[2] * Math.sin(c.a + w1)) * c.rho * PONY_R[Math.min(i + 1, PONY_N - 1)] * sp1 ];
+      const a0 = [p[0] + o0[0], p[1] + o0[1], p[2] + o0[2]], a1 = [q[0] + o1[0], q[1] + o1[1], q[2] + o1[2]], dx = a1[0] - a0[0], dy = a1[1] - a0[1], dz = a1[2] - a0[2], L = Math.hypot(dx, dy, dz) || 1;
+      const tip = i >= c.len - 2 ? (c.len - i) / 2.6 : 1, rr = r * c.w * Math.max(.25, tip);
+      part(c.light ? M.ponySegL : M.ponySeg, root, (a0[0] + a1[0]) / 2 - E[0], (a0[1] + a1[1]) / 2 - E[1], (a0[2] + a1[2]) / 2 - E[2], -Math.atan2(dz, dx), 0, Math.atan2(dy, Math.hypot(dx, dz)), L + rr * 1.6, rr, rr * .8, PEOPLE_TINT); } }
 }
+
 /* pose: bend (forward lean), turn, look, nod, arms [shoulder swing forward, elbow bend, spread], legs 'stand' | 'kneel' | 'sit', step, bob */
 function drawPerson(R, base, look, pose, t) {
   const M = personMeshes(look), P = pose || {}, legs = P.legs || 'stand', br = Math.sin((t || OCN.t) * 1.7 + (look.ph || 0)) * .012;
@@ -4212,7 +4385,10 @@ function drawPerson(R, base, look, pose, t) {
   const tor = child(hip, 0, 0, 0, P.turn || 0, 0, -(P.bend || 0) + br);
   bp(M.torso, tor, 0, 0, 0);
   const nk = child(tor, .5, look.female ? 60.5 : 62, 0, P.look || 0, 0, (P.bend || 0) * .45 + (P.nod || 0) - br);
-  bp(M.neck, nk, 0, 0, 0); const head = child(nk, 1.6, look.female ? 16.5 : 17.5, 0); bp(M.head, head, 0, 0, 0);
+  bp(M.neck, nk, 0, 0, 0); const head = child(nk, 1.6, look.female ? 16.5 : 17.5, 0);
+  /* a sculpted head from models/ (see docs/character-models.md) replaces the built-in one when it has loaded */
+  const HM = look.id && modelFor(look.id, 'head');
+  if (HM) bp(HM.meshes, head, 0, 0, 0); else bp(M.head, head, 0, 0, 0);
   for (const sd of [-1, 1]) {
     const A = (sd < 0 ? P.armL : P.armR) || [.04, .18, 0], sh = child(tor, 0, look.female ? 53 : 54.5, sd * M.sw, 0, -sd * ((A[2] || 0) + .06), A[0]);
     bp(M.shoulder, sh, 0, 0, 0); bp(M.upper, sh, 0, -1, 0);
@@ -4220,7 +4396,7 @@ function drawPerson(R, base, look, pose, t) {
     if (sd < 0 && M.item && look.itemLeft) bp(M.item, el, 0, 0, 0); else if (sd > 0 && M.item && !look.itemLeft) bp(M.item, el, 0, 0, 0);
     if (sd > 0 && M.pen) bp(M.pen, el, 0, 0, 0);
   }
-  if (M.ponySeg) ponytail(M, look, head, tor);
+  if (M.ponySeg && !(HM && HM.opt.ponytail === 'model')) ponytail(M, look, head, tor);
 }
 const CREW = { /* volunteer rescue crew and hospital staff */
   driver: { skin: '#c8946a', shirt: '#eceae2', pants: '#2e3a4a', hair: '#3a2a1e', cap: '#24507a', pfd: '#e2521c', glasses: 1, long: 1, ph: 1.1 },
@@ -4948,7 +5124,7 @@ function loop(now){
   if(!$s.XR){frameUpdate(dt);frameRender();frameHud()}
   requestAnimationFrame(loop);
 }
-cloudSaveInit();glInit();renderCh2();xrInit();$('vrB').onclick=xrStart;$('oVrB').onclick=xrStart;
+cloudSaveInit();glInit();if(G3.ok)loadModels();renderCh2();xrInit();$('vrB').onclick=xrStart;$('oVrB').onclick=xrStart;
 requestAnimationFrame(loop);
 window.__ft=()=>({S:$s.S,phase:$s.phase,view,g3:G3.ok,st:$s});
 

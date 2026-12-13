@@ -5,7 +5,8 @@
      3. back where it was found: a volunteer lowers it over the side and it swims away
    Real stranding networks work this way: injured, sick or cold-stunned turtles are collected, treated and released. */
 import { $s } from './state.js';
-import { TAU, UPD, clamp, esc, rnd, wrapLon } from './config.js';
+import { TAU, UPD, clamp, esc, rnd, rngS, wrapLon } from './config.js';
+import { modelFor } from './gltf.js';
 import { BOXR, G3, SPHL, addTo, bake, batch, child, deform, gl, lin, loft, node, part, prims, ring, rot3, SPHQ, useProg } from './engine-webgl.js';
 import { OCN, floorY, fxSplash, ppEmit } from './world-ocean.js';
 import { snd } from './audio-vox.js';
@@ -72,8 +73,9 @@ function buildHead(b, L, C, skin, hair) {
     addTo(b, deform(unitSphere(10, 12), (x, y, z) => [x * 1.55 - Math.max(0, x) * .5, y * 2.9, z * .7 + (x < 0 ? Math.abs(x) * .3 : 0)]), { t: [-1.2 * f, -.4 * f, sd * 7.45 * f], col: skin, mat: SKIN }); /* ears */
     const ez = sd * 2.95 * f, ex = 7.3 * f, ey = .75 * f;
     sphere(b, [ex, ey, ez], [1.25, 1.22, 1.28], C('#f1eee8'), GLASS); /* eyeball */
-    sphere(b, [ex + 1.08, ey - .02, ez], [.2, .6, .6], iris, GLASS); sphere(b, [ex + 1.2, ey - .02, ez], [.1, .27, .27], C('#0c0806'), GLASS); /* iris and pupil */
-    sphere(b, [ex + .12, ey + .7, ez], [1.26, .52, 1.34], skin, SKIN); sphere(b, [ex + .08, ey - .84, ez], [1.12, .28, 1.22], skin, SKIN); /* upper and lower lids */
+    sphere(b, [ex + 1.08, ey - .08, ez], [.2, .6, .6], iris, GLASS); sphere(b, [ex + 1.2, ey - .08, ez], [.1, .27, .27], C('#0c0806'), GLASS); /* iris and pupil */
+    sphere(b, [ex + 1.27, ey + .14, ez + .16], [.05, .09, .09], C('#ffffff'), 39); /* catchlight */
+    sphere(b, [ex + .14, ey + .62, ez], [1.28, .5, 1.36], skin, SKIN); sphere(b, [ex + .08, ey - .84, ez], [1.12, .28, 1.22], skin, SKIN); /* upper and lower lids */
     addTo(b, loft([0, 1, 2, 3, 4].map(k => { const u = k / 4 * 2 - 1; return ring(ex + 1.05 - u * u * .45, ey + .58 + (1 - u * u) * .12 + (u * sd > .5 ? .1 : 0), ez + u * 1.25, .1, .14); }), 5, true), { col: C('#140e0a'), mat: HAIR }); /* upper lash line */
     addTo(b, deform(loft([0, 1, 2, 3, 4].map(k => ring((9.1 - k * .42) * f, (3 + Math.sin(k / 4 * Math.PI) * .42 - k * .05) * f, sd * (1.3 + k * 1.05) * f, .22, .5 - k * .05)), 6, true), (x, y, z) => [x, y, z]), { col: hair, mat: HAIR }); /* brows */
   }
@@ -170,10 +172,12 @@ function personMeshes(L) {
   if (L.pen) M.pen = mk(b => tube(b, [[2.4, -31, .8, .45], [5.5, -41, 2.2, .4]], C('#1c2a4a'), RUBBER, 6));
   M.neck = mk(b => tube(b, [[0, 0, 0, 5.4 * (F ? .86 : 1), 5 * (F ? .88 : 1)], [.6, 9, 0, 4.9 * (F ? .86 : 1), 4.6 * (F ? .88 : 1)]], skin, SKIN, 10, false));
   M.head = mk(b => buildHead(b, L, C, skin, hair));
-  if (L.hairStyle === 'long') M.ponySeg = mk(b => addTo(b, loft([ring(-.5, 0, 0, .55), ring(-.35, 0, 0, .9), ring(0, 0, 0, 1), ring(.35, 0, 0, .9), ring(.5, 0, 0, .55)], 12, true), { col: hair, mat: HAIR }));
+  if (L.hairStyle === 'long') { M.ponySeg = mk(b => addTo(b, loft([ring(-.5, 0, 0, .7), ring(-.3, 0, 0, .95), ring(0, 0, 0, 1), ring(.3, 0, 0, .95), ring(.5, 0, 0, .7)], 12, true), { col: hair, mat: 40 }));
+    M.ponySegL = mk(b => addTo(b, loft([ring(-.5, 0, 0, .7), ring(-.3, 0, 0, .95), ring(0, 0, 0, 1), ring(.3, 0, 0, .95), ring(.5, 0, 0, .7)], 12, true), { col: [hair[0] * 1.35, hair[1] * 1.3, hair[2] * 1.22], mat: 40 })); }
   return PEOPLE[key] = M;
 }
 /* ---------- the ponytail: a chain of hair segments simulated with gravity and inertia, so it trails after head turns and steps ---------- */
+const PONY_CLUMPS = (() => { const r = rngS(77), C = []; for (let k = 0; k < 13; k++) C.push({ a: r() * TAU, rho: k === 0 ? 0 : .3 + r() * .45, w: k === 0 ? .62 : .3 + r() * .2, ph: r() * 6, len: 11 - (k > 8 ? 2 + Math.floor(r() * 3) : k > 4 ? Math.floor(r() * 2) : 0), light: r() < .35 }); for (let k = 0; k < 5; k++) C.push({ a: r() * TAU, rho: .75 + r() * .3, w: .08, ph: r() * 6, len: 4 + Math.floor(r() * 7), light: r() < .5 }); return C; })();
 const PONY_N = 11, PONY_SEG = 3.9, PONY_R = [2.9, 2.95, 2.85, 2.7, 2.5, 2.3, 2.05, 1.8, 1.5, 1.2, .85];
 let CAM_E = [0, 0, 0];
 function ponytail(M, look, head, tor) {
@@ -199,10 +203,19 @@ function ponytail(M, look, head, tor) {
       const dh = Math.hypot(p[0] - hc[0], p[1] - hc[1], p[2] - hc[2]), mh = 10.6; if (dh < mh) { const s = mh / dh; for (let k = 0; k < 3; k++) p[k] = hc[k] + (p[k] - hc[k]) * s; }
       const l = toL(p); if (l[1] < 60 && l[1] > -5) { const bx = -(l[1] > 40 ? 10.2 : 9.6) - PONY_R[Math.min(i, PONY_N - 1)] * .55; if (l[0] > bx) { l[0] = bx; const q = toW(l); p[0] = q[0]; p[1] = q[1]; p[2] = q[2]; } } }
   }
-  const root = node(0, 0, 0);
-  for (let i = 0; i < PONY_N; i++) { const p = H.p[i], q = H.p[i + 1], dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], L = Math.hypot(dx, dy, dz) || 1, r = PONY_R[i];
-    part(M.ponySeg, root, (p[0] + q[0]) / 2 - E[0], (p[1] + q[1]) / 2 - E[1], (p[2] + q[2]) / 2 - E[2], -Math.atan2(dz, dx), 0, Math.atan2(dy, Math.hypot(dx, dz)), L + r * 1.3, r, r * .8, PEOPLE_TINT); }
+  /* drawn as strand clumps: a gathered bundle at the tie that fans out a little toward uneven, wispy ends */
+  const root = node(0, 0, 0), CL = PONY_CLUMPS;
+  for (let i = 0; i < PONY_N; i++) { const p = H.p[i], q = H.p[i + 1], tx = q[0] - p[0], ty = q[1] - p[1], tz = q[2] - p[2], tl = Math.hypot(tx, ty, tz) || 1, t = [tx / tl, ty / tl, tz / tl];
+    let sx = t[2], sz = -t[0]; const sl = Math.hypot(sx, sz) || 1; sx /= sl; sz /= sl; const u = [t[1] * sz, t[2] * sx - t[0] * sz, -t[1] * sx];
+    const r = PONY_R[i], sp0 = 1 + i / PONY_N * .45, sp1 = 1 + (i + 1) / PONY_N * .45;
+    for (const c of CL) { if (i >= c.len) continue; const w0 = Math.sin(i * .8 + c.ph) * .22, w1 = Math.sin((i + 1) * .8 + c.ph) * .22;
+      const o0 = [ (sx * Math.cos(c.a + w0) + u[0] * Math.sin(c.a + w0)) * c.rho * r * sp0, u[1] * Math.sin(c.a + w0) * c.rho * r * sp0, (sz * Math.cos(c.a + w0) + u[2] * Math.sin(c.a + w0)) * c.rho * r * sp0 ];
+      const o1 = [ (sx * Math.cos(c.a + w1) + u[0] * Math.sin(c.a + w1)) * c.rho * PONY_R[Math.min(i + 1, PONY_N - 1)] * sp1, u[1] * Math.sin(c.a + w1) * c.rho * PONY_R[Math.min(i + 1, PONY_N - 1)] * sp1, (sz * Math.cos(c.a + w1) + u[2] * Math.sin(c.a + w1)) * c.rho * PONY_R[Math.min(i + 1, PONY_N - 1)] * sp1 ];
+      const a0 = [p[0] + o0[0], p[1] + o0[1], p[2] + o0[2]], a1 = [q[0] + o1[0], q[1] + o1[1], q[2] + o1[2]], dx = a1[0] - a0[0], dy = a1[1] - a0[1], dz = a1[2] - a0[2], L = Math.hypot(dx, dy, dz) || 1;
+      const tip = i >= c.len - 2 ? (c.len - i) / 2.6 : 1, rr = r * c.w * Math.max(.25, tip);
+      part(c.light ? M.ponySegL : M.ponySeg, root, (a0[0] + a1[0]) / 2 - E[0], (a0[1] + a1[1]) / 2 - E[1], (a0[2] + a1[2]) / 2 - E[2], -Math.atan2(dz, dx), 0, Math.atan2(dy, Math.hypot(dx, dz)), L + rr * 1.6, rr, rr * .8, PEOPLE_TINT); } }
 }
+
 /* pose: bend (forward lean), turn, look, nod, arms [shoulder swing forward, elbow bend, spread], legs 'stand' | 'kneel' | 'sit', step, bob */
 function drawPerson(R, base, look, pose, t) {
   const M = personMeshes(look), P = pose || {}, legs = P.legs || 'stand', br = Math.sin((t || OCN.t) * 1.7 + (look.ph || 0)) * .012;
@@ -217,7 +230,10 @@ function drawPerson(R, base, look, pose, t) {
   const tor = child(hip, 0, 0, 0, P.turn || 0, 0, -(P.bend || 0) + br);
   bp(M.torso, tor, 0, 0, 0);
   const nk = child(tor, .5, look.female ? 60.5 : 62, 0, P.look || 0, 0, (P.bend || 0) * .45 + (P.nod || 0) - br);
-  bp(M.neck, nk, 0, 0, 0); const head = child(nk, 1.6, look.female ? 16.5 : 17.5, 0); bp(M.head, head, 0, 0, 0);
+  bp(M.neck, nk, 0, 0, 0); const head = child(nk, 1.6, look.female ? 16.5 : 17.5, 0);
+  /* a sculpted head from models/ (see docs/character-models.md) replaces the built-in one when it has loaded */
+  const HM = look.id && modelFor(look.id, 'head');
+  if (HM) bp(HM.meshes, head, 0, 0, 0); else bp(M.head, head, 0, 0, 0);
   for (const sd of [-1, 1]) {
     const A = (sd < 0 ? P.armL : P.armR) || [.04, .18, 0], sh = child(tor, 0, look.female ? 53 : 54.5, sd * M.sw, 0, -sd * ((A[2] || 0) + .06), A[0]);
     bp(M.shoulder, sh, 0, 0, 0); bp(M.upper, sh, 0, -1, 0);
@@ -225,7 +241,7 @@ function drawPerson(R, base, look, pose, t) {
     if (sd < 0 && M.item && look.itemLeft) bp(M.item, el, 0, 0, 0); else if (sd > 0 && M.item && !look.itemLeft) bp(M.item, el, 0, 0, 0);
     if (sd > 0 && M.pen) bp(M.pen, el, 0, 0, 0);
   }
-  if (M.ponySeg) ponytail(M, look, head, tor);
+  if (M.ponySeg && !(HM && HM.opt.ponytail === 'model')) ponytail(M, look, head, tor);
 }
 const CREW = { /* volunteer rescue crew and hospital staff */
   driver: { skin: '#c8946a', shirt: '#eceae2', pants: '#2e3a4a', hair: '#3a2a1e', cap: '#24507a', pfd: '#e2521c', glasses: 1, long: 1, ph: 1.1 },

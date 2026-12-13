@@ -101,10 +101,10 @@ export function glInit(){
   function sh(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
   function prog(vs,fs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,0,'aP');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
     const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name.replace('[0]','')]=gl.getUniformLocation(p,a.name)}
-    return {p,u,aP:gl.getAttribLocation(p,'aP'),aN:gl.getAttribLocation(p,'aN'),aC:gl.getAttribLocation(p,'aC'),aM:gl.getAttribLocation(p,'aM')}}
-  G3.obj=prog(`attribute vec3 aP,aN,aC;attribute float aM;uniform mat4 uVP,uM;uniform mat3 uNM;uniform float uTv;uniform vec2 uOffv;varying vec3 vW,vN,vO,vC;varying float vM;
-    void main(){vec4 w=uM*vec4(aP,1.);if(aM>18.5&&aM<19.95){float sw=(aM-19.)*1.1;vec2 q=w.xz+uOffv;w.x+=sin(uTv*1.1+q.x*.004+q.y*.003)*sw*60.;w.z+=cos(uTv*.9+q.y*.004)*sw*40.;}vW=w.xyz;vN=uNM*aN;vO=aP;vC=aC;vM=aM;gl_Position=uVP*w;}`,
-    HP+`varying vec3 vW,vN,vO,vC;varying float vM;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg;uniform vec4 uPat;uniform vec3 uPatC;uniform vec2 uOff;${COMMON}${LIGHT}
+    return {p,u,aP:gl.getAttribLocation(p,'aP'),aN:gl.getAttribLocation(p,'aN'),aC:gl.getAttribLocation(p,'aC'),aM:gl.getAttribLocation(p,'aM'),aUV:gl.getAttribLocation(p,'aUV')}}
+  G3.obj=prog(`attribute vec3 aP,aN,aC;attribute float aM;attribute vec2 aUV;uniform mat4 uVP,uM;uniform mat3 uNM;uniform float uTv;uniform vec2 uOffv;varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;
+    void main(){vec4 w=uM*vec4(aP,1.);if(aM>18.5&&aM<19.95){float sw=(aM-19.)*1.1;vec2 q=w.xz+uOffv;w.x+=sin(uTv*1.1+q.x*.004+q.y*.003)*sw*60.;w.z+=cos(uTv*.9+q.y*.004)*sw*40.;}vW=w.xyz;vN=uNM*aN;vO=aP;vC=aC;vM=aM;vUV=aUV;gl_Position=uVP*w;}`,
+    HP+`varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;uniform sampler2D uTex;uniform float uUseTex;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg;uniform vec4 uPat;uniform vec3 uPatC;uniform vec2 uOff;${COMMON}${LIGHT}
     /* player shell designs: x pattern, y strength, z shell shade */
     vec3 cellv(vec2 x){vec2 n=floor(x),f=fract(x),mr=vec2(8.);float h=0.,md=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),o=hash2(n+g)*.7+.15,r=g+o-f;float d=dot(r,r);if(d<md){md=d;mr=r;h=hash(n+g);}}return vec3(mr,h);}
     float dot2(vec2 v){return dot(v,v);}
@@ -129,6 +129,7 @@ export function glInit(){
       return d;}
     void main(){vec3 v=normalize(uEye-vW),n=length(vN)>1e-4?normalize(vN):vec3(0.,1.,0.);if(dot(n,v)<0.)n=-n;
       vec3 col=vC*uTint;float spec=.12,rough=20.,sss=0.,em=uEm,m=vM;vec3 o=vO;
+      if(uUseTex>.5){vec4 tx=texture2D(uTex,vUV);if(tx.a<.4)discard;col*=pow(tx.rgb,vec3(2.2));}
       if(m>.5&&m<1.5){float cid;float d=scute(o,cid);
         if(o.y>-.4){float seam=smoothstep(0.,.022,d);col*=mix(.28,1.,seam)*(.9+.1*sin(d*260.))*(.8+.4*hash(vec2(cid,7.)))*(.9+.2*noise(o.xz*2.));
           /* scute micro-texture: growth rings and fine pitting bend the normal */
@@ -184,7 +185,14 @@ export function glInit(){
       else if(m>33.5&&m<34.5){col*=.82+.28*noise(o.xz*3.5);spec=.12;rough=10.;}
       else if(m>34.5&&m<35.5){vec2 tq=abs(fract(vec2(o.x+o.z,o.y)/15.)-.5);float gr=smoothstep(.46,.49,max(tq.x,tq.y));col*=mix(.94+.08*noise(floor(vec2(o.x+o.z,o.y)/15.)*3.1),.62,gr);spec=mix(1.4,.1,gr);rough=mix(90.,8.,gr);}
       else if(m>35.5&&m<36.5){col*=.9+.12*noise(o.xz*.03)+.05*noise(o.xz*.4);spec=1.5;rough=120.;}
-      else if(m>36.5&&m<37.5){col*=(.7+.42*noise(vec2(o.z*2.6+o.y*1.6,o.x*.35)))*(.92+.1*noise(vec2(o.z*9.+o.y*6.,o.x*.8)));spec=.32;rough=34.;}
+      /* 40: hair strands running along the segment's length (ponytail clumps): fine strands around the clump, tone variation and a sheen */
+      /* 41-43: imported character models (their texture carries the detail): 41 skin, 42 hair cards, 43 anything else */
+      else if(m>40.5&&m<41.5){sss=.9;spec=.26;rough=18.;}
+      else if(m>41.5&&m<42.5){spec=.45;rough=40.;}
+      else if(m>42.5&&m<43.5){spec=.18;rough=24.;}
+      else if(m>39.5&&m<40.5){float a=atan(o.z,o.y);float s1=noise(vec2(a*6.+o.x*.7,o.x*1.2)),s2=noise(vec2(a*38.+s1*3.,o.x*2.2)),s3=noise(vec2(a*90.,o.x*4.));
+        col*=(.58+.5*s1)*(.8+.3*s2)*(.9+.14*s3);spec=.55+.9*s2*s2;rough=55.;}
+      else if(m>36.5&&m<37.5){float c1=noise(vec2(o.z*2.4+o.y*1.4,o.x*.3)),c2=noise(vec2(o.z*13.+o.y*8.+c1*2.,o.x*.55)),c3=noise(vec2(o.z*34.+o.y*21.,o.x*1.4));col*=(.66+.44*c1)*(.8+.28*c2)*(.9+.14*c3);spec=.35+.7*c2*c2;rough=48.;}
       else if(m>37.5&&m<38.5){spec=3.2;rough=220.;}
       else if(m>38.5&&m<39.5){em=1.;}
       else{em=uNight*.9;col=mix(col,vec3(.8,1.,.45)*3.,uNight);spec=2.;rough=120.;}
@@ -254,8 +262,8 @@ export function glInit(){
       if(d.y>0.){vec2 cp=d.xz/(d.y+.12)*1.1+vec2(uTf*.008,0.);float cl=fbm(cp*.5);float cov=smoothstep(.5,.78,cl)*smoothstep(0.,.12,d.y);
         vec3 cc=uNight>.5?mix(vec3(.004,.006,.012),uLC*.12,smoothstep(.55,.95,cl))+uLC*pow(max(m,0.),5.)*.25:mix(vec3(.55,.6,.68),vec3(1.4,1.35,1.25),smoothstep(.5,.9,cl));c=mix(c,cc,cov*.85);}
       c+=uGlow*pow(max(dot(d,normalize(vec3(0.,.04,-1.))),0.),5.)*uGlowAmt*(1.-t);if(d.y<0.)c=uHor;gl_FragColor=vec4(tonemap(c),1.);}`);
-  G3.mk=(P,N,I,C,M)=>{const m={n:I.length};const buf=(d,T)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new T(d),gl.STATIC_DRAW);return b};
-    m.vb=buf(P,Float32Array);if(N)m.nb=buf(N,Float32Array);if(C)m.cb=buf(C,Float32Array);if(M)m.mb=buf(M,Float32Array);
+  G3.mk=(P,N,I,C,M,UV)=>{const m={n:I.length};const buf=(d,T)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new T(d),gl.STATIC_DRAW);return b};
+    m.vb=buf(P,Float32Array);if(N)m.nb=buf(N,Float32Array);if(C)m.cb=buf(C,Float32Array);if(M)m.mb=buf(M,Float32Array);if(UV)m.ub=buf(UV,Float32Array);
     m.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(I),gl.STATIC_DRAW);G3.owned.push(m);return m};
   /* permanent meshes */
   {const P=[0,0,0],N=[0,1,0],I=[],s=24;for(let j=0;j<=s;j++){const u=j/s*TAU;P.push(Math.cos(u)*.82,0,Math.sin(u)*.82,Math.cos(u),0,Math.sin(u));N.push(0,1,0,0,1,0)}for(let j=0;j<s;j++){const a=1+j*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}G3.ring=G3.mk(P,N,I)}
@@ -286,13 +294,14 @@ export const SPHQ=()=>({P:SPH0.P,I:SPH0.I,N:normals(SPH0.P,SPH0.I)});
 
 /* ---------- drawing ---------- */
 /* curMesh, curProg -> state.js ($s) */
-export function useProg(P){if($s.curProg===P)return;$s.curProg=P;$s.curMesh=null;gl.useProgram(P.p)}
+export function useProg(P){if($s.curProg===P)return;$s.curProg=P;$s.curMesh=null;if($s.uvOn!==undefined&&$s.uvOn>=0){gl.disableVertexAttribArray($s.uvOn);$s.uvOn=undefined}gl.useProgram(P.p)}
 export function bindMesh(m){
   if($s.curMesh===m)return;$s.curMesh=m;const P=$s.curProg;
   gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.enableVertexAttribArray(P.aP);gl.vertexAttribPointer(P.aP,3,gl.FLOAT,false,0,0);
   if(P.aN>=0){if(m.nb){gl.bindBuffer(gl.ARRAY_BUFFER,m.nb);gl.enableVertexAttribArray(P.aN);gl.vertexAttribPointer(P.aN,3,gl.FLOAT,false,0,0)}else{gl.disableVertexAttribArray(P.aN);gl.vertexAttrib3f(P.aN,0,1,0)}}
   if(P.aC>=0){if(m.cb){gl.bindBuffer(gl.ARRAY_BUFFER,m.cb);gl.enableVertexAttribArray(P.aC);gl.vertexAttribPointer(P.aC,3,gl.FLOAT,false,0,0)}else{gl.disableVertexAttribArray(P.aC);gl.vertexAttrib3f(P.aC,1,1,1)}}
   if(P.aM>=0){if(m.mb){gl.bindBuffer(gl.ARRAY_BUFFER,m.mb);gl.enableVertexAttribArray(P.aM);gl.vertexAttribPointer(P.aM,1,gl.FLOAT,false,0,0)}else{gl.disableVertexAttribArray(P.aM);gl.vertexAttrib1f(P.aM,0)}}
+  if(P.aUV>=0){if(m.ub){$s.uvOn=P.aUV;gl.bindBuffer(gl.ARRAY_BUFFER,m.ub);gl.enableVertexAttribArray(P.aUV);gl.vertexAttribPointer(P.aUV,2,gl.FLOAT,false,0,0)}else{gl.disableVertexAttribArray(P.aUV);gl.vertexAttrib2f(P.aUV,0,0)}}
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);
 }
 /* ---------- turtle-eye defocus: sea turtles' rigid, nearly round lens makes them strongly short-sighted in air (sharp underwater) ---------- */
@@ -340,7 +349,8 @@ export function part(m,Pn,lx,ly,lz,ry,rx,rz,sx,sy,sz,tint,em,a){
   if(G3.depth){gl.uniformMatrix4fv(G3.dep.u.uM,false,M);for(const mm of list){bindMesh(mm);gl.drawElements(gl.TRIANGLES,mm.n,gl.UNSIGNED_SHORT,0)}return}
   const u=G3.obj.u;gl.uniformMatrix4fv(u.uM,false,M);gl.uniformMatrix3fv(u.uNM,false,NM);
   gl.uniform3fv(u.uTint,tint||WHITE);gl.uniform1f(u.uEm,em||0);gl.uniform1f(u.uA,a===undefined?1:a);
-  for(const mm of list){bindMesh(mm);gl.drawElements(gl.TRIANGLES,mm.n,gl.UNSIGNED_SHORT,0)}
+  for(const mm of list){bindMesh(mm);const tx=mm.tex||null;if(tx!==G3.curTex){G3.curTex=tx;if(tx){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,tx);gl.uniform1i(u.uTex,3)}gl.uniform1f(u.uUseTex,tx?1:0)}gl.drawElements(gl.TRIANGLES,mm.n,gl.UNSIGNED_SHORT,0)}
+  if(G3.curTex){G3.curTex=null;gl.uniform1f(u.uUseTex,0)}
 }
 function limb(Pn,p1,p2,r,tint,mesh){const dx=p2[0]-p1[0],dy=p2[1]-p1[1],dz=p2[2]-p1[2],L=Math.hypot(dx,dy,dz);part(mesh,Pn,(p1[0]+p2[0])/2,(p1[1]+p2[1])/2,(p1[2]+p2[2])/2,-Math.atan2(dz,dx),0,Math.atan2(dy,Math.hypot(dx,dz)),L,r,r,tint)}
 export function mat4mul(a,b){const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o}

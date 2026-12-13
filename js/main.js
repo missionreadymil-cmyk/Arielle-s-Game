@@ -1,6 +1,7 @@
 /* First Tide - main.js
    Entry point: screens and menus, input (keyboard, pointer, touch), view switching, chapter transitions, HUD tips and the requestAnimationFrame loop. */
 import { cloudSaveInit } from './cloud-save.js';
+import { loadModels } from './gltf.js';
 import { rescueTick, rescueUpdate } from './rescue.js';
 import { $s } from './state.js';
 import { $, BEACHES, FIN, NEST, UPD, WW, clamp, esc, wrapLon } from './config.js';
@@ -193,6 +194,6 @@ function loop(now){
   if(!$s.XR){frameUpdate(dt);frameRender();frameHud()}
   requestAnimationFrame(loop);
 }
-cloudSaveInit();glInit();renderCh2();xrInit();$('vrB').onclick=xrStart;$('oVrB').onclick=xrStart;
+cloudSaveInit();glInit();if(G3.ok)loadModels();renderCh2();xrInit();$('vrB').onclick=xrStart;$('oVrB').onclick=xrStart;
 requestAnimationFrame(loop);
 window.__ft=()=>({S:$s.S,phase:$s.phase,view,g3:G3.ok,st:$s});

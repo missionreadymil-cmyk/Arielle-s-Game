@@ -54,6 +54,7 @@ First Tide runs in VR through WebXR, the browser's built-in VR support (Meta Que
 - **Bubbles where they belong:** flipper strokes when dashing near the surface, plunging into a dive, breathing, hard knocks, leaping animals splashing back in, and dolphins blowing bubble streams. Bubbles rise at a speed set by their size (about 20-40 cm/s), wobble more the bigger they are, and grow as the water pressure drops on the way up.
 - **Animal movement:** animals look ahead and steer around rock, coral, wrecks, rigs and the seafloor instead of passing through them, turn at a rate that fits their size, and bank into turns. They have stamina: bursts and leaps cost energy, a tired animal slows down and recovers, and dolphins build up speed on a run-up before leaping, then chain leaps only while they have energy left.
 - **Sounds from real measurements:** every voice is tuned to published recordings (DOSITS, NOAA, research papers): dolphin whistles around 7-14 kHz, orca pulsed calls with a high second voice, humpback song made mostly of long tonal moans, sea lion barks at the real underwater rate, dugong chirps and trills, 60 Hz goliath grouper booms, damselfish pops, parrotfish crunches, red drum knocks at dusk, oyster toadfish "boatwhistles" that rise in pitch with water temperature, and mantis shrimp rumbles. Real recordings can replace any of them: see `sounds/README.md`.
+- **Real faces when you have them:** the engine loads standard `.glb` 3D models with textures. A sculpted head from an artist or a character generator replaces a character's built-in head (see `docs/character-models.md`). Dr. Arielle's ponytail is a bundle of tapered strand clumps with a strand shader, simulated so it swings when she walks and turns.
 - **Light with depth:** clear and blue through the top few tens of metres, dusky by ~200 m (the end of the sunlit zone), near black past ~600 m, with flashes of bioluminescent plankton in the deep. Murky coastal water darkens sooner.
 - **Light:** Beer-Lambert colour absorption (red fades first), dual-layer caustics on the seafloor and your shell, volumetric light shafts, exp² haze, plus bubbles and sand or silt puffs. On the beach, wet sand stays glassy after each wave and then dries.
 
@@ -87,6 +88,7 @@ js/cloud-save.js      syncs saves to the Mission Ready Arcade (Base44) when the 
 js/habitat-data.js    where real seabed habitats are (oyster, mussel, seagrass, sponge, cold-water coral, glass sponge, mangrove)
 js/habitats.js        builds the habitats and everyday seabed life into each chunk
 sounds/               optional real recordings (manifest.json + clips) that replace the synthesized voices
+models/               optional character models (.glb heads + manifest.json); see docs/character-models.md
 js/xr.js              VR: WebXR session, per-eye cameras at turtle scale, gaze steering, controllers, floating status panel
 js/render-ocean.js    ocean frame, cameras, creature + player drawing, ocean HUD, world map
 tools/build-single.mjs  rebuilds first-tide-single.html from the modules (node tools/build-single.mjs)
