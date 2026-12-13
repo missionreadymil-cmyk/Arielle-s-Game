@@ -1,7 +1,7 @@
 /* First Tide - turtle-biology.js
    The player turtle in the ocean: save/load, start, swimming physics, breath, hunger, energy, growth and colour stages, eating and injury. */
 import { $s } from './state.js';
-import { $, BEACHES, BEACH_GEO, JUV, REGIONS, SPECIES, TAU, UPD, clamp, esc, rnd, wrapLon } from './config.js';
+import { $, BEACHES, BEACH_GEO, DIVE, DIVE_HATCH, JUV, REGIONS, SPECIES, TAU, UPD, clamp, esc, rnd, wrapLon } from './config.js';
 import { G3, TUBE, glc, ocInitGL, prims } from './engine-webgl.js';
 import { mFlipper, mTurtle } from './meshes.js';
 import { blip, snd } from './audio-vox.js';
@@ -12,6 +12,9 @@ import { art, joy, keys, ocTip, sprintBtn, toMenu } from './main.js';
 /* ---------- life stages (straight carapace length, field guides) and diet ---------- */
 export const ADULT_CM={'Green turtle':100,'Loggerhead':92,'Olive ridley':68,"Kemp's ridley":65,'Leatherback':155};
 export const STAGES=['Hatchling','Juvenile','Sub-adult','Adult'];
+/* how deep this turtle can go: routine depth (r) and its species' record (m), growing from hatchling values with size */
+export function diveLimits(p){const D=DIVE[$s.B.species]||{r:60,m:290},A=ADULT_CM[$s.B.species]||90,f=Math.pow(clamp(((p?p.size:5)-5)/(A*.9-5),0,1),1.5);
+  return {r:DIVE_HATCH.r+(D.r-DIVE_HATCH.r)*f,m:DIVE_HATCH.m+(D.m-DIVE_HATCH.m)*f}}
 export function stageOf(p){const A=ADULT_CM[$s.B.species]||90;return p.size<15?0:p.size<A*.6?1:p.size<A*.88?2:3}
 /* von Bertalanffy growth (compressed): juvenile after ~4 days, sub-adult ~a month, adult ~3 months of game days */
 const GROW_K=.025;
@@ -40,7 +43,7 @@ export function eatReward(sp){snd(sp.bad?'pCrinkle':sp.t==='jelly'?'pSquelch':'p
   else{const v=Math.round((sp.t==='shrimp'?6:sp.L>40?28:18)*dietMul('animal'));$s.OP.food=Math.min(100,$s.OP.food+v);OCN.eaten=(OCN.eaten||0)+1;blip(520,.15,'sine');ocTip('ate'+sp.n,`Yum, a ${sp.n.toLowerCase()}! +${v} food.`,2)}}
 /* ---------- player ---------- */
 const OCSAVE='firsttide-ocean';
-export function ocSave(){if(!$s.OP)return;try{localStorage.setItem(OCSAVE,JSON.stringify({x:$s.OP.x,y:$s.OP.y,z:$s.OP.z,yaw:$s.OP.yaw,hp:$s.OP.hp,food:$s.OP.food,air:$s.OP.air,en:$s.OP.en,age:$s.OP.age,dist:$s.OP.dist,beach:$s.OP.beach,sp:$s.OP.species,big:$s.OP.big,shell:$s.OP.shell,size:$s.OP.size,alg:$s.OP.alg,barn:$s.OP.barn,Tb:$s.OP.Tb,trail:OCN.trail.slice(-600),disc:OCN.disc,eaten:OCN.eaten||0,journal:OCN.journal||{}}))}catch(e){}}
+export function ocSave(){if(!$s.OP)return;try{localStorage.setItem(OCSAVE,JSON.stringify({x:$s.OP.x,y:$s.OP.y,z:$s.OP.z,yaw:$s.OP.yaw,hp:$s.OP.hp,food:$s.OP.food,air:$s.OP.air,en:$s.OP.en,age:$s.OP.age,dist:$s.OP.dist,beach:$s.OP.beach,sp:$s.OP.species,big:$s.OP.big,shell:$s.OP.shell,size:$s.OP.size,maxD:$s.OP.maxD||0,alg:$s.OP.alg,barn:$s.OP.barn,Tb:$s.OP.Tb,trail:OCN.trail.slice(-600),disc:OCN.disc,eaten:OCN.eaten||0,journal:OCN.journal||{}}))}catch(e){}}
 export function ocLoad(){try{return JSON.parse(localStorage.getItem(OCSAVE))}catch(e){return null}}
 export function ocStart(beachId,cont){
   if(!G3.ok){alertMsg('Your device does not support the 3D view needed for the open ocean.');return}
@@ -54,7 +57,7 @@ export function ocStart(beachId,cont){
   if(!sv){for(let r=0;r<40&&depthAt(lat,lon)<8;r++){let best=null,bd=0;for(let a=0;a<16;a++){const la=lat+Math.sin(a/16*TAU)*.1,lo=lon+Math.cos(a/16*TAU)*.1,dd=depthAt(la,lo);if(dd>bd){bd=dd;best=[la,lo]}}[lat,lon]=best}}
   $s.OP=sv?{...sv}:{x:lon*UPD,y:-40,z:-lat*UPD,yaw:0,hp:100,food:80,air:100,en:100,age:0,dist:0,beach:b.id};
   Object.assign($s.OP,{vx:0,vy:0,vz:0,pitch:0,roll:0,u:0,inv:0,hidden:false,sleep:false,beach:b.id});
-  if(!(sv&&sv.size))$s.OP.size=sv?sizeFromAge(sv.age||0):5;$s.OP.alg=sv&&sv.alg||0;$s.OP.barn=sv&&sv.barn||0;$s.OP.Tb=sv&&sv.Tb||seaSurfaceTemp(lat,lon);
+  if(!(sv&&sv.size))$s.OP.size=sv?sizeFromAge(sv.age||0):5;$s.OP.alg=sv&&sv.alg||0;$s.OP.maxD=sv&&sv.maxD||0;$s.OP.barn=sv&&sv.barn||0;$s.OP.Tb=sv&&sv.Tb||seaSurfaceTemp(lat,lon);
   OCN.journal=sv&&sv.journal?sv.journal:{};OCN.pp=[];OCN.pings=[];OCN.cleaning=null;OCN.hydro=false;
   G3.turtleStage=null;
   OCN.trail=sv&&sv.trail?sv.trail:[[lat,lon]];OCN.disc=sv&&sv.disc?sv.disc:[];OCN.eaten=sv?sv.eaten||0:0;OCN.region=null;OCN.place=null;OCN.saveT=10;OCN.spawnT=0;OCN.trT=0;OCN.flash=0;
@@ -152,11 +155,15 @@ export function ocUpdate(dt){
   if(rub&&(p.alg>.02||p.barn>.02)){p.alg=Math.max(0,p.alg-.035*dt);p.barn=Math.max(0,p.barn-.03*dt);OCN.rubT=(OCN.rubT||0)-dt;if(OCN.rubT<=0){OCN.rubT=.7;snd('pRub','self')}
     ocTip('rub','Scrape, scrape. Turtles rub their shells on rocks and coral to scrape off barnacles and algae.',4)}
   /* needs */
-  if(atSurf){p.air=Math.min(100,p.air+45*dt);OCN.brT=(OCN.brT||0)-dt;if(p.air<99&&OCN.brT<=0){OCN.brT=rnd(2.2,3.2);snd('pBreath','self',{vol:Math.min(12,p.size*.3)});ppEmit(0,p.x+Math.cos(p.yaw)*p.size*.6,-5,p.z+Math.sin(p.yaw)*p.size*.6,8,{r:p.size*.06,s:p.size/18*.8+.3})}if(p.air<60&&!OCN.breath)OCN.breath=1}else{OCN.breath=0;OCN.brT=.35;const cap=180+p.size*28,use=(p.sleep?.06:$s.ODRIFT?.3:p.rest?.35:1)*(.5+.5*Math.min(1,M))*(keys.ShiftLeft||keys.ShiftRight||keys.Space||sprintBtn?1.8:1);p.air=Math.max(0,p.air-dt*use*100/cap);if(!OCN.tips.breathfact&&p.air<85)ocTip('breathfact','Sea turtles can hold their breath for a long time. Resting uses much less air than dashing. Bigger turtles can stay down longer.',5)}
+  if(atSurf){p.air=Math.min(100,p.air+45*dt);OCN.brT=(OCN.brT||0)-dt;if(p.air<99&&OCN.brT<=0){OCN.brT=rnd(2.2,3.2);snd('pBreath','self',{vol:Math.min(12,p.size*.3)});ppEmit(0,p.x+Math.cos(p.yaw)*p.size*.6,-5,p.z+Math.sin(p.yaw)*p.size*.6,8,{r:p.size*.06,s:p.size/18*.8+.3})}if(p.air<60&&!OCN.breath)OCN.breath=1}else{OCN.breath=0;OCN.brT=.35;const cap=180+p.size*28,use=(OCN.depthZ>=1&&OCN.dive?1+Math.min(1.5,(dRealP-OCN.dive.r)/Math.max(1,OCN.dive.m-OCN.dive.r)):1)*(p.sleep?.06:$s.ODRIFT?.3:p.rest?.35:1)*(.5+.5*Math.min(1,M))*(keys.ShiftLeft||keys.ShiftRight||keys.Space||sprintBtn?1.8:1);p.air=Math.max(0,p.air-dt*use*100/cap);if(!OCN.tips.breathfact&&p.air<85)ocTip('breathfact','Sea turtles can hold their breath for a long time. Resting uses much less air than dashing. Bigger turtles can stay down longer.',5)}
   if(p.air<20&&!atSurf)ocTip('air','You are running out of air! Swim up to the surface to breathe.',3);
   if(p.air<=0)p.hp-=9*dt;
   p.food=Math.max(0,p.food-.22*dt*ts*(.5+.5*Math.min(1,M))*(p.sleep?.5:1));if(p.food<20)ocTip('hungry','You are hungry. Look for jellyfish, salps and tiny shrimp, especially in floating seaweed.',4);if(p.food<=0)p.hp-=1.5*dt*ts;
-  {const lim=-1700-Math.min(p.size,100)*25;if(p.y<lim){p.hp-=5*dt;ocTip('deep',stageOf(p)===0?'Too deep for a hatchling! Young turtles live near the surface.':'Too deep! The pressure is too much for you down here.',3)}}
+  /* depth limits from real dive records: past the routine depth air runs out faster; past the species record the pressure and lack of oxygen are deadly */
+  {const DL=diveLimits(p),z=dRealP;p.maxD=Math.max(p.maxD||0,z);OCN.depthZ=z<=DL.r?0:z<=DL.m?1:2;OCN.dive=DL;
+    if(OCN.depthZ===1)ocTip('deepdive'+stageOf(p),stageOf(p)===0?`Deep for a hatchling! Young turtles make most dives to just a few metres. You can go to about ${Math.round(DL.m)} m, but no deeper.`:`Deep dive. ${$s.B.species}s usually stay above about ${Math.round(DL.r)} m; going deeper burns through your air faster. The deepest one ever recorded went to ${Math.round(DL.m).toLocaleString()} m.`,6);
+    if(OCN.depthZ===2){const over=z/DL.m-1;p.hp-=(4+60*over)*dt;OCN.flash=Math.max(OCN.flash||0,.25);
+      ocTip(null,stageOf(p)===0?'Too deep for a hatchling! Swim up now!':`Deeper than any ${$s.B.species.toLowerCase()} has ever been recorded! The pressure is crushing and your oxygen is running out. Swim up!`,1.2)}}
   if(p.food>30&&p.air>15&&p.inv<=0)p.hp=Math.min(100,p.hp+.5*dt*ts);
   {const tsx=p.sleep?6:ts;p.age+=dt*tsx/180;const A=(ADULT_CM[$s.B.species]||90)*1.03,fed=p.food>30?1:.25;p.size+=(A-p.size)*(1-Math.exp(-GROW_K*dt*tsx/180*fed*Math.min(1,M)))}
   p.hidden=false;for(const ch of nearChunks(p.x,p.z)){for(const s of ch.sarg)if(atSurf&&Math.hypot(p.x-s[0],p.z-s[1])<s[2])p.hidden=true;for(const c of ch.cols)if(Math.hypot(p.x-c[0],p.y-c[1],p.z-c[2])<c[3]+p.size*4)p.hidden=true}

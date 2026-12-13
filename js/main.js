@@ -32,9 +32,9 @@ addEventListener('resize',resize);resize();
 export const keys={};export let joy=null,sprintBtn=false;
 addEventListener('keydown',e=>{
   keys[e.code]=true;
-  if($s.phase==='play'||$s.phase==='intro'){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='Escape'||e.code==='KeyP')pause(true);if(e.code==='KeyV')setView(view==='eye'?'map':'eye')}
+  if($s.phase==='play'||$s.phase==='intro'){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='Escape'||e.code==='KeyP')pause(true);if(e.code==='KeyV')setView(view==='eye'?'map':'eye');if(e.code==='KeyT')eyesToggle()}
   else if($s.phase==='pause'&&(e.code==='Escape'||e.code==='KeyP'))pause(false);
-  else if($s.phase==='ocean'){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyM')wmOpen();if(e.code==='KeyV')ocCam();if(e.code==='KeyF')ocDrift();if(e.code==='KeyE')ocEat();if(e.code==='KeyR')ocRest();if(e.code==='KeyL')ocListen();if(e.code==='KeyJ')journalOpen();if(e.code==='Escape'||e.code==='KeyP')ocPause(true)}
+  else if($s.phase==='ocean'){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyM')wmOpen();if(e.code==='KeyV')ocCam();if(e.code==='KeyF')ocDrift();if(e.code==='KeyE')ocEat();if(e.code==='KeyR')ocRest();if(e.code==='KeyT')eyesToggle();if(e.code==='KeyL')ocListen();if(e.code==='KeyJ')journalOpen();if(e.code==='Escape'||e.code==='KeyP')ocPause(true)}
   else if($s.phase==='omap'&&(e.code==='KeyM'||e.code==='Escape'))wmClose();
   else if($s.phase==='ojournal'&&(e.code==='KeyJ'||e.code==='Escape'))journalClose();
   else if($s.phase==='opause'&&(e.code==='Escape'||e.code==='KeyP'))ocPause(false);
@@ -55,10 +55,17 @@ export function setView(v){
   glc.classList.toggle('hidden',v!=='eye');
   $('viewB').textContent=v==='eye'?'Map view':'Eye view';
   $('viewB').classList.toggle('hidden',!G3.ok);
+  $('eyesB').classList.toggle('hidden',!G3.ok||v!=='eye');
   $('hint').textContent=v==='eye'?'Drag up to crawl, sideways to turn':'Drag anywhere to steer';
 }
-$('viewB').onclick=()=>setView(view==='eye'?'map':'eye');
+$('viewB').onclick=()=>setView(view==='eye'?'map':'eye');$('eyesB').onclick=eyesToggle;$('oEyesB').onclick=eyesToggle;
 function ocPause(on){if(on&&$s.phase==='ocean'){$s.phase='opause';ocSave();$('pause').classList.remove('hidden');$('resume').focus()}else if(!on&&$s.phase==='opause'){$s.phase='ocean';$('pause').classList.add('hidden');$s.last=performance.now()}}
+/* switch between seeing like a sea turtle and seeing like a person (with a dive mask underwater) */
+export function eyesToggle(){$s.eyes=$s.eyes==='human'?'turtle':'human';try{localStorage.setItem('ft_eyes',$s.eyes)}catch(e){}eyesLabel();
+  const msg=$s.eyes==='human'?'Human eyes: colours as people see them, like a diver with a mask. Things look sharp in air.':'Turtle eyes: brighter yellow-greens and darker deep blues, better in dim light, and short-sighted out of the water.';
+  if($s.phase==='ocean')ocTip(null,msg,3.5);else if($s.S)tip('eyes'+Date.now(),msg,3.5)}
+function eyesLabel(){for(const id of ['eyesB','oEyesB']){const b=$(id);if(!b)continue;b.textContent=$s.eyes==='human'?'Human eyes':'Turtle eyes';b.classList.toggle('human',$s.eyes==='human');b.setAttribute('aria-pressed',$s.eyes==='human')}}
+eyesLabel();
 function ocListen(){if(!OCN.active)return;OCN.hydro=SND.hydro=!OCN.hydro;const b=$('oListenB');b.classList.toggle('on',OCN.hydro);b.setAttribute('aria-pressed',OCN.hydro);if(OCN.hydro)ocTip('listen','Listening with a hydrophone. Sounds show up as rings where they came from; arrows at the edge point to sounds behind you. Track them down to add the animal to your Field Journal.',6)}
 function ocCam(){$s.OCAM=$s.OCAM==='eye'?'chase':'eye';$('oCamB').textContent=$s.OCAM==='eye'?'Behind':'Eyes'}
 function ocDrift(){if(!$s.OP)return;if($s.OP.y<-14){ocTip(null,'Swim up to the surface to drift with the current.',2.5);return}$s.ODRIFT=!$s.ODRIFT;$('driftB').classList.toggle('on',$s.ODRIFT);if($s.ODRIFT)ocTip('drift','Drifting with the current. Days pass quickly; you still get hungry. Steer to stop.',4)}
@@ -153,4 +160,4 @@ function loop(now){
 }
 glInit();renderCh2();
 requestAnimationFrame(loop);
-window.__ft=()=>({S:$s.S,phase:$s.phase,view,g3:G3.ok});
+window.__ft=()=>({S:$s.S,phase:$s.phase,view,g3:G3.ok,st:$s});

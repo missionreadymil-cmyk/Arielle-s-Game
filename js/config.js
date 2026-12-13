@@ -282,3 +282,10 @@ export const FACTS={
  blackturtle:'East Pacific green turtles are much darker than other greens, so people call them "black turtles".',
  lionfish:'Lionfish are native to the Pacific; in the Atlantic and Caribbean they are an invasive species.',flyingfish:'Flying fish can glide more than 50 metres to escape tuna and dolphins.',
  moonjelly:'Moon jellies are a favourite food of young turtles; leatherbacks eat their own weight in jellies every day.',manowar:"A Portuguese man o' war is a colony of tiny animals, not a single jellyfish. Turtles eat them, stings and all."};
+
+/* real dive depths (metres). r: where adults routinely dive and stay; m: deepest dive ever recorded for the species.
+   Leatherback 1,344 m (Solomon Islands 2024; previous record 1,280 m, Cape Verde 2006), and it usually stays above ~250 m.
+   Loggerhead ~313 m, olive ridley and green ~290 m, hard-shelled turtles typically above ~175 m; Kemp's ridleys forage in < 50 m.
+   Neonates: most dives < 4 m, though even very young turtles can reach a 12 m bottom; oceanic young stay near the surface their first year. */
+export const DIVE={'Green turtle':{r:40,m:290},'Loggerhead':{r:100,m:313},'Olive ridley':{r:100,m:290},"Kemp's ridley":{r:50,m:300},'Leatherback':{r:250,m:1344}};
+export const DIVE_HATCH={r:4,m:15};

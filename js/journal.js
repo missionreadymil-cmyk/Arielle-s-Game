@@ -6,7 +6,7 @@ import { $, FACTS, SPECIES, UPD, esc, wrapLon } from './config.js';
 import { OCN } from './world-ocean.js';
 import { blip } from './audio-vox.js';
 import { ocTip } from './main.js';
-import { STAGES, stageOf } from './turtle-biology.js';
+import { STAGES, diveLimits, stageOf } from './turtle-biology.js';
 
 const EXTRA = { snapshrimp: 'Snapping shrimp' };
 const SOUNDS = { whistle: 'whistles', clicks: 'echolocation clicks', squawk: 'squawks', orca: 'pulsed calls', humpSong: 'song', humpCall: 'social calls',
@@ -57,7 +57,7 @@ export function journalOpen() {
       <dt>Species</dt><dd>${esc($s.B.species)}</dd><dt>Life stage</dt><dd>${STAGES[stageOf(p)]}</dd><dt>Size</dt><dd>${p.size.toFixed(1)} cm</dd>
       <dt>Days at sea</dt><dd>${Math.floor(p.age) + 1}</dd><dt>Body temperature</dt><dd>${p.Tb.toFixed(1)} °C (water ${(OCN.Tw ?? p.Tb).toFixed(1)} °C)</dd>
       <dt>Shell</dt><dd>${shell > .85 ? 'Clean' : shell > .55 ? 'A little algae' : shell > .3 ? 'Fouled: algae and barnacles' : 'Heavily fouled'}</dd>
-      <dt>Distance</dt><dd>${Math.round(p.dist).toLocaleString()} km</dd><dt>Meals</dt><dd>${OCN.eaten || 0}</dd></dl></section>
+      <dt>Deepest dive</dt><dd>${Math.round(p.maxD || 0)} m (you can reach about ${Math.round(diveLimits(p).m)} m; usual ${Math.round(diveLimits(p).r)} m)</dd><dt>Distance</dt><dd>${Math.round(p.dist).toLocaleString()} km</dd><dt>Meals</dt><dd>${OCN.eaten || 0}</dd></dl></section>
     <section><h3>Species <span class="jc">${ids.length} found · ${ids.filter(i => J[i].heard).length} heard</span></h3>
       ${ids.length ? `<ul class="jlist">${ids.map(card).join('')}</ul>` : '<p class="jm">Nothing yet. Animals you see, and animals you hear with Listen mode, will appear here.</p>'}</section>
     <section><h3>Places</h3>${(OCN.disc || []).length ? `<ul class="jplaces">${OCN.disc.map(d => `<li>${esc(d.n)}</li>`).join('')}</ul>` : '<p class="jm">Explore to discover wrecks, arches, vents and cleaning stations.</p>'}</section>`;

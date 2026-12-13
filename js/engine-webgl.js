@@ -282,7 +282,7 @@ function postSize(P,W,H){if(P.w===W&&P.h===H)return true;P.w=W;P.h=H;const hw=Ma
   gl.bindFramebuffer(gl.FRAMEBUFFER,P.fbb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,P.b,0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);return P.ok}
 /* call before drawing the scene: returns true if the frame now renders off-screen */
-export function postBegin(W,H){if(window.__tvOff)return false;const P=postInit();if(!P||!postSize(P,W,H)){if(P)P.ok=false;return false}gl.bindFramebuffer(gl.FRAMEBUFFER,P.fb);gl.viewport(0,0,W,H);return true}
+export function postBegin(W,H){if($s.eyes==='human')return false;const P=postInit();if(!P||!postSize(P,W,H)){if(P)P.ok=false;return false}gl.bindFramebuffer(gl.FRAMEBUFFER,P.fb);gl.viewport(0,0,W,H);return true}
 /* blur by distance from the eye and draw to the screen. near/far: the projection; f0..f1: distance from sharp to fully blurred; px: blur radius (screen px) */
 export function postEnd(near,far,f0,f1,px){const P=G3.post,W=P.w,H=P.h,hw=Math.max(1,W>>1),hh=Math.max(1,H>>1);
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(false);
@@ -296,7 +296,7 @@ export function postEnd(near,far,f0,f1,px){const P=G3.post,W=P.w,H=P.h,hw=Math.m
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,G3.stex);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);
   gl.enable(gl.DEPTH_TEST);gl.depthMask(true)}
 /* turtle vision settings for the frame: on, dim-light amount, and the species' filters */
-export function turtleVision(on,dim){if(window.__tvOff)on=false;const sp=$s.B&&$s.B.species;G3.tv=on?[1,clamp(dim,0,1),sp==='Leatherback'?.28:0,sp==='Green turtle'?0:.22]:[0,0,0,0];return G3.tv}
+export function turtleVision(on,dim){if($s.eyes==='human')on=false;const sp=$s.B&&$s.B.species;G3.tv=on?[1,clamp(dim,0,1),sp==='Leatherback'?.28:0,sp==='Green turtle'?0:.22]:[0,0,0,0];return G3.tv}
 export function part(m,Pn,lx,ly,lz,ry,rx,rz,sx,sy,sz,tint,em,a){
   const n=child(Pn,lx,ly,lz,ry,rx,rz),R=n.R,M=G3.M,NM=G3.NM,s=[sx,sy,sz];
   for(let c=0;c<3;c++){for(let r=0;r<3;r++){M[c*4+r]=R[r*3+c]*s[c];NM[c*3+r]=R[r*3+c]/s[c]}M[c*4+3]=0}
@@ -328,8 +328,12 @@ export function ocInitGL(){
         c=mix(outside,sky,win)+vec3(.7,.95,.95)*exp(-pow((cw-.65)*45.,2.))*.3;c=mix(c,uFog,(1.-exp(-pow(uFog2*d,2.)))*.85);a=1.-win*.42*exp(-pow(uFog2*d*1.2,2.));}
       else{vec3 r=reflect(v,n);float fr=.02+.98*pow(1.-max(dot(-v,n),0.),5.);vec3 sky=mix(uFog,uSkyC,clamp(r.y*2.,0.,1.));c=mix(uWater,sky,fr)+uSun*pow(max(dot(r,uL),0.),300.)*8.;a=mix(.8,1.,fr);c=mix(c,uFog,1.-exp(-.00022*d));}
       gl_FragColor=vec4(tonemap(c),a);}`);
-  G3.pts=G3.prog(`attribute vec3 aP;uniform mat4 uVP;uniform vec3 uCam;varying float vA;void main(){vec3 p=mod(aP-uCam,800.)-400.;gl_Position=uVP*vec4(p,1.);gl_PointSize=clamp(260./max(gl_Position.w,1.),1.,5.);vA=(1.-smoothstep(150.,400.,length(p)))*.5;}`,
-    `precision mediump float;varying float vA;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(.85,.92,.9,vA*(1.-d*2.));}`);
+  /* marine snow; in the dark deep some of it is bioluminescent plankton that flashes blue-green */
+  G3.pts=G3.prog(`attribute vec3 aP;uniform mat4 uVP;uniform vec3 uCam;uniform float uLit,uBio,uTf;varying float vA,vG;void main(){vec3 p=mod(aP-uCam,800.)-400.;gl_Position=uVP*vec4(p,1.);
+      float sd=fract(sin(dot(aP,vec3(12.9898,78.233,37.719)))*43758.5453),fl=pow(max(sin(uTf*(.7+sd*1.6)+sd*60.),0.),24.)*step(.55,sd);vG=fl*uBio;
+      gl_PointSize=clamp(260./max(gl_Position.w,1.),1.,5.)*(1.+vG*1.5);vA=(1.-smoothstep(150.,400.,length(p)))*.5;}`,
+    `precision mediump float;varying float vA,vG;uniform float uLit;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;float a=(1.-d*2.);
+      gl_FragColor=vec4(mix(vec3(.85,.92,.9)*uLit,vec3(.35,1.,.9),min(1.,vG*2.)),min(1.,vA*a*(uLit+vG*3.)));}`);
   {const P=[],I=[],N=72;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u=i/N*2-1,v=j/N*2-1;P.push(Math.sign(u)*u*u*9000,0,Math.sign(v)*v*v*9000)}for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;I.push(a,b,a+1,b,b+1,a+1)}G3.osm=G3.mk(P,null,I);G3.perm.push(G3.osm)}
   {const P=[];for(let i=0;i<500;i++)P.push(Math.random()*800,Math.random()*800,Math.random()*800);G3.ptb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,G3.ptb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(P),gl.STATIC_DRAW)}
   {const b=batch();addTo(b,BOXR||(prims(),BOXR),{col:WHITE,mat:0});G3.rayM=bake(b);G3.perm.push(...G3.rayM)}

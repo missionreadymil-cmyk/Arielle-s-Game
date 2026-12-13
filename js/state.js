@@ -16,3 +16,7 @@ export const $s = {
   ODRIFT:false,
   last:performance.now()
 };
+
+/* 'turtle' or 'human' eyes, remembered between visits */
+let eyes0='turtle';try{eyes0=localStorage.getItem('ft_eyes')||'turtle'}catch(e){}
+$s.eyes=eyes0;
