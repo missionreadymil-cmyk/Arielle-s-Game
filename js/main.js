@@ -10,6 +10,7 @@ import { draw2D, render3D } from './beach-render.js';
 import { ocEat, ocLoad, ocRest, ocSave, ocStart, ocUpdate } from './turtle-biology.js';
 import { journalClose, journalOpen } from './journal.js';
 import { styleClose, styleOpen } from './style.js';
+import { xrInit, xrStart } from './xr.js';
 import { stageOf } from './turtle-biology.js';
 import { WM, ocHud, ocRender, wmClose, wmDraw, wmOpen, wmPick } from './render-ocean.js';
 
@@ -165,19 +166,27 @@ function hud(){
   const alive=$s.S.sibs.filter(s=>s.alive).length;$('sibs').textContent=`Siblings ${alive}/${$s.B.sib}`;
 }
 /* last -> state.js ($s) */
+/* one frame = update the world, then draw it (VR draws once per eye), then update the HUD */
+export function frameUpdate(dt){
+  if($s.phase==='ocean')ocUpdate(dt);
+  else if($s.phase==='ostyle'){$s.styleA=($s.styleA||0)+dt*.35;OCN.t+=dt}
+  else if($s.S&&$s.phase!=='menu'&&($s.phase==='play'||$s.phase==='intro'||$s.phase==='won'||$s.phase==='lost'))update($s.phase==='won'||$s.phase==='lost'?dt*.5:dt);
+}
+export function frameRender(){
+  if($s.phase==='ocean'||$s.phase==='opause'||$s.phase==='odead'||$s.phase==='ostyle')ocRender();
+  else if($s.phase==='omap'||$s.phase==='ojournal'){}
+  else if($s.S&&$s.phase!=='menu'){if((view==='eye'||$s.XRT)&&G3.ok)render3D();else draw2D()}
+}
+export function frameHud(){
+  if($s.phase==='ocean')ocHud();
+  else if($s.S&&$s.phase!=='menu'&&$s.phase!=='won'&&$s.phase!=='lost'&&!/^o/.test($s.phase))hud();
+}
 function loop(now){
   const dt=clamp((now-$s.last)/1000,0,.033);$s.last=now;
-  if($s.phase==='ocean'){ocUpdate(dt);ocRender();ocHud()}
-  else if($s.phase==='opause'||$s.phase==='odead')ocRender();
-  else if($s.phase==='omap'||$s.phase==='ojournal'){}
-  else if($s.phase==='ostyle'){$s.styleA=($s.styleA||0)+dt*.35;OCN.t+=dt;ocRender()}
-  else if($s.S&&$s.phase!=='menu'){
-    if($s.phase==='play'||$s.phase==='intro'||$s.phase==='won'||$s.phase==='lost')update($s.phase==='won'||$s.phase==='lost'?dt*.5:dt);
-    if(view==='eye'&&G3.ok)render3D();else draw2D();
-    if($s.phase!=='won'&&$s.phase!=='lost')hud();
-  }
+  /* while a VR headset session runs, the headset drives frames (see xr.js) */
+  if(!$s.XR){frameUpdate(dt);frameRender();frameHud()}
   requestAnimationFrame(loop);
 }
-glInit();renderCh2();
+glInit();renderCh2();xrInit();$('vrB').onclick=xrStart;$('oVrB').onclick=xrStart;
 requestAnimationFrame(loop);
 window.__ft=()=>({S:$s.S,phase:$s.phase,view,g3:G3.ok,st:$s});

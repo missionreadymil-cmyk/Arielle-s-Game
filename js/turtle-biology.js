@@ -99,6 +99,7 @@ export function ocUpdate(dt){
   let lat=-p.z/UPD,lon=wrapLon(p.x/UPD);
   let ix=0,iy=0;if(keys.ArrowLeft||keys.KeyA)ix-=1;if(keys.ArrowRight||keys.KeyD)ix+=1;if(keys.ArrowUp||keys.KeyW)iy-=1;if(keys.ArrowDown||keys.KeyS)iy+=1;
   if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy);if(d>8){ix=dx/Math.max(d,75);iy=dy/Math.max(d,75)}}
+  if($s.XRIN){ix=$s.XRIN.ix;iy=$s.XRIN.iy}
   {const k=Math.min(1,dt*5);p.six=(p.six||0)+(ix-(p.six||0))*k;p.siy=(p.siy||0)+(iy-(p.siy||0))*k;ix=Math.abs(p.six)<.02?0:p.six;iy=Math.abs(p.siy)<.02?0:p.siy}
   const atSurf=p.y>-14,[cu,cv]=currentAt(lat,lon),curK=40*Math.exp(p.y/700);
   const fl0=floorY(p.x,p.z),nearFloor=p.y-fl0<p.size*3+60,dRealP=localToReal(p.y);

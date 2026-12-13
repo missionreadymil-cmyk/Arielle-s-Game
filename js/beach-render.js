@@ -3,6 +3,7 @@
 import { $s } from './state.js';
 import { CRABS, FIN, NEST, SHORE, SURF, TAU, WW, XMAX, XMIN, angDiff, clamp, rnd, sstep } from './config.js';
 import { BOXR, G3, LEAF, ROOT, SPHL, TUBE, WHITE, addTo, bake, batch, bindMesh, ctx, deform, gl, glc, lin, loft, lookAt, mat4mul, mixc, node, normals, ortho, part, persp, prims, ring, rot3, smooth, useProg, postBegin, postEnd, turtleVision } from './engine-webgl.js';
+import { axesView, skyFrame, xrEye, xrProj } from './xr.js';
 import { birdKinds, mBird, mClaw, mCrab, mDactyl, mFish, mFlipper, mLog, mMammal, mSarg, mTurtle } from './meshes.js';
 import { L, SPX, SX0, SXW, SZ0, sandC, sandPat, shoreY, terrH, waterL, waveH } from './beach.js';
 import { ch, cw, dpr, joy, scale } from './main.js';
@@ -318,14 +319,17 @@ function drawCasters(){
 export function render3D(){
   if(!gl)return;
   if(G3.built!==$s.S.t0)build3D();
-  const t=$s.S.t,p=$s.S.p,W=glc.width,Hh=glc.height,night=$s.B.night,sy=shoreY(t),wl=waterL(t),swim=p.y>sy+4;
+  const XT=$s.XRT,t=$s.S.t,p=$s.S.p,W=XT?XT.vp[2]:glc.width,Hh=XT?XT.vp[3]:glc.height,night=$s.B.night,sy=shoreY(t),wl=waterL(t),swim=p.y>sy+4;
   const ca=Math.cos(p.a),sa=Math.sin(p.a),k=$s.B.big?1.25:1,hx=p.x+ca*9*k,hz=p.y+sa*9*k;let ey;
   if(swim)ey=Math.max(terrH(hx,hz)+1.6,wl+waveH(hx,hz,t)+1.3);
   else ey=terrH(hx,hz)+2.8*k+(p.mv?Math.abs(Math.sin(p.ph*14))*.3:0);
   if(!swim)ey=terrH(hx,hz)+.9+(ey-terrH(hx,hz)-.9)*p.me;
   const shx=$s.S.shake>0?rnd(-1,1)*$s.S.shake*4:0,roll=swim?Math.sin(t*2.2+p.y*.045)*.05:(p.mv?Math.sin(p.ph*14)*.022:0),pitch=swim?-.02:-.06+(1-p.me)*.3;
-  const eye=[hx-ca*2+shx*-sa,ey,hz-sa*2+shx*ca],fwd=[ca*Math.cos(pitch),Math.sin(pitch),sa*Math.cos(pitch)],up=[-sa*Math.sin(roll),Math.cos(roll),ca*Math.sin(roll)];
-  const fov=1.15,as=W/Hh,V=lookAt(eye,[eye[0]+fwd[0],eye[1]+fwd[1],eye[2]+fwd[2]],up),VP=mat4mul(persp(fov,as,.3,1800),V.m);
+  let eye=[hx-ca*2+shx*-sa,ey,hz-sa*2+shx*ca];const fwd=[ca*Math.cos(pitch),Math.sin(pitch),sa*Math.cos(pitch)],up=[-sa*Math.sin(roll),Math.cos(roll),ca*Math.sin(roll)];
+  /* in VR: the headset eye rides at the hatchling's eye; a real metre of head movement is about 35 beach units (hatchling-sized) */
+  const rigO=eye.slice(),XE=XT?xrEye(rigO,35*k):null;if(XE)eye=XE.E;
+  const fov=1.15,as=W/Hh,V=XE?axesView(XE.x,XE.y,XE.z,eye):lookAt(eye,[eye[0]+fwd[0],eye[1]+fwd[1],eye[2]+fwd[2]],up),VP=mat4mul(XT?xrProj(XT.P,.3,1800):persp(fov,as,.3,1800),V.m);
+  const SF=XT?skyFrame(V,XT.P):{F:V.z.map(v=>-v),tx:Math.tan(fov/2)*as,ty:Math.tan(fov/2)},cC=XE?-XE.z[0]:ca,cS=XE?-XE.z[2]:sa;
   const L3=night?{L:[.12,.34,.93],LC:[.34,.4,.58],sky:[.03,.045,.09],gnd:[.012,.01,.009],fog:lin($s.B.sky[1],.3),top:lin($s.B.sky[0],.22),fd:.0026,exp:3.2}
                :{L:[.3,.5,.81],LC:[2.4,2.1,1.7],sky:[.2,.28,.45],gnd:[.1,.08,.055],fog:lin($s.B.sky[1],.8),top:lin($s.B.sky[0],.9),fd:.0006,exp:.72};
   const ll=Math.hypot(...L3.L);L3.L=L3.L.map(v=>v/ll);
@@ -337,14 +341,14 @@ export function render3D(){
   const LV=lookAt([sc[0]+L3.L[0]*420,sc[1]+L3.L[1]*420,sc[2]+L3.L[2]*420],sc,[0,1,0]),LVP=mat4mul(ortho(-135,135,-135,135,60,900),LV.m);
   gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
   $s.curProg=null;$s.curMesh=null;
-  if(G3.shadow){gl.bindFramebuffer(gl.FRAMEBUFFER,G3.sfb);gl.viewport(0,0,G3.SZ,G3.SZ);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    useProg(G3.dep);gl.uniformMatrix4fv(G3.dep.u.uLVP,false,LVP);G3.depth=true;G3.cull=(x,z,r)=>Math.hypot(x-scx,z-scz)<195+r;drawCasters();G3.depth=false;gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+  if(G3.shadow&&(!XT||XT.first)){if(XT)gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,G3.sfb);gl.viewport(0,0,G3.SZ,G3.SZ);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    useProg(G3.dep);gl.uniformMatrix4fv(G3.dep.u.uLVP,false,LVP);G3.depth=true;G3.cull=(x,z,r)=>Math.hypot(x-scx,z-scz)<195+r;drawCasters();G3.depth=false;gl.bindFramebuffer(gl.FRAMEBUFFER,XT?XT.fb:null);if(XT){gl.enable(gl.SCISSOR_TEST);gl.viewport(...XT.vp)}}
   /* draw off-screen so the short-sighted blur can be applied */
-  const post=postBegin(W,Hh);if(!post)gl.viewport(0,0,W,Hh);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const post=!XT&&postBegin(W,Hh);if(!post&&!XT)gl.viewport(0,0,W,Hh);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   /* sky */
   useProg(G3.sky);const su=G3.sky.u;gl.uniform4fv(su.uTV,TV);
   gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
-  gl.uniform3fv(su.uR,V.x);gl.uniform3fv(su.uU,V.y);gl.uniform3fv(su.uF,V.z.map(v=>-v));gl.uniform2f(su.uTan,Math.tan(fov/2)*as,Math.tan(fov/2));
+  gl.uniform3fv(su.uR,V.x);gl.uniform3fv(su.uU,V.y);gl.uniform3fv(su.uF,SF.F);gl.uniform2f(su.uTan,SF.tx,SF.ty);
   gl.uniform3fv(su.uTop,L3.top);gl.uniform3fv(su.uHor,L3.fog);gl.uniform3fv(su.uMoon,L3.L);gl.uniform3fv(su.uLC,L3.LC);gl.uniform1f(su.uNight,night?1:0);gl.uniform3fv(su.uGlow,[1.2,.55,.18]);gl.uniform1f(su.uGlowAmt,$s.B.lights?.25:0);gl.uniform1f(su.uExp,L3.exp);gl.uniform1f(su.uTf,t);
   gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,G3.stex);gl.activeTexture(gl.TEXTURE0);
@@ -359,7 +363,7 @@ export function render3D(){
     gl.uniform1f(G3.ter.u.uWetHi,G3.wetHi);gl.uniform1f(G3.ter.u.uDryT,G3.dryT)}bindMesh(G3.terrain);gl.drawElements(gl.TRIANGLES,G3.terrain.n,gl.UNSIGNED_SHORT,0);
   /* objects */
   useProg(G3.obj);setL(G3.obj);
-  G3.cull=(x,z,r)=>{const dx=x-eye[0],dz=z-eye[2];return dx*dx+dz*dz<1000*1000&&dx*ca+dz*sa>-r-14};
+  G3.cull=(x,z,r)=>{const dx=x-eye[0],dz=z-eye[2];return dx*dx+dz*dz<1000*1000&&dx*cC+dz*cS>-r-14-(XE?60:0)};
   part(G3.duneS,ROOT,0,0,0,0,0,0,1,1,1);
   drawCasters();
   for(const q of $s.S.parts)if(G3.cull(q.x,q.y,5)){const h=(q.y>sy?wl+waveH(q.x,q.y,t):terrH(q.x,q.y))+q.z*.12;part(SPHLm(),node(q.x,h,q.y),0,0,0,0,0,0,q.r*.45,q.r*.45,q.r*.45,lin(q.col),.2,clamp(q.life*2,0,1))}
@@ -375,6 +379,8 @@ export function render3D(){
   gl.depthMask(true);
   /* hatchlings are very short-sighted on land: sharp within ~30 cm, a soft diffuse image by a few metres */
   if(post)postEnd(.3,1800,30,420,Hh*.016);
+  G3.cam=XT?{VP,E:eye,rel:false,origin:rigO,S:35*k}:null;
+  if(XT)return;
   /* 2D overlay: danger arrows, vignette, joystick, hit flash */
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);
   const threats=[];

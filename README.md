@@ -11,6 +11,17 @@ Start as a hatchling on one of six real nesting beaches (Tortuguero, Archie Carr
 
 Controls: drag (or WASD / arrow keys) to steer · **Dash** for a burst · **Eat** (E) · **Drift** (F) · **Sleep** under a ledge (R) · **Listen** with the hydrophone (L) · **Journal** (J) · **Turtle eyes / Human eyes** (T) · **Style** (C) · camera **Eyes / Behind / Orbit** (V), zoom with + / − / wheel / pinch · **Map** (M).
 
+## VR
+
+First Tide runs in VR through WebXR, the browser's built-in VR support (Meta Quest Browser, Apple Vision Pro Safari, PC VR in Chrome/Edge), with no install. Tap **VR** on the beach or in the ocean.
+
+- You are turtle-sized: head movement and eye spacing are scaled to the turtle's head, so a hatchling's world looms 5-8x larger than yours.
+- Comfort: the view only turns when you turn your head. The turtle swims toward where you look; the thumbsticks snap-turn 30°.
+- Controls: right trigger = dash (or crawl on the beach), A = eat, B = drift, right grip = sleep, X = listen, Y = turtle/human eyes, left trigger = camera. Left stick forward also crawls on the beach.
+- A floating status panel below your view shows food, air, health, energy, depth and tips.
+- WebXR needs a secure (https) page. When embedding the game in another site (e.g. the Mission Ready Arcade), the iframe needs `allow="xr-spatial-tracking"`, or the VR button stays hidden.
+- Not yet in VR: the short-sighted blur in air, and the 2D map, journal and style screens.
+
 ## Life in the ocean
 
 - **A turtle for life:** turtle time runs at 1.5× real time on the real calendar, so your turtle keeps growing between visits (its needs pause while the game is closed). Growth follows real size-at-age data: a green turtle is ~30 cm at 2-3 years and matures around 30 years; ridleys and leatherbacks mature faster. A full life can last decades.
@@ -51,6 +62,7 @@ js/turtle-biology.js  the player turtle: save/load, start, stroke physics, buoya
                       shell fouling + cleaning, sleep, breath, hunger, energy, eating, injury
 js/journal.js         Field Journal: species seen/heard, places, turtle record
 js/style.js           turtle styling: shell designs, species palettes, look codes, style screen
+js/xr.js              VR: WebXR session, per-eye cameras at turtle scale, gaze steering, controllers, floating status panel
 js/render-ocean.js    ocean frame, cameras, creature + player drawing, ocean HUD, world map
 tools/build-single.mjs  rebuilds first-tide-single.html from the modules (node tools/build-single.mjs)
 ```

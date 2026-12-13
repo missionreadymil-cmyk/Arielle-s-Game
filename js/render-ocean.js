@@ -8,6 +8,7 @@ import { AC, SND, bedSet, snd } from './audio-vox.js';
 import { CS, OCN, WD, biomeAt, currentAt, depthAt, floorY, localToReal, placeName, regionAt } from './world-ocean.js';
 import { STAGES, diveLimits, fmtAge, fmtLL, stageOf } from './turtle-biology.js';
 import { lookReset, lookUniforms } from './style.js';
+import { axesView, oceanRig, skyFrame, xrEye, xrProj } from './xr.js';
 const PINGC={whistle:[.4,1,1],clicks:[.4,1,1],squawk:[.4,1,1],dBlow:[.4,1,1],orca:[1,.55,.9],humpSong:[.75,.6,1],humpCall:[.75,.6,1],hBlow:[.75,.6,1],shrimp:[1,.88,.4],bark:[1,.7,.45],dugong:[.6,1,.6]};
 const pingCol=k=>PINGC[k]||[.6,1,.7];
 const smoothstep2=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
@@ -26,10 +27,14 @@ function ocCamera(){
   return {E,f}
 }
 export function ocRender(){
-  const W=glc.width,Hh=glc.height,p=$s.OP,t=OCN.t;gl.viewport(0,0,W,Hh);
-  const {E,f}=ocCamera(),under=E[1]<0,lat=-p.z/UPD,lon=wrapLon(p.x/UPD),al=Math.abs(lat);
-  const fwd=$s.OCAM==='eye'&&$s.phase!=='ostyle'?f:[p.x-E[0],p.y-E[1]+p.size-($s.phase==='ostyle'?Math.hypot(p.x-E[0],p.z-E[2])*.62:0),p.z-E[2]],fl=Math.hypot(...fwd),fn=fwd.map(v=>v/fl);
-  const eyeCam=$s.OCAM==='eye'&&$s.phase!=='ostyle',fov=eyeCam?1.35:1.15,as=W/Hh,V=lookAt([0,0,0],fn,[0,1,0]),VP=mat4mul(persp(fov,as,.4,14000),V.m);
+  const XT=$s.XRT,W=XT?XT.vp[2]:glc.width,Hh=XT?XT.vp[3]:glc.height,p=$s.OP,t=OCN.t;if(!XT)gl.viewport(0,0,W,Hh);
+  /* in VR the camera is the headset eye, riding at the turtle's own eye position */
+  const rig=XT?oceanRig():null,XE=XT?xrEye(rig.o,rig.S):null;
+  let {E,f}=ocCamera();if(XE){E=XE.E;f=XE.z.map(v=>-v)}
+  const under=E[1]<0,lat=-p.z/UPD,lon=wrapLon(p.x/UPD),al=Math.abs(lat);
+  const fwd=XE||($s.OCAM==='eye'&&$s.phase!=='ostyle')?f:[p.x-E[0],p.y-E[1]+p.size-($s.phase==='ostyle'?Math.hypot(p.x-E[0],p.z-E[2])*.62:0),p.z-E[2]],fl=Math.hypot(...fwd),fn=fwd.map(v=>v/fl);
+  const eyeCam=!!XE||($s.OCAM==='eye'&&$s.phase!=='ostyle'),fov=eyeCam?1.35:1.15,as=W/Hh,V=XE?axesView(XE.x,XE.y,XE.z,[0,0,0]):lookAt([0,0,0],fn,[0,1,0]),PM=XT?xrProj(XT.P,.4,14000):persp(fov,as,.4,14000),VP=mat4mul(PM,V.m);
+  const SF=XT?skyFrame(V,XT.P):{F:V.z.map(v=>-v),tx:Math.tan(fov/2)*as,ty:Math.tan(fov/2)};
   const warm=al<25?1:al<40?.55:.15,surfC=mixc(lin('#1d7a90'),lin('#2a9fb2'),warm),deepC=lin('#05233a'),depthE=Math.max(0,-E[1]);
   SND.lis={x:E[0],y:E[1],z:E[2],yaw:Math.atan2(fn[2],fn[0]),under,upm:100,map:false};
   if(AC&&(OCN.bedT=(OCN.bedT||0)-1)<=0){OCN.bedT=12;const dm=depthE/100,dR=depthAt(lat,lon),bio=biomeAt(lat,lon,dR),hf=Math.max(1,(E[1]-floorY(E[0],E[2]))/100);
@@ -45,7 +50,7 @@ export function ocRender(){
   /* Beer-Lambert absorption coefficients per metre (red goes first), exp2 haze from suspended particles, and how deep the eye is in real metres */
   const ABS=[.45,.12,.05],fog2=under?.00034+murk*.0005:0,camD=under?localToReal(E[1]):0;
   /* through the turtle's eyes: its colour vision, switching to dim-light vision as sunlight fades with depth; short-sighted above water */
-  const eyeV=eyeCam,TV=turtleVision(true,smoothstep2(35,220,camD)),post=eyeV&&!under&&postBegin(W,Hh);
+  const eyeV=eyeCam,TV=turtleVision(true,smoothstep2(35,220,camD)),post=eyeV&&!under&&!XT&&postBegin(W,Hh);
   /* daylight fades with depth: about 1% is left at 100 m in clear ocean, little beyond 200 m and none below 1,000 m.
      Murky coastal water dims faster. Eyes adapt (cube-root response), and turtle eyes work in dimmer light than ours */
   /* perceived brightness after the eye adapts: clear and blue through the top few tens of metres, dusky by ~200 m, near black past ~600 m */
@@ -53,7 +58,7 @@ export function ocRender(){
   gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
   gl.clearColor(...fogC.map(v=>Math.pow(Math.min(1,v*1.2*adapt),1/2.2)),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);$s.curProg=null;$s.curMesh=null;
   {useProg(G3.sky);const su=G3.sky.u;gl.uniform4fv(su.uTV,TV);gl.uniform1f(su.uUnderS,under?1:0);gl.uniform1f(su.uDim,under?adapt:1);gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
-    gl.uniform3fv(su.uR,V.x);gl.uniform3fv(su.uU,V.y);gl.uniform3fv(su.uF,V.z.map(v=>-v));gl.uniform2f(su.uTan,Math.tan(fov/2)*as,Math.tan(fov/2));
+    gl.uniform3fv(su.uR,V.x);gl.uniform3fv(su.uU,V.y);gl.uniform3fv(su.uF,SF.F);gl.uniform2f(su.uTan,SF.tx,SF.ty);
     gl.uniform3fv(su.uTop,lin('#3a7cc8'));gl.uniform3fv(su.uHor,fogC);gl.uniform3fv(su.uMoon,L);gl.uniform3fv(su.uLC,LC);gl.uniform1f(su.uNight,0);gl.uniform1f(su.uGlowAmt,0);gl.uniform1f(su.uExp,.8);gl.uniform1f(su.uTf,t);
     gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true)}
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,G3.stex);gl.activeTexture(gl.TEXTURE0);
@@ -93,14 +98,14 @@ export function ocRender(){
     if(OCN.pp&&OCN.pp.length){const D=G3.ppData;let n=0;
       for(const q of OCN.pp){if(n>=1400)break;const x=q.x-E[0],y=q.y-E[1],z=q.z-E[2];if(x*x+y*y+z*z>9e6)continue;const o=n*7,u=q.t/q.T;
         D[o]=x;D[o+1]=y;D[o+2]=z;D[o+3]=q.s;D[o+4]=q.a*(q.k===0?1-u*u:Math.min(1,q.t*4)*(1-u));D[o+5]=q.k;D[o+6]=q.w;n++}
-      if(n){useProg(G3.pp);const pu=G3.pp.u;gl.uniformMatrix4fv(pu.uVP,false,VP);gl.uniform1f(pu.uPx,Hh/(2*Math.tan(fov/2)));gl.uniform1f(pu.uFog2,fog2);
+      if(n){useProg(G3.pp);const pu=G3.pp.u;gl.uniformMatrix4fv(pu.uVP,false,VP);gl.uniform1f(pu.uPx,Hh*PM[5]/2);gl.uniform1f(pu.uFog2,fog2);
         const aD=G3.ppAD??(G3.ppAD=gl.getAttribLocation(G3.pp.p,'aD'));
         gl.bindBuffer(gl.ARRAY_BUFFER,G3.ppB);gl.bufferData(gl.ARRAY_BUFFER,D.subarray(0,n*7),gl.DYNAMIC_DRAW);
         gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(aD);gl.vertexAttribPointer(aD,4,gl.FLOAT,false,28,12);$s.curMesh=null;
         gl.drawArrays(gl.POINTS,0,n);gl.disableVertexAttribArray(aD)}}
     /* volumetric light shafts: sunlight refracted at the surface (Snell, n=1.33) scattering in the water; strongest looking towards the sun, fading with depth */
     {const amt=1.05*Math.exp(-camD/12)*(1-murk*.5)*adapt;if(amt>.01){const sn=[-L[0]/1.33,-L[1],-L[2]/1.33],sl=Math.hypot(...sn);
-      useProg(G3.rays);const ru=G3.rays.u;gl.uniform3fv(ru.uR,V.x);gl.uniform3fv(ru.uU,V.y);gl.uniform3fv(ru.uF,V.z.map(v=>-v));gl.uniform2f(ru.uTan,Math.tan(fov/2)*as,Math.tan(fov/2));
+      useProg(G3.rays);const ru=G3.rays.u;gl.uniform3fv(ru.uR,V.x);gl.uniform3fv(ru.uU,V.y);gl.uniform3fv(ru.uF,SF.F);gl.uniform2f(ru.uTan,SF.tx,SF.ty);
       gl.uniform3fv(ru.uS,sn.map(v=>v/sl));gl.uniform3fv(ru.uLC,LC);gl.uniform1f(ru.uTf,t);gl.uniform1f(ru.uAmt,amt);
       gl.disable(gl.DEPTH_TEST);gl.blendFunc(gl.ONE,gl.ONE);gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
       gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}}
@@ -114,7 +119,9 @@ export function ocRender(){
   gl.disable(gl.BLEND);gl.depthMask(true);
   /* head out of the water: the same rigid lens that focuses underwater leaves the turtle short-sighted in air */
   if(post)postEnd(.4,14000,60,1500,Hh*.014);
-  if(eyeCam){gl.clear(gl.DEPTH_BUFFER_BIT);useProg(G3.obj);setO(G3.obj);gl.uniformMatrix4fv(G3.obj.u.uVP,false,mat4mul(persp(2.05,as,.02,500),V.m));drawPlayerTurtle(R,true)}
+  if(eyeCam){gl.clear(gl.DEPTH_BUFFER_BIT);useProg(G3.obj);setO(G3.obj);gl.uniformMatrix4fv(G3.obj.u.uVP,false,mat4mul(XT?xrProj(XT.P,.02,500):persp(2.05,as,.02,500),V.m));drawPlayerTurtle(R,true)}
+  G3.cam=XT?{VP,E,rel:true,origin:rig.o,S:rig.S}:null;
+  if(XT)return;
   /* overlay */
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);
   for(const e of OCN.ents)if(e.chasing){const dx=e.x-p.x,dz=e.z-p.z,rel=angDiff(Math.atan2(dz,dx),p.yaw);if(Math.abs(rel)<.45&&$s.OCAM==='eye')continue;

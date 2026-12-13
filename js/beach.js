@@ -152,6 +152,7 @@ export function update(dt){
     let ix=0,iy=0;
     if(keys.ArrowLeft||keys.KeyA)ix-=1;if(keys.ArrowRight||keys.KeyD)ix+=1;if(keys.ArrowUp||keys.KeyW)iy-=1;if(keys.ArrowDown||keys.KeyS)iy+=1;
     if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy);if(d>8){ix=dx/Math.max(d,70);iy=dy/Math.max(d,70)}}
+    if($s.XRIN){ix=$s.XRIN.ix;iy=$s.XRIN.iy}
     if(view==='eye'){const k=Math.min(1,dt*6);p.six=(p.six||0)+(ix-(p.six||0))*k;ix=Math.abs(p.six)<.02?0:p.six}
     const wet=p.y>sy,deep=p.y>SURF;
     let spd=(deep?125:wet?84:72)*($s.B.big?1.08:1);
