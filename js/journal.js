@@ -34,7 +34,7 @@ export function journalTick(dt) {
   if (!OCN.onHeard) OCN.onHeard = (src, kind) => jLog(src, 'heard', kind);
   OCN.jT = (OCN.jT || 0) - dt; if (OCN.jT > 0) return; OCN.jT = .5;
   const p = $s.OP, fx = Math.cos(p.yaw), fz = Math.sin(p.yaw);
-  for (const e of OCN.ents) {
+  for (const e of OCN.ents.concat(OCN.res || [])) {
     const pts = e.mem && e.mem.length ? e.mem : [e];
     for (const m of pts) {
       const dx = m.x - p.x, dy = m.y - p.y, dz = m.z - p.z, d = Math.hypot(dx, dy, dz), reach = 700 + e.sp.L * 3;

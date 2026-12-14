@@ -341,6 +341,7 @@ export function giantKelp(c, x, y, z, s, R0) {
     for (let k = 1; k <= nb; k++) { const t = k * step / top, p = path(t); blade(p, (k % 2 ? 0 : Math.PI) + cd + (R() - .5) * 1.2, (55 + R() * 30) * s); }
     for (let k = 1; k <= 5; k++) { const t = k / 5, p = [e[0] + Math.cos(cd + si) * cl * t, surf + 14 - t * 8, e[2] + Math.sin(cd + si) * cl * t]; blade(p, cd + si + (k % 2 ? 1.6 : -1.6), (50 + R() * 25) * s); }
     for (let h = 150; h < top; h += 300) { const p = path(h / top); c.food.push([p[0], p[1], p[2], 'kelp', 'giant kelp', 45 * s]); }
+    if (si === 0) addHome(c, 'kelp', x, y, z, 60, { h: top });
   }
 }
 
@@ -349,7 +350,7 @@ export function reefRock(c, x, y, z, r, flat) {
   const { bt, R } = c, s0 = R() * 99, c0 = SC(sfPick(R, ['#7a7062', '#8a7e6a', '#6e6a5c'])), turf = SC(sfPick(R, ['#6a7a3a', '#7a7a42', '#5a6a36'])), pinkc = SC('#c88a90');
   addTo(bt, deform(SPHQ(), (px, py, pz) => { const k = 1 + .45 * (vnoise(px * 1.6 + s0, pz * 1.6 + py * 1.3) - .5) + .22 * (vnoise(px * 4 + s0, py * 4 + pz * 3) - .5); return [px * k, Math.max(py, -.4) * k * (flat || .7), pz * k]; }),
     { t: [x, y + r * .1, z], R: rot3(R() * TAU, 0, 0), s: [r, r * (.6 + R() * .5), r * (.8 + R() * .4)], col: (px, py, pz) => { const n = vnoise(px * .05 + s0, pz * .05); return py > r * .08 ? mixc(c0, n > .62 ? pinkc : turf, .55 + .3 * n) : c0; }, mat: 20 });
-  c.cols.push([x, y + r * .3, z, r * .8]); c.food.push([x, y + r * .5, z, 'algae', 'turf algae', r * .8]);
+  c.cols.push([x, y + r * .3, z, r * .8]); c.food.push([x, y + r * .5, z, 'algae', 'turf algae', r * .8]); addHome(c, 'ledge', x, y, z, r * .85);
   return r * (flat || .7) * .8;
 }
 
@@ -358,8 +359,11 @@ export function burrow(c, x, y, z) {
   const { bt, R } = c, r = 5 + R() * 4;
   addTo(bt, deform(SPHQ(), (px, py, pz) => [px, Math.max(py, 0) * .22, pz]), { t: [x, y - .5, z], s: [r, r, r], col: SC('#c8b898'), mat: 16 });
   addTo(bt, LEAF, { t: [x, y + r * .2, z], s: [r * .28, 1, r * .32], col: SC('#2a241c'), mat: 16 });
-  c.food.push([x, y + 3, z, 'shellfish', 'clams and crabs buried in the sand', r + 6]);
+  c.food.push([x, y + 3, z, 'shellfish', 'clams and crabs buried in the sand', r + 6]); addHome(c, 'burrow', x, y, z, r);
 }
+
+/* homes for the reef's residents (see residents.js): a kind of shelter at a point, with a size */
+export function addHome(c, kind, x, y, z, r, extra) { if (c.homes) c.homes.push(Object.assign({ kind, x, y, z, r }, extra || {})); }
 
 /* ---------- populating a chunk ---------- */
 /* one reef colony, chosen by ocean (Caribbean/Atlantic or Indo-Pacific) and depth, the way real reefs zone */
@@ -372,7 +376,14 @@ export function reefColony(c, x, y, z, atl, dm, host) {
   if (used > B * 1.5) return;
   const R = c.R, W = (atl ? W_ATL : W_IND).filter(w => dm >= (w[2] || 0) && dm <= (w[3] || 999) && (!tight || CHEAP.has(w[0]))), tot = W.reduce((a, w) => a + w[1], 0);
   let k = R() * tot, t = W[0][0]; for (const w of W) { k -= w[1]; if (k <= 0) { t = w[0]; break; } }
-  const s = .8 + R() * .7;
+  const s = .8 + R() * .7, n0 = c.cols.length;
+  sfColonyBuild(c, t, x, y, z, s, atl, host);
+  const col = c.cols.length > n0 ? c.cols[c.cols.length - 1] : null;
+  if (col) { const kind = t === 'table' || t === 'bush' || t === 'stag' || t === 'elk' ? 'branch' : t === 'brain' || t === 'boulder' || t === 'pillar' || t === 'barrel' || t === 'leather' ? 'head' : null; if (kind) addHome(c, kind, col[0], col[1], col[2], col[3]); }
+  if (t === 'anem') addHome(c, 'anem', x, y + 12 * s, z, 15 * s);
+}
+function sfColonyBuild(c, t, x, y, z, s, atl, host) {
+  const R = c.R;
   switch (t) {
     case 'table': return tableCoral(c, x, y, z, s);
     case 'bush': return branchingCoral(c, x, y, z, s, true);
@@ -403,6 +414,7 @@ const shootAt = (c, x, y, z, atl) => { const k = c.R(); if (atl) { if (k < .72) 
 /* lays out a chunk's seabed. at(lx, lz, fn) queues a build at a floor point (fn gets x, y, z); a returns false if too shallow */
 export function seabedLife(c, at, fy, bio, atl, dm, trop, CS, host) {
   const R = c.R;
+  if (bio !== 'deep') for (let i = 0; i < 6; i++) at(R() * CS, R() * CS, (x, y, z) => addHome(c, 'sand', x, y, z, 40));
   if (bio === 'reef') {
     /* patch reefs: a low rocky mound crusted with turf algae, colonies on and around it, sand channels between */
     const np = 5 + Math.floor(R() * 3), spots = [];
@@ -419,12 +431,12 @@ export function seabedLife(c, at, fy, bio, atl, dm, trop, CS, host) {
     for (let i = 0; i < 10; i++) at(R() * CS, R() * CS, (x, y, z) => sandAlga(c, x, y, z, atl));
     if (trop && dm < 25) for (let g = 0; g < 2; g++) { const gx = 200 + R() * (CS - 400), gz = 200 + R() * (CS - 400);
       for (let i = 0; i < 40; i++) { const a = R() * TAU, d = Math.sqrt(R()) * 150; at(gx + Math.cos(a) * d, gz + Math.sin(a) * d, (x, y, z) => shootAt(c, x, y, z, atl)); }
-      at(gx, gz, (x, y, z) => c.food.push([x, y + 15, z, 'grass', 'seagrass', 150])); }
+      at(gx, gz, (x, y, z) => { c.food.push([x, y + 15, z, 'grass', 'seagrass', 150]); addHome(c, 'grass', x, y, z, 60); }); }
   } else if (bio === 'grass') {
     /* meadows are patchy: dense beds with sandy blowouts between them */
     const s0 = R() * 99, dens = (x, z) => vnoise(x * .0016 + s0, z * .0016) * .7 + vnoise(x * .006 + s0, z * .006) * .3;
     for (let i = 0; i < 850; i++) { const x = R() * CS, z = R() * CS; if (dens(x, z) < .42) continue; at(x, z, (qx, qy, qz) => shootAt(c, qx, qy, qz, atl)); }
-    for (let gx = 100; gx < CS; gx += 200) for (let gz = 100; gz < CS; gz += 200) if (dens(gx, gz) > .46) at(gx, gz, (x, y, z) => c.food.push([x, y + 15, z, 'grass', atl ? 'turtle grass' : 'seagrass', 110]));
+    for (let gx = 100; gx < CS; gx += 200) for (let gz = 100; gz < CS; gz += 200) if (dens(gx, gz) > .46) at(gx, gz, (x, y, z) => { c.food.push([x, y + 15, z, 'grass', atl ? 'turtle grass' : 'seagrass', 110]); addHome(c, 'grass', x, y, z, 60); });
     for (let i = 0; i < 12; i++) at(R() * CS, R() * CS, (x, y, z) => sandAlga(c, x, y, z, atl));
     for (let i = 0; i < 3; i++) at(R() * CS, R() * CS, (x, y, z) => (R() < .5 ? brainCoral : boulderCoral)(c, x, y, z, .5 + R() * .4, atl));
     for (let i = 0; i < 3; i++) at(R() * CS, R() * CS, (x, y, z) => reefRock(c, x, y, z, 40 + R() * 50, .6));

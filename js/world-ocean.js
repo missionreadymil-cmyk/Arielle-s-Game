@@ -155,7 +155,7 @@ function chunkFeatures(ch){
   /* placement is decided now (cheap, deterministic); building each object is queued and done a few milliseconds per frame */
   const jobs=[],place=(n,fn,minD,pick)=>{for(let i=0;i<n;i++){const lx=R()*CS,lz=R()*CS,y=fy(lx,lz);if(y>-(minD||80))continue;if(pick)pick(lx,y,lz);jobs.push(()=>fn(lx,y,lz))}};
   /* reefs, meadows, kelp forests and sand, built colony by colony (see seafloor.js); food that turtles really eat is listed as it is built */
-  const food=[],sc={bt,R,cols,food},trop=Math.abs(lat)<30,host=[];
+  const food=[],homes=[],sc={bt,R,cols,food,homes},trop=Math.abs(lat)<30,host=[];
   const at=(lx,lz,fn,minD)=>{lx=clamp(lx,2,CS-2);lz=clamp(lz,2,CS-2);const y=fy(lx,lz);if(y>-(minD||80))return;jobs.push(()=>fn(lx,y,lz))};
   seabedLife(sc,at,fy,bio,atl,d,trop,CS,host);
   if(bio==='sand'||bio==='coldshelf')place(10,(x,y,z)=>rock(bt,R,x,y,z,40+R()*110,cols));
@@ -182,14 +182,15 @@ function chunkFeatures(ch){
     /* built in world coordinates; chunk meshes are stored relative to the chunk corner */
     for(const g of hb.gs){if(!g.I.length)continue;for(let i=0;i<g.P.length;i+=3){g.P[i]-=ch.x0;g.P[i+2]-=ch.z0}bt.gs.push(g)}bt.gs.push({P:[],N:[],C:[],M:[],I:[]});
     for(const c of hc)cols.push([c[0]-ch.x0,c[1],c[2]-ch.z0,c[3]])});
-  ch.job={jobs,i:0,bt,cols,food};
+  ch.bio=bio;ch.job={jobs,i:0,bt,cols,food,homes};
 }
 /* run queued object builds for a chunk within a time budget; bake the mesh when the queue is empty */
 function chunkFeatStep(ch,budget){const J=ch.job,t0=performance.now();
   while(J.i<J.jobs.length){J.jobs[J.i++]();if(performance.now()-t0>budget)return false}
   ch.feat=bake(J.bt);for(const m of ch.feat)G3.owned.pop();ch.cols=J.cols.map(c=>[ch.x0+c[0],c[1],ch.z0+c[2],c[3]]);
   /* food spots in world coordinates; each has a key so grazing it down is remembered while it regrows */
-  ch.food=J.food.map((f,i)=>({x:ch.x0+f[0],y:f[1],z:ch.z0+f[2],kind:f[3],n:f[4],r:f[5]||30,key:ch.ci+','+ch.cj+','+i}));ch.job=null;return true}
+  ch.food=J.food.map((f,i)=>({x:ch.x0+f[0],y:f[1],z:ch.z0+f[2],kind:f[3],n:f[4],r:f[5]||30,key:ch.ci+','+ch.cj+','+i}));
+  ch.homes=J.homes.map(h=>Object.assign(h,{x:ch.x0+h.x,z:ch.z0+h.z}));ch.job=null;return true}
 /* rolling timings for chunk work (read by tests and the debug overlay) */
 const perfNote=(k,t0)=>{const P=OCN.perf=OCN.perf||{};(P[k]=P[k]||[]).push(+(performance.now()-t0).toFixed(1));if(P[k].length>60)P[k].shift()};
 export function chunksUpdate(budget=5){

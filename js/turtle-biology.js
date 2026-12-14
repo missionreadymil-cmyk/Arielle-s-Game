@@ -1,6 +1,7 @@
 /* First Tide - turtle-biology.js
    The player turtle in the ocean: save/load, start, swimming physics, breath, hunger, energy, growth and colour stages, eating and injury. */
 import { $s } from './state.js';
+import { residentsTick } from './residents.js';
 import { $, BEACHES, BEACH_GEO, DIVE, DIVE_HATCH, JUV, REGIONS, SPECIES, TAU, UPD, clamp, esc, rnd, wrapLon } from './config.js';
 import { G3, TUBE, glc, ocInitGL, prims } from './engine-webgl.js';
 import { mFlipper, mTurtle } from './meshes.js';
@@ -240,7 +241,7 @@ export function ocUpdate(dt){
   OCN.saveT-=dt;if(OCN.saveT<=0){OCN.saveT=10;ocSave()}
   chunksUpdate();
   if(!$s.ODRIFT){OCN.spawnT-=dt;if(OCN.spawnT<=0){OCN.spawnT=.35;spawnLife()}}else OCN.ents=OCN.ents.filter(e=>e.dist<2500);
-  updateLife(dt);fxUpdate(dt);ppUpdate(dt);shipsTick(dt);humanTimers(dt);stationsTick(dt);pingsTick(dt);journalTick(dt);
+  updateLife(dt);residentsTick(dt);fxUpdate(dt);ppUpdate(dt);shipsTick(dt);humanTimers(dt);stationsTick(dt);pingsTick(dt);journalTick(dt);
   if(OCN.vents.length&&Math.random()<dt*20){for(const v of OCN.vents)if(Math.hypot(v[0]-p.x,v[2]-p.z)<3000){OCN.bub=OCN.bub||[];OCN.bub.push([v[0]+(Math.random()-.5)*60,v[1],v[2]+(Math.random()-.5)*60,2+Math.random()*4])}}
   if(OCN.bub){for(const b of OCN.bub)b[1]+=(40+b[3]*8)*dt;OCN.bub=OCN.bub.filter(b=>b[1]<-2).slice(-300)}
   if(p.hp<=0)ocDie('hurt');

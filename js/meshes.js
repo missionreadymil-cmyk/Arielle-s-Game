@@ -229,6 +229,15 @@ function fishColor(sp,u,v){
     case 'ytang':if(u>.055&&u<.1&&Math.abs(v)<.14)col=wh;break;
     case 'cleaner':col=v>.05?mixc(top,bel,sstep(.95,.3,u)*.6):bel;if(Math.abs(v-.02)<.08+.22*(1-u)*(1-u))col=dk;if(Math.abs(v-.02)>.08+.22*(1-u)*(1-u)&&Math.abs(v-.02)<.13+.22*(1-u)*(1-u))col=mixc(col,lin('#5aa0f0'),.6);break;
     case 'neongoby':col=top;if(Math.abs(v-.35)<.09&&u>.05)col=lin('#3ad6ff');if(v<-.4)col=mixc(col,lin('#c8ccd0'),.4);break;
+    case 'bicolor':col=mixc(bel,top,sstep(.38,.5,u));if(v>.55&&u<.4)col=mixc(col,top,.4);break;
+    case 'dotty':col=top;if(H(u*28,v*11)>.82&&u>.25)col=lin('#3ab0ff');break;
+    case 'basslet':col=mixc(acc,top,sstep(.42,.56,u));if(u>.8&&Math.abs(v-.3)<.08)col=mixc(col,dk,.6);break;
+    case 'squirrel':if(fr(v*5+.1)<.22)col=mixc(col,wh,.55);if(v<-.5)col=mixc(col,wh,.4);break;
+    case 'humbug':col=bel;for(const b of [.86,.52,.2])if(Math.abs(u-b)<(b>.8?.08:.07))col=top;break;
+    case 'cardinal':col=u>.6?mixc(top,bel,.2):u>.45?lin('#3a2a24'):bel;if(u<.45&&H(u*22,v*8)>.72)col=acc;if(u>.6&&H(u*22,v*8)>.8)col=lin('#e8803a');break;
+    case 'goby':if(H(u*13,v*4)>.6)col=mixc(col,acc,.55);if(H(u*40,v*12)>.85)col=mixc(col,lin('#5ab0e0'),.6);break;
+    case 'jaw':col=mixc(bel,acc,sstep(.62,.82,u));break;
+    case 'puffer':if(v>-.3&&(fr(u*13+v*1.5)<.16||fr(v*5.5)<.14))col=mixc(col,acc,.75);if(v<-.4)col=bel;break;
     case 'flying':col=mixc(bel,top,sstep(-.1,.3,v));if(Math.abs(v-.12)<.05)col=mixc(col,lin('#8ab8e8'),.6);break;
   }
   /* gill-cover edge and faint lateral line for most fish */
@@ -395,6 +404,21 @@ function mSmallSp(sp){const bt=batch(),L=sp.L,c=lin(sp.c[0]);
   if(sp.t==='shrimp'){addTo(bt,loft(smooth([ring(-L*.5,0,0,L*.05),ring(-L*.2,L*.05,0,L*.12),ring(L*.2,L*.08,0,L*.14),ring(L*.5,.0,0,L*.06)],2),8,true),{col:c,mat:0});for(let i=0;i<2;i++)addTo(bt,loft([ring(L*.5,0,0,L*.015),ring(L*1.3,L*.3,(i-.5)*L*.4,L*.005)],3,false),{col:c,mat:0})}
   else if(sp.t==='plastic'){addTo(bt,deform(SPHQ(),(x,y,z)=>{const n=1+.25*Math.sin(x*7+z*5)*Math.cos(y*6);return [x*L*.35*n,y*L*.5*n,z*L*.25*n]}),{col:c,mat:0});for(const s of [-1,1])addTo(bt,loft([ring(0,L*.5,s*L*.1,L*.03),ring(0,L*.75,s*L*.05,L*.03),ring(0,L*.5,0,L*.03)],5,false),{col:c,mat:0})}
   else if(sp.t==='conch'){addTo(bt,deform(SPHQ(),(x,y,z)=>{const t=(x+1)/2;return [x*L*.5,y*L*.25*(1-t*.6)+(y>0?Math.max(0,Math.sin(t*14))*L*.04:0),z*L*.22*(1-t*.5)]}),{col:(x,y)=>y<0?lin('#f0b0a0'):lin('#c8a878'),mat:0})}
+  else if(sp.t==='lobster'){const c2=lin(sp.c[1]),band=(x)=>Math.sin(x/L*40)>.6?c2:c;
+    addTo(bt,loft(smooth([ring(L*.48,L*.03,0,L*.05),ring(L*.38,L*.06,0,L*.11,L*.1),ring(L*.18,L*.07,0,L*.13,L*.12),ring(L*.02,L*.05,0,L*.12,L*.11)],2),10,true),{col:(x,y)=>y>L*.1?mixc(c,c2,.25):c,mat:3});
+    addTo(bt,loft([0,1,2,3,4,5].map(i=>ring(-i*L*.08,L*.04-i*L*.004,0,L*(.1-i*.008),L*(.11-i*.01))),10,true),{col:(x)=>band(x),mat:3});
+    addTo(bt,deform(SPHQ(),(x,y,z)=>[x*L*.08,y*L*.015,z*L*.12]),{t:[-L*.47,L*.02,0],col:c2,mat:3});
+    for(const sd of [-1,1]){addTo(bt,loft(smooth([ring(L*.46,L*.08,sd*L*.04,L*.025),ring(L*.75,L*.2,sd*L*.14,L*.015),ring(L*1.1,L*.22,sd*L*.3,L*.008),ring(L*1.45,L*.12,sd*L*.42,L*.004)],2),4,false),{col:(x)=>band(x*2),mat:3});
+      for(let k=0;k<5;k++){const x0=L*(.32-k*.07);addTo(bt,loft([ring(x0,0,sd*L*.09,L*.012),ring(x0+L*.02,-L*.03,sd*L*.2,L*.01),ring(x0+L*.04,-L*.09,sd*L*.25,L*.006)],3,false),{col:c,mat:3})}
+      addTo(bt,SPHL,{t:[L*.47,L*.1,sd*L*.05],s:[L*.018,L*.018,L*.018],col:[.02,.02,.02],mat:8})}}
+  else if(sp.t==='seahorse'){const P=[[.06,.44,.07],[-.02,.36,.08],[.02,.22,.1],[.06,.08,.11],[.02,-.08,.08],[-.02,-.22,.05],[.03,-.34,.035],[.1,-.42,.025],[.13,-.48,.018],[.09,-.52,.012],[.05,-.48,.008]];
+    addTo(bt,loft(P.map(([x,y,r])=>ring(x*L,y*L,0,r*L,r*L*.8)),8,true,(ri,u)=>1+.12*Math.max(0,Math.sin(ri*5+u))),{col:(x,y)=>mixc(c,lin('#f4e0a0'),.3*Math.max(0,Math.sin(y/L*30))),mat:3});
+    addTo(bt,loft([ring(.08*L,.44*L,0,.04*L),ring(.3*L,.42*L,0,.022*L),ring(.32*L,.42*L,0,.025*L)],6,true),{col:c,mat:3});
+    addTo(bt,deform(SPHQ(),(x,y,z)=>[x*L*.08,y*L*.06,z*L*.01]),{t:[-.06*L,.12*L,0],col:mixc(c,[1,1,1],.4),mat:0});
+    for(const sd of [-1,1])addTo(bt,SPHL,{t:[.1*L,.45*L,sd*.05*L],s:[.022*L,.022*L,.012*L],col:[.02,.02,.02],mat:8});addTo(bt,loft([ring(.02*L,.5*L,0,.04*L),ring(0,.56*L,0,.012*L)],5,false),{col:c,mat:3})}
+  else if(sp.t==='flat'){const c2=lin(sp.c[1]);addTo(bt,deform(SPHQ(),(x,y,z)=>[x*L*.5,y*L*(y>0?.06:.02),z*L*.3]),{col:(x,y,z)=>ihash(Math.floor(x/L*16+5),Math.floor(z/L*12+5))>.82&&y>0?c2:ihash(Math.floor(x/L*7+3),Math.floor(z/L*5+3))>.6?mixc(c,lin('#8a7a5a'),.5):c,mat:3});
+    addTo(bt,deform(SPHQ(),(x,y,z)=>[x*L*.55,y*L*.008,z*L*.36]),{col:mixc(c,lin('#8a7a5a'),.3),mat:0});
+    for(const sd of [-1,1])addTo(bt,SPHL,{t:[L*.3,L*.05,sd*L*.04+L*.03],s:[L*.03,L*.03,L*.03],col:[.05,.05,.04],mat:8})}
   else if(sp.t==='octopus'){addTo(bt,deform(SPHQ(),(x,y,z)=>[x*L*.18,y*L*.22+L*.12,z*L*.16]),{col:c,mat:2});for(let i=0;i<8;i++){const a=i/8*TAU;addTo(bt,loft(Array.from({length:6},(_,j)=>ring(Math.cos(a)*(L*.06+j*L*.1),Math.sin(j*.9)*L*.04,Math.sin(a)*(L*.06+j*L*.1),L*.04*(1-j/6.5))),6,false),{col:c,mat:2})}}
   return {body:bake(bt)}}
 export function speciesMesh(id){

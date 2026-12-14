@@ -1,0 +1,196 @@
+/* First Tide - residents.js
+   The animals that live in the reef rather than passing through it, each tied to a real home:
+   - clouds of chromis and anthias over branching coral, humbug dascyllus and cardinalfish that drop into the branches
+   - territorial damselfish that chase you off their algae gardens
+   - fairy basslets and squirrelfish under overhangs, French grunts milling by the rocks
+   - moray eels and spiny lobsters peering out of dens, octopuses tucked into holes
+   - clownfish in anemones (Indo-Pacific only), cleaner shrimp on rocks
+   - jawfish and shrimp gobies hovering over their burrows, flounders and stingrays on the sand
+   - seahorses and pufferfish in seagrass, kelp rockfish and garibaldi in the kelp
+   They react to the turtle as real ones do: small fish hide, dens empty, damselfish attack. */
+import { $s } from './state.js';
+import { FACTS, SPECIES, TAU, UPD, angDiff, clamp, ihash, wrapLon } from './config.js';
+import { OCN, floorY, nearChunks } from './world-ocean.js';
+import { ocTip } from './main.js';
+
+/* ---------- species that only live as residents ---------- */
+Object.assign(SPECIES, {
+  bicolor: { n: 'Bicolor damselfish', t: 'fish', L: 10, sh: 'disc', c: ['#26262e', '#f0eee6', '#f0eee6'], p: 'bicolor', h: 'res' },
+  ytdamsel: { n: 'Yellowtail damselfish', t: 'fish', L: 14, sh: 'disc', c: ['#1a2858', '#22306a', '#f2c832'], tl: '#f2c832', p: 'dotty', h: 'res' },
+  basslet: { n: 'Fairy basslet', t: 'fish', L: 7, sh: 'fusi', c: ['#9a3ad8', '#b04ae0', '#f2d030'], p: 'basslet', h: 'res' },
+  squirrel: { n: 'Squirrelfish', t: 'fish', L: 24, sh: 'fusi', c: ['#c8302a', '#f0a090', '#f2e0d0'], p: 'squirrel', h: 'res', iris: '#2a1a1a' },
+  humbug: { n: 'Humbug dascyllus', t: 'fish', L: 8, sh: 'disc', c: ['#18181c', '#f4f2ea', '#18181c'], p: 'humbug', h: 'res' },
+  cardinal: { n: 'Pajama cardinalfish', t: 'fish', L: 8, sh: 'fusi', c: ['#e8d870', '#f0ecd8', '#c84a2a'], p: 'cardinal', h: 'res', iris: '#c8302a' },
+  shrimpgoby: { n: 'Shrimp goby', t: 'fish', L: 9, sh: 'elong', c: ['#d8ccb0', '#f2ead6', '#a86a3a'], p: 'goby', h: 'res' },
+  jawfish: { n: 'Yellowhead jawfish', t: 'fish', L: 9, sh: 'elong', c: ['#ecdcb8', '#f4ecdc', '#f2d23a'], p: 'jaw', h: 'res' },
+  puffer: { n: 'Checkered puffer', t: 'fish', L: 20, sh: 'disc', c: ['#a89a70', '#f0ecd8', '#3a3020'], p: 'puffer', h: 'res' },
+  kelprock: { n: 'Kelp rockfish', t: 'fish', L: 30, sh: 'fusi', c: ['#7a6a4a', '#c8b890', '#5a4a32'], p: 'mottle', h: 'res' },
+  spinylob: { n: 'Caribbean spiny lobster', t: 'lobster', L: 34, c: ['#a8683a', '#e8c890'], h: 'res' },
+  paintedlob: { n: 'Painted spiny lobster', t: 'lobster', L: 30, c: ['#2e6a62', '#c8d8f0'], h: 'res' },
+  bandshrimp: { n: 'Banded coral shrimp', t: 'shrimp', L: 6, c: ['#f2ece4'], h: 'res' },
+  flounder: { n: 'Peacock flounder', t: 'flat', L: 34, c: ['#c4b494', '#5a8ad0'], h: 'res' },
+  seahorse: { n: 'Lined seahorse', t: 'seahorse', L: 12, c: ['#c8a040'], h: 'res' },
+});
+Object.assign(FACTS, {
+  bicolor: 'Damselfish farm their own patch of algae on the reef and will chase away fish, divers and even turtles many times their size.',
+  ytdamsel: 'Young yellowtail damselfish are dark blue with bright blue spots, like a starry sky. Adults fade to brown.',
+  basslet: 'Fairy basslets hang upside down under ledges, keeping their belly toward the rock.',
+  squirrel: 'Squirrelfish hide under ledges by day and hunt at night with their huge eyes. They grunt and click to each other.',
+  humbug: 'Humbug dascyllus live in a single branching coral head all their lives, and dive into the branches at any sign of danger.',
+  cardinal: 'Cardinalfish fathers carry the eggs in their mouths until they hatch.',
+  shrimpgoby: 'Shrimp gobies share a burrow with a nearly blind pistol shrimp: the shrimp digs, and the goby keeps watch.',
+  jawfish: 'Jawfish dig their own burrows and line them with pebbles. The father keeps the eggs in his mouth.',
+  puffer: 'Pufferfish swallow water to blow up into a spiky ball too big for most predators to swallow.',
+  kelprock: 'Kelp rockfish hang motionless among the kelp fronds, often upside down, waiting for passing prey.',
+  spinylob: 'Spiny lobsters walk across the seafloor in long single-file lines when they migrate each autumn.',
+  paintedlob: 'Spiny lobsters have no claws. They defend themselves with their spiny antennae, which make a rasping sound.',
+  bandshrimp: 'Banded coral shrimp wave their long white antennae to invite fish to be cleaned.',
+  flounder: 'Flounders are born with an eye on each side. As they grow, one eye moves across so both look up from the sand.',
+  seahorse: 'Seahorses hold onto seagrass with their tails, and it is the fathers that carry the babies in a pouch.',
+});
+
+/* ---------- who lives where ---------- */
+/* kind of home -> list of [weight, species, count range, behaviour] for each ocean */
+const TABLE = {
+  atl: {
+    branch: [[4, 'bchromis', [6, 12], 'hover'], [3, 'ytdamsel', [1, 1], 'terr'], [2, 'bicolor', [1, 1], 'terr'], [2, 'sgtmajor', [4, 8], 'hover'], [3, null]],
+    head: [[3, 'bicolor', [1, 1], 'terr'], [2, 'basslet', [1, 3], 'under'], [1, 'queenangel', [1, 2], 'graze'], [1, 'butterfly', [2, 2], 'graze'], [1, 'stoplight', [1, 3], 'graze'], [4, null]],
+    ledge: [[3, 'gmoray', [1, 1], 'den'], [3, 'spinylob', [1, 3], 'den'], [2, 'octopus', [1, 1], 'den'], [3, 'frgrunt', [6, 10], 'mill'], [3, 'squirrel', [2, 4], 'mill'], [2, 'bandshrimp', [1, 2], 'crawl'], [1, 'lionfish', [1, 1], 'mill'], [2, null]],
+    anem: [[3, 'bandshrimp', [1, 2], 'crawl'], [2, null]],
+    burrow: [[4, 'jawfish', [1, 1], 'burrow'], [3, null]],
+    grass: [[.4, 'seahorse', [1, 1], 'cling'], [1, 'puffer', [1, 1], 'graze'], [1.2, 'frgrunt', [4, 8], 'mill'], [12, null]],
+    sand: [[2, 'flounder', [1, 1], 'rest'], [2, 'stingray', [1, 1], 'rest'], [1, 'conch', [1, 2], 'crawl'], [3, 'goatfish', [3, 5], 'graze'], [3, null]],
+  },
+  ind: {
+    branch: [[4, 'chromis', [8, 14], 'hover'], [3, 'humbug', [4, 8], 'hover'], [3, 'cardinal', [5, 9], 'under'], [3, 'anthias', [8, 16], 'hover'], [2, null]],
+    head: [[2, 'butterfly', [2, 2], 'graze'], [1, 'idol', [1, 2], 'graze'], [1, 'regal', [1, 1], 'graze'], [1, 'ytang', [2, 4], 'graze'], [1, 'convict', [4, 8], 'graze'], [4, null]],
+    ledge: [[3, 'gmoray', [1, 1], 'den'], [3, 'paintedlob', [1, 3], 'den'], [2, 'octopus', [1, 1], 'den'], [3, 'squirrel', [2, 4], 'mill'], [2, 'cardinal', [5, 9], 'mill'], [2, 'bandshrimp', [1, 2], 'crawl'], [2, null]],
+    anem: [[6, 'clown', [2, 3], 'anem'], [1, null]],
+    burrow: [[4, 'shrimpgoby', [1, 2], 'burrow'], [2, null]],
+    grass: [[.4, 'seahorse', [1, 1], 'cling'], [1, 'puffer', [1, 1], 'graze'], [10, null]],
+    sand: [[3, 'bluespot', [1, 1], 'rest'], [3, 'goatfish', [3, 5], 'graze'], [3, null]],
+  },
+  kelp: {
+    kelp: [[4, 'kelprock', [1, 3], 'hang'], [3, 'senorita', [3, 6], 'hover'], [2, 'kelpbass', [1, 2], 'hang'], [3, null]],
+    ledge: [[3, 'garibaldi', [1, 1], 'terr'], [2, 'octopus', [1, 1], 'den'], [2, 'sheephead', [1, 1], 'graze'], [2, 'kelprock', [1, 2], 'mill'], [2, null]],
+    burrow: [[1, null]], sand: [[1, 'stingray', [1, 1], 'rest'], [3, null]], grass: [[1, null]], head: [[1, null]], branch: [[1, null]], anem: [[1, null]],
+  },
+  cold: {
+    ledge: [[2, 'octopus', [1, 1], 'den'], [2, 'kelprock', [1, 3], 'mill'], [2, 'cod', [2, 4], 'mill'], [3, null]],
+    burrow: [[1, null]], sand: [[1, 'flounder', [1, 1], 'rest'], [3, null]], grass: [[1, null]], kelp: [[1, 'kelprock', [1, 2], 'hang'], [2, null]], head: [[1, null]], branch: [[1, null]], anem: [[1, null]],
+  },
+};
+const oceanOf = (lat, lon, bio) => bio === 'kelp' ? 'kelp' : Math.abs(lat) > 33 ? 'cold' : lon > -100 && lon < 30 ? 'atl' : 'ind';
+
+/* ---------- spawning: homes near the turtle get their residents; far ones are let go ---------- */
+const R2 = (a, b) => a + Math.random() * (b - a);
+function pickFor(home, ocean) {
+  const T = (TABLE[ocean] || {})[home.kind]; if (!T) return null;
+  const h = ihash(Math.round(home.x / 7), Math.round(home.z / 7)), tot = T.reduce((a, r) => a + r[0], 0);
+  let k = h * tot; for (const r of T) { k -= r[0]; if (k <= 0) return r[1] && SPECIES[r[1]] ? r : null; }
+  return null;
+}
+function spawnAt(home, row) {
+  const [, id, [n0, n1], beh] = row, sp = SPECIES[id], n = Math.round(n0 + ihash(Math.round(home.x), 3) * (n1 - n0)), mem = [];
+  for (let i = 0; i < n; i++) { const a = Math.random() * TAU, r = home.r * (.3 + Math.random() * .5);
+    mem.push({ x: home.x + Math.cos(a) * r, y: home.y + 10, z: home.z + Math.sin(a) * r, vx: 0, vy: 0, vz: 0, yaw: Math.random() * TAU, pitch: 0, roll: 0, ph: Math.random() * 9, ox: 0, oy: 0, oz: 0, ot: 0, a, sc: .85 + Math.random() * .3 }); }
+  return { id, sp, beh, home, mem, hide: 0, calm: 0, sc: 1, att: 0 };
+}
+export function residentsTick(dt) {
+  const p = $s.OP; if (!p) return;
+  const G = OCN.res || (OCN.res = []);
+  OCN.resT = (OCN.resT || 0) - dt;
+  if (OCN.resT <= 0) { OCN.resT = .6;
+    const lat = -p.z / UPD, lon = wrapLon(p.x / UPD);
+    for (const g of G) if (Math.hypot(g.home.x - p.x, g.home.z - p.z) > 3400) { g.dead = 1; g.home.res = null; }
+    let members = 0; for (const g of G) if (!g.dead) members += g.mem.length;
+    const cand = [];
+    for (const ch of nearChunks(p.x, p.z)) for (const h of ch.homes || []) { if (h.res || h.none) continue; const d = Math.hypot(h.x - p.x, h.z - p.z); if (d < 2600) cand.push([d, h, ch]); }
+    cand.sort((a, b) => a[0] - b[0]);
+    for (const [, h, ch] of cand) { if (members > 200 || G.length > 70) break;
+      const row = pickFor(h, oceanOf(lat, lon, ch.bio)); if (!row) { h.none = 1; continue; }
+      const g = spawnAt(h, row); h.res = g; G.push(g); members += g.mem.length; }
+    OCN.res = G.filter(g => !g.dead);
+  }
+  for (const g of OCN.res) updateGroup(g, p, dt);
+}
+
+/* ---------- behaviour ---------- */
+/* swim a member toward a target point with the turn and speed limits of a small fish; face along travel, or `face` when settled */
+function swim(m, tx, ty, tz, dt, maxV, k, face, pitchTo) {
+  const ax = (tx - m.x) * k - m.vx * 2.2 * Math.sqrt(k), ay = (ty - m.y) * k - m.vy * 2.2 * Math.sqrt(k), az = (tz - m.z) * k - m.vz * 2.2 * Math.sqrt(k);
+  m.vx += ax * dt; m.vy += ay * dt; m.vz += az * dt;
+  const v = Math.hypot(m.vx, m.vy, m.vz); if (v > maxV) { const s = maxV / v; m.vx *= s; m.vy *= s; m.vz *= s; }
+  m.x += m.vx * dt; m.y += m.vy * dt; m.z += m.vz * dt;
+  const hv = Math.hypot(m.vx, m.vz), want = hv > 6 ? Math.atan2(m.vz, m.vx) : face ?? m.yaw, dy = angDiff(want, m.yaw) * Math.min(1, dt * (hv > 6 ? 7 : 2.5));
+  m.yaw += dy; m.roll += (clamp(-dy / Math.max(dt, 1e-3) * .1, -.6, .6) - m.roll) * Math.min(1, dt * 5);
+  const pw = pitchTo ?? (hv > 6 ? Math.atan2(m.vy, hv) * .6 : 0); m.pitch += (pw - m.pitch) * Math.min(1, dt * 4);
+  m.ph += dt * (3 + Math.min(v, 120) * .09);
+}
+/* the swell surges the water back and forth; little fish hang in it facing into the flow */
+const surgeYaw = () => Math.atan2(.6, .8) + Math.PI;
+function updateGroup(g, p, dt) {
+  const H = g.home, sp = g.sp, L = sp.L, t = OCN.t || 0, d = Math.hypot(H.x - p.x, H.y - p.y, H.z - p.z);
+  const scare = 110 + p.size * 3 + H.r * .6, near = d < scare;
+  if (near) { g.hide = Math.min(1, g.hide + dt * 3); g.calm = 0; } else { g.calm += dt; if (g.calm > 2.5) g.hide = Math.max(0, g.hide - dt * .5); }
+  const fl = (x, z) => floorY(x, z), sw = Math.sin(t * .82 - (H.x * .0021 + H.z * .0013) * TAU), surge = sw * 6;
+  const face = surgeYaw(), spd = Math.max(40, L * 4);
+  g.mem.forEach((m, i) => {
+    m.ot -= dt;
+    switch (g.beh) {
+      case 'hover': { /* a loose cloud above the coral picking plankton; drops into the branches when the turtle comes close */
+        if (m.ot <= 0) { m.ot = R2(1.2, 3.5); const a = Math.random() * TAU, r = H.r * R2(.2, .85); m.ox = Math.cos(a) * r; m.oz = Math.sin(a) * r; m.oy = H.r * R2(.25, .9) + L; }
+        const hide = g.hide > .3, tx = hide ? H.x + Math.cos(m.a) * H.r * .25 : H.x + m.ox + surge, ty = hide ? H.y - H.r * .1 : H.y + m.oy, tz = hide ? H.z + Math.sin(m.a) * H.r * .25 : H.z + m.oz + surge * .75;
+        swim(m, tx, ty, tz, dt, hide ? spd * 2.2 : spd * .6, hide ? 9 : 2.5, face + Math.sin(m.a * 5) * .3); break; }
+      case 'under': { /* basslets and cardinalfish in the shade under the colony */
+        if (m.ot <= 0) { m.ot = R2(2, 5); const a = Math.random() * TAU; m.ox = Math.cos(a) * H.r * .55; m.oz = Math.sin(a) * H.r * .55; }
+        const k = g.hide > .3 ? .35 : 1;
+        swim(m, H.x + m.ox * k, Math.max(fl(H.x + m.ox, H.z + m.oz) + L, H.y - H.r * .45), H.z + m.oz * k, dt, spd * .5, 2, Math.atan2(m.oz, m.ox), sp.id === 'basslet' ? 0 : undefined);
+        if (sp.id === 'basslet') m.roll = Math.PI * .9; break; }
+      case 'terr': { /* damselfish: guards its patch and charges anything that comes too close, then returns */
+        const pd = Math.hypot(p.x - m.x, p.y - m.y, p.z - m.z);
+        if (pd < 240 && g.att <= 0 && !p.hidden) { g.att = 1.6; ocTip('damsel' + sp.id, `A ${sp.n.toLowerCase()} is chasing you off its patch! Damselfish defend their algae gardens against anything, even turtles.`, 4); }
+        if (g.att > 0) { g.att -= dt; if (g.att < -3) g.att = 0; const hx = p.x + Math.cos(p.yaw) * p.size * .5, hz = p.z + Math.sin(p.yaw) * p.size * .5;
+          swim(m, hx, p.y, hz, dt, spd * 3, 14); if (g.att <= 0) g.att = -4; }
+        else { if (g.att < 0) g.att = Math.min(0, g.att + dt);
+          if (m.ot <= 0) { m.ot = R2(.8, 2); const a = Math.random() * TAU; m.ox = Math.cos(a) * H.r * .7; m.oz = Math.sin(a) * H.r * .7; m.oy = H.r * R2(.1, .5) + L * .6; }
+          swim(m, H.x + m.ox, H.y + m.oy, H.z + m.oz, dt, spd * .8, 3); }
+        break; }
+      case 'den': { /* head out of a hole at the foot of the rock, facing out; slides back in when the turtle comes close */
+        const a = m.a, out = g.hide > .3 ? .45 : .9, bx = H.x + Math.cos(a) * H.r * out, bz = H.z + Math.sin(a) * H.r * out, by = fl(bx, bz) + (sp.t === 'eel' ? 14 : 6);
+        swim(m, bx, by, bz, dt, 60, 6, a, sp.t === 'eel' ? .15 : 0); m.yaw = a + Math.sin(t * .4 + i) * .15;
+        if (sp.t === 'eel') m.ph = t * 1.4 + i; break; }
+      case 'mill': { /* grunts and squirrelfish milling slowly beside the rock, facing out */
+        if (m.ot <= 0) { m.ot = R2(2, 5); m.a += R2(-.5, .5); }
+        const r = H.r * (g.hide > .3 ? .95 : 1.25), mx = H.x + Math.cos(m.a) * r, mz = H.z + Math.sin(m.a) * r;
+        swim(m, mx, fl(mx, mz) + L * (1 + (i % 3) * .5), mz, dt, spd * .35, 1.5, m.a + Math.PI * .5 * Math.sin(t * .2 + i)); break; }
+      case 'graze': { /* angelfish, butterflyfish, parrotfish and goatfish nosing over the reef or sand */
+        if (m.ot <= 0) { m.ot = R2(1.5, 4); const a = Math.random() * TAU, r = H.r * R2(.4, 1.8); m.ox = Math.cos(a) * r; m.oz = Math.sin(a) * r; m.peck = Math.random() < .5; }
+        const tx = H.x + m.ox + (i ? Math.cos(i) * L * 1.2 : 0), tz = H.z + m.oz + (i ? Math.sin(i) * L * 1.2 : 0), ty = Math.max(fl(tx, tz), H.y - H.r) + L * (m.peck ? .6 : 1.5);
+        swim(m, tx, ty, tz, dt, spd * (g.hide > .5 ? 1.2 : .45), 1.4, undefined, m.peck && Math.hypot(m.vx, m.vz) < 8 ? -.6 : undefined); break; }
+      case 'burrow': { /* hovers upright just over its burrow and drops in tail first */
+        const by = H.y + (g.hide > .2 ? -L * 1.2 : L * (.7 + .25 * Math.sin(t * 1.3 + i)));
+        swim(m, H.x + i * 6, by, H.z, dt, g.hide > .2 ? 200 : 30, 8, m.yaw, sp.id === 'jawfish' ? 1.2 : 0); break; }
+      case 'rest': { /* flatfish and rays settled on the sand; they burst away when the turtle is almost on top of them */
+        if (d < 70 + p.size * 2 && !m.flee) { const a = Math.atan2(m.z - p.z, m.x - p.x) + R2(-.5, .5); m.flee = 1.4; m.fx = Math.cos(a); m.fz = Math.sin(a); }
+        if (m.flee > 0) { m.flee -= dt; const tx = m.x + m.fx * 200, tz = m.z + m.fz * 200; swim(m, tx, fl(tx, tz) + 12, tz, dt, 260, 6); if (m.flee <= 0) { H.x = m.x; H.z = m.z; H.y = fl(m.x, m.z); m.flee = 0; } }
+        else { swim(m, H.x, fl(H.x, H.z) + (sp.t === 'flat' ? 1 : 4), H.z, dt, 40, 3, m.a, 0); m.vx *= .9; m.vz *= .9; m.ph += dt * .5; }
+        break; }
+      case 'crawl': { /* shrimp and conchs creeping over the rock or sand */
+        if (m.ot <= 0) { m.ot = R2(3, 7); m.a += R2(-1, 1); }
+        const r = H.r * (sp.t === 'conch' ? 1.4 : .75), cx = H.x + Math.cos(m.a) * r, cz = H.z + Math.sin(m.a) * r;
+        swim(m, cx, fl(cx, cz) + (sp.t === 'conch' ? 2 : H.r * .25), cz, dt, sp.t === 'conch' ? 2 : 6, .6, m.a + Math.PI / 2, 0); break; }
+      case 'anem': { /* clownfish dart in and out of the tentacles and never stray far */
+        if (m.ot <= 0) { m.ot = R2(.4, 1.4); const a = Math.random() * TAU, r = R2(4, 20); m.ox = Math.cos(a) * r; m.oz = Math.sin(a) * r; m.oy = R2(-4, 14); }
+        const k = g.hide > .3 ? .2 : 1; swim(m, H.x + m.ox * k, H.y + m.oy * k, H.z + m.oz * k, dt, spd * 1.5, 7); break; }
+      case 'cling': { /* seahorse holding a blade with its tail, rocking with the swell */
+        m.x = H.x + sw * 4; m.z = H.z + sw * 3; m.y = H.y + 10 + Math.sin(t * .7) * .8; m.yaw = m.a + Math.sin(t * .3) * .3; m.pitch = 0; m.roll = sw * .1; m.ph += dt; break; }
+      case 'hang': { /* rockfish and kelp bass hanging still in the kelp at their own level */
+        if (m.oy === 0) m.oy = R2(.2, .8) * (H.h || 600);
+        if (m.ot <= 0) { m.ot = R2(4, 9); m.ox = R2(-40, 40); m.oz = R2(-40, 40); }
+        swim(m, H.x + m.ox + surge * 2, H.y + m.oy, H.z + m.oz + surge * 1.5, dt, spd * (g.hide > .5 ? 1 : .25), .8, face, 0); break; }
+    }
+  });
+}
+/* test hook: run the spawner now */
+if (typeof window !== 'undefined') window.__res = { tick() { OCN.resT = 0; residentsTick(1 / 60); return (OCN.res || []).length; } };
