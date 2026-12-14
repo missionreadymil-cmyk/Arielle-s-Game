@@ -103,7 +103,7 @@ export function glInit(){
     const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name.replace('[0]','')]=gl.getUniformLocation(p,a.name)}
     return {p,u,aP:gl.getAttribLocation(p,'aP'),aN:gl.getAttribLocation(p,'aN'),aC:gl.getAttribLocation(p,'aC'),aM:gl.getAttribLocation(p,'aM'),aUV:gl.getAttribLocation(p,'aUV')}}
   G3.obj=prog(`attribute vec3 aP,aN,aC;attribute float aM;attribute vec2 aUV;uniform mat4 uVP,uM;uniform mat3 uNM;uniform float uTv;uniform vec2 uOffv;varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;
-    void main(){vec4 w=uM*vec4(aP,1.);if(aM>18.5&&aM<19.95){float sw=(aM-19.)*1.1;vec2 q=w.xz+uOffv;w.x+=sin(uTv*1.1+q.x*.004+q.y*.003)*sw*60.;w.z+=cos(uTv*.9+q.y*.004)*sw*40.;}vW=w.xyz;vN=uNM*aN;vO=aP;vC=aC;vM=aM;vUV=aUV;gl_Position=uVP*w;}`,
+    void main(){vec4 w=uM*vec4(aP,1.);float amp=0.;if(aM>18.5&&aM<19.95)amp=(aM-19.)*66.;else if(aM>43.5&&aM<60.){float f=aM-floor(aM+.5);if(f>.002)amp=pow(f/.45,1.5)*200.;}if(amp>0.){vec2 q=w.xz+uOffv;float ph=dot(q,vec2(.0021,.0013)),s1=sin(uTv*.82-ph*6.2832),s2=sin(uTv*1.97+q.x*.011+q.y*.007),s3=cos(uTv*1.31+q.y*.009-q.x*.004);vec2 D=vec2(.8,.6),Dp=vec2(-.6,.8);vec2 d=amp*(D*(.78*s1+.22)+Dp*.3*s3)+amp*.16*vec2(s2,-s2*.6);w.xz+=d;w.y-=dot(d,d)/(8.*amp+20.);}vW=w.xyz;vN=uNM*aN;vO=aP;vC=aC;vM=aM;vUV=aUV;gl_Position=uVP*w;}`,
     HP+`varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;uniform sampler2D uTex;uniform float uUseTex;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg;uniform vec4 uPat;uniform vec3 uPatC;uniform vec2 uOff;${COMMON}${LIGHT}
     /* player shell designs: x pattern, y strength, z shell shade */
     vec3 cellv(vec2 x){vec2 n=floor(x),f=fract(x),mr=vec2(8.);float h=0.,md=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),o=hash2(n+g)*.7+.15,r=g+o-f;float d=dot(r,r);if(d<md){md=d;mr=r;h=hash(n+g);}}return vec3(mr,h);}
@@ -190,6 +190,18 @@ export function glInit(){
       else if(m>40.5&&m<41.5){sss=.9;spec=.26;rough=18.;}
       else if(m>41.5&&m<42.5){spec=.45;rough=40.;}
       else if(m>42.5&&m<43.5){spec=.18;rough=24.;}
+      /* 44-53: reef and seabed life (a fraction above the code = how far it sways) */
+      else if(m>43.5&&m<44.5){vec3 an=abs(n);vec2 p=an.y>max(an.x,an.z)?o.xz:an.x>an.z?vec2(o.z,o.y):vec2(o.x,o.y);vec3 v=voronoi(p*.7);col*=(.74+.34*smoothstep(.04,.3,v.x))*(.86+.24*noise(o.xz*.08+o.y*.06));spec=.22;rough=26.;sss=.25;}
+      else if(m>44.5&&m<45.5){vec3 an=abs(n);vec2 p=an.y>max(an.x,an.z)?o.xz:an.x>an.z?vec2(o.z,o.y):vec2(o.x,o.y);float w=fbm(p*.09)*9.+fbm(p*.03+3.1)*6.,g=sin((p.x*.6+p.y*.8)*2.4+w);float ridge=smoothstep(-.25,.55,g);
+        col*=.66+.44*ridge;col=mix(col,col*vec3(1.08,1.04,.9)+.02,smoothstep(.85,1.,g)*.6);spec=.16;rough=20.;}
+      else if(m>45.5&&m<46.5){vec3 an=abs(n);vec2 p=an.y>max(an.x,an.z)?o.xz:an.x>an.z?vec2(o.z,o.y):vec2(o.x,o.y);vec3 v=voronoi(p*.55);col*=mix(.56,1.06,smoothstep(.06,.33,v.x))*(.85+.25*noise(o.xz*.06+o.y*.05));spec=.12;}
+      else if(m>46.5&&m<47.5){float a=noise(o.xz*1.7+o.y*1.4),b=noise(o.xy*4.3+o.z*3.1);col*=.72+.42*a;col=mix(col,col*1.45+.03,step(.7,b)*.6);sss=.85;spec=.1;rough=10.;}
+      else if(m>47.5&&m<48.5){vec2 u=abs(n.x)>abs(n.z)?vec2(o.z,o.y):vec2(o.x,o.y);vec3 v=voronoi(u*.42);if(v.y>.075)discard;col*=.8+.3*noise(u*.3);sss=.8;spec=.1;}
+      else if(m>48.5&&m<49.5){vec3 an=abs(n);vec2 p=an.y>max(an.x,an.z)?o.xz:an.x>an.z?vec2(o.z,o.y):vec2(o.x,o.y);vec3 v=voronoi(p*.5);col*=(.72+.4*noise(o.xz*.3+o.y*.3))*mix(.45,1.,smoothstep(.05,.16,v.x));spec=.08;sss=.3;}
+      else if(m>49.5&&m<50.5){col*=.78+.36*noise(o.xy*.12+o.z*.12);sss=1.;spec=.3;rough=30.;}
+      else if(m>50.5&&m<51.5){float e=noise(vec2(o.x+o.z,o.y*.35)*.9);col*=.84+.22*noise(vec2(o.x*3.+o.z*3.,o.y*.25));col=mix(col,vec3(.42,.38,.26),smoothstep(.72,.9,e)*.45);sss=1.;spec=.45;rough=40.;}
+      else if(m>51.5&&m<52.5){col*=(.74+.36*noise(o.xz*.12+o.y*.1))*(.9+.14*sin(o.y*.9+o.x*.4));sss=.95;spec=.7;rough=50.;}
+      else if(m>52.5&&m<53.5){col*=.82+.25*noise(o.xz*.6+o.y*.6);float gl=noise(o.xz*2.2+o.y*1.7);col=mix(col,col*1.6+.05,smoothstep(.7,.85,gl)*.5);spec=.9;rough=60.;}
       else if(m>39.5&&m<40.5){float a=atan(o.z,o.y);float s1=noise(vec2(a*6.+o.x*.7,o.x*1.2)),s2=noise(vec2(a*38.+s1*3.,o.x*2.2)),s3=noise(vec2(a*90.,o.x*4.));
         col*=(.58+.5*s1)*(.8+.3*s2)*(.9+.14*s3);spec=.55+.9*s2*s2;rough=55.;}
       else if(m>36.5&&m<37.5){float c1=noise(vec2(o.z*2.4+o.y*1.4,o.x*.3)),c2=noise(vec2(o.z*13.+o.y*8.+c1*2.,o.x*.55)),c3=noise(vec2(o.z*34.+o.y*21.,o.x*1.4));col*=(.66+.44*c1)*(.8+.28*c2)*(.9+.14*c3);spec=.35+.7*c2*c2;rough=48.;}

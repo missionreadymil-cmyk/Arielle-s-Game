@@ -719,7 +719,7 @@ function glInit(){
     const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name.replace('[0]','')]=gl.getUniformLocation(p,a.name)}
     return {p,u,aP:gl.getAttribLocation(p,'aP'),aN:gl.getAttribLocation(p,'aN'),aC:gl.getAttribLocation(p,'aC'),aM:gl.getAttribLocation(p,'aM'),aUV:gl.getAttribLocation(p,'aUV')}}
   G3.obj=prog(`attribute vec3 aP,aN,aC;attribute float aM;attribute vec2 aUV;uniform mat4 uVP,uM;uniform mat3 uNM;uniform float uTv;uniform vec2 uOffv;varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;
-    void main(){vec4 w=uM*vec4(aP,1.);if(aM>18.5&&aM<19.95){float sw=(aM-19.)*1.1;vec2 q=w.xz+uOffv;w.x+=sin(uTv*1.1+q.x*.004+q.y*.003)*sw*60.;w.z+=cos(uTv*.9+q.y*.004)*sw*40.;}vW=w.xyz;vN=uNM*aN;vO=aP;vC=aC;vM=aM;vUV=aUV;gl_Position=uVP*w;}`,
+    void main(){vec4 w=uM*vec4(aP,1.);float amp=0.;if(aM>18.5&&aM<19.95)amp=(aM-19.)*66.;else if(aM>43.5&&aM<60.){float f=aM-floor(aM+.5);if(f>.002)amp=pow(f/.45,1.5)*200.;}if(amp>0.){vec2 q=w.xz+uOffv;float ph=dot(q,vec2(.0021,.0013)),s1=sin(uTv*.82-ph*6.2832),s2=sin(uTv*1.97+q.x*.011+q.y*.007),s3=cos(uTv*1.31+q.y*.009-q.x*.004);vec2 D=vec2(.8,.6),Dp=vec2(-.6,.8);vec2 d=amp*(D*(.78*s1+.22)+Dp*.3*s3)+amp*.16*vec2(s2,-s2*.6);w.xz+=d;w.y-=dot(d,d)/(8.*amp+20.);}vW=w.xyz;vN=uNM*aN;vO=aP;vC=aC;vM=aM;vUV=aUV;gl_Position=uVP*w;}`,
     HP+`varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;uniform sampler2D uTex;uniform float uUseTex;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg;uniform vec4 uPat;uniform vec3 uPatC;uniform vec2 uOff;${COMMON}${LIGHT}
     /* player shell designs: x pattern, y strength, z shell shade */
     vec3 cellv(vec2 x){vec2 n=floor(x),f=fract(x),mr=vec2(8.);float h=0.,md=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),o=hash2(n+g)*.7+.15,r=g+o-f;float d=dot(r,r);if(d<md){md=d;mr=r;h=hash(n+g);}}return vec3(mr,h);}
@@ -806,6 +806,18 @@ function glInit(){
       else if(m>40.5&&m<41.5){sss=.9;spec=.26;rough=18.;}
       else if(m>41.5&&m<42.5){spec=.45;rough=40.;}
       else if(m>42.5&&m<43.5){spec=.18;rough=24.;}
+      /* 44-53: reef and seabed life (a fraction above the code = how far it sways) */
+      else if(m>43.5&&m<44.5){vec3 an=abs(n);vec2 p=an.y>max(an.x,an.z)?o.xz:an.x>an.z?vec2(o.z,o.y):vec2(o.x,o.y);vec3 v=voronoi(p*.7);col*=(.74+.34*smoothstep(.04,.3,v.x))*(.86+.24*noise(o.xz*.08+o.y*.06));spec=.22;rough=26.;sss=.25;}
+      else if(m>44.5&&m<45.5){vec3 an=abs(n);vec2 p=an.y>max(an.x,an.z)?o.xz:an.x>an.z?vec2(o.z,o.y):vec2(o.x,o.y);float w=fbm(p*.09)*9.+fbm(p*.03+3.1)*6.,g=sin((p.x*.6+p.y*.8)*2.4+w);float ridge=smoothstep(-.25,.55,g);
+        col*=.66+.44*ridge;col=mix(col,col*vec3(1.08,1.04,.9)+.02,smoothstep(.85,1.,g)*.6);spec=.16;rough=20.;}
+      else if(m>45.5&&m<46.5){vec3 an=abs(n);vec2 p=an.y>max(an.x,an.z)?o.xz:an.x>an.z?vec2(o.z,o.y):vec2(o.x,o.y);vec3 v=voronoi(p*.55);col*=mix(.56,1.06,smoothstep(.06,.33,v.x))*(.85+.25*noise(o.xz*.06+o.y*.05));spec=.12;}
+      else if(m>46.5&&m<47.5){float a=noise(o.xz*1.7+o.y*1.4),b=noise(o.xy*4.3+o.z*3.1);col*=.72+.42*a;col=mix(col,col*1.45+.03,step(.7,b)*.6);sss=.85;spec=.1;rough=10.;}
+      else if(m>47.5&&m<48.5){vec2 u=abs(n.x)>abs(n.z)?vec2(o.z,o.y):vec2(o.x,o.y);vec3 v=voronoi(u*.42);if(v.y>.075)discard;col*=.8+.3*noise(u*.3);sss=.8;spec=.1;}
+      else if(m>48.5&&m<49.5){vec3 an=abs(n);vec2 p=an.y>max(an.x,an.z)?o.xz:an.x>an.z?vec2(o.z,o.y):vec2(o.x,o.y);vec3 v=voronoi(p*.5);col*=(.72+.4*noise(o.xz*.3+o.y*.3))*mix(.45,1.,smoothstep(.05,.16,v.x));spec=.08;sss=.3;}
+      else if(m>49.5&&m<50.5){col*=.78+.36*noise(o.xy*.12+o.z*.12);sss=1.;spec=.3;rough=30.;}
+      else if(m>50.5&&m<51.5){float e=noise(vec2(o.x+o.z,o.y*.35)*.9);col*=.84+.22*noise(vec2(o.x*3.+o.z*3.,o.y*.25));col=mix(col,vec3(.42,.38,.26),smoothstep(.72,.9,e)*.45);sss=1.;spec=.45;rough=40.;}
+      else if(m>51.5&&m<52.5){col*=(.74+.36*noise(o.xz*.12+o.y*.1))*(.9+.14*sin(o.y*.9+o.x*.4));sss=.95;spec=.7;rough=50.;}
+      else if(m>52.5&&m<53.5){col*=.82+.25*noise(o.xz*.6+o.y*.6);float gl=noise(o.xz*2.2+o.y*1.7);col=mix(col,col*1.6+.05,smoothstep(.7,.85,gl)*.5);spec=.9;rough=60.;}
       else if(m>39.5&&m<40.5){float a=atan(o.z,o.y);float s1=noise(vec2(a*6.+o.x*.7,o.x*1.2)),s2=noise(vec2(a*38.+s1*3.,o.x*2.2)),s3=noise(vec2(a*90.,o.x*4.));
         col*=(.58+.5*s1)*(.8+.3*s2)*(.9+.14*s3);spec=.55+.9*s2*s2;rough=55.;}
       else if(m>36.5&&m<37.5){float c1=noise(vec2(o.z*2.4+o.y*1.4,o.x*.3)),c2=noise(vec2(o.z*13.+o.y*8.+c1*2.,o.x*.55)),c3=noise(vec2(o.z*34.+o.y*21.,o.x*1.4));col*=(.66+.44*c1)*(.8+.28*c2)*(.9+.14*c3);spec=.35+.7*c2*c2;rough=48.;}
@@ -2190,7 +2202,7 @@ function render3D(){
 
 /* ===== meshes.js ===== */
 /* First Tide - meshes.js
-   Procedural models: hatchlings, crabs, beach mammals, birds, surf fish, logs, sargassum; ocean species (fish patterns, sharks, rays, jellies, eels, marine mammals, small life) and seafloor features (rock, coral, wrecks, arches, vents). */
+   Procedural models: hatchlings, crabs, beach mammals, birds, surf fish, logs, sargassum; ocean species (fish patterns, sharks, rays, jellies, eels, marine mammals, small life) and seafloor features (rock, wrecks, arches, vents; reefs and plants are in seafloor.js). */
 
 function mTurtle(H){H=H||HATCH[$s.B.species]||HATCH['Green turtle'];
   const bt=batch(),big=!!H.big,shell=lin(H.shell),rimc=lin(H.rim),plast=lin(H.plast),skin=lin(H.skin),pale=lin(H.pale),beak=lin(H.beak||'#7d766a'),sun=H.sun?lin(H.sun):null,blk=lin('#101214');
@@ -2597,20 +2609,6 @@ function branch(bt,R,x,y,z,yaw,pitch,len,rad,depth,col){
   const nb=2+(R()<.4?1:0);for(let i=0;i<nb;i++)branch(bt,R,ex,ey,ez,yaw+(R()-.5)*2.2,Math.max(.25,pitch+(R()-.5)*1.1),len*(.65+R()*.2),rad*.72,depth-1,col);
 }
 const CORAL_COLS=['#e85a9a','#9a5ad8','#f2c23a','#3ac08a','#e8702a','#4aa8e8','#d84848','#f0e0b0','#8a9a3a','#b86ad0','#c98a5a','#e0b070','#5ad0c0','#f28ab0','#7a5ae0'];
-function coral(bt,R,x,y,z,atl,cols,ch){
-  const k=R(),c0=lin(CORAL_COLS[Math.floor(R()*CORAL_COLS.length)]),col=mixc(c0,R()<.5?lin('#f4ead8'):lin('#8a6a4a'),R()*.3);
-  if(k<.22){const r=40+R()*120;addTo(bt,deform(SPHQ(),(px,py,pz)=>[px,Math.max(py,-.35)*.72,pz]),{t:[x,y+r*.22,z],s:[r,r,r],col:atl?mixc(col,lin('#b8a070'),.5):col,mat:17});cols.push([x,y+r*.35,z,r*.9])}
-  else if(k<.42){const c=atl&&R()<.5?lin('#c8a26a'):col;for(let i=0;i<3;i++)branch(bt,R,x+(R()-.5)*30,y,z+(R()-.5)*30,R()*TAU,.9+R()*.5,40+R()*40,7+R()*4,2+(R()<.5?1:0),c);cols.push([x,y+50,z,45])}
-  else if(k<.55&&!atl){const r=60+R()*100,hh=25+R()*35;addTo(bt,loft([ring(x,y,z,10),ring(x,y+hh,z,7)],8,false),{col,mat:25});addTo(bt,deform(SPHQ(),(px,py,pz)=>[px,py*.1+Math.hypot(px,pz)*.12,pz]),{t:[x,y+hh,z],s:[r,r,r],col,mat:25});cols.push([x,y+hh,z,r*.85])}
-  else if(k<.55&&atl){for(let i=0;i<6;i++){const a=R()*TAU,dd=R()*30,h=60+R()*140;addTo(bt,loft([ring(x+Math.cos(a)*dd,y,z+Math.sin(a)*dd,11),ring(x+Math.cos(a)*dd,y+h,z+Math.sin(a)*dd,8),ring(x+Math.cos(a)*dd,y+h+6,z+Math.sin(a)*dd,3)],8,false),{col:lin('#c4b088'),mat:25})}cols.push([x,y+70,z,40])}
-  else if(k<.68){const h=60+R()*110,w=h*.9,a=R()*TAU;addTo(bt,deform(SPHQ(),(px,py,pz)=>[px*w*.5,(py+1)*h*.5,pz*1.5]),{t:[x,y,z],R:rot3(a,0,0),col:atl?lin(['#8a4aa8','#c8a03a','#a83a5a'][Math.floor(R()*3)]):lin(['#d8a830','#c83a3a','#e86a2a'][Math.floor(R()*3)]),mat:18})}
-  else if(k<.8){if(atl&&R()<.6){const h=40+R()*80,r=20+R()*32;addTo(bt,loft([ring(x,y,z,r*.7),ring(x,y+h*.5,z,r),ring(x,y+h,z,r*1.15),ring(x,y+h,z,r*.85),ring(x,y+h*.3,z,r*.55)],14,false),{col:lin('#a8603a'),mat:20});cols.push([x,y+h*.5,z,r])}
-    else for(let i=0;i<5;i++){const a=R()*TAU,dd=R()*15,h=30+R()*60;addTo(bt,loft([ring(x+Math.cos(a)*dd,y,z+Math.sin(a)*dd,5),ring(x+Math.cos(a)*dd*1.3,y+h,z+Math.sin(a)*dd*1.3,6.5),ring(x+Math.cos(a)*dd*1.3,y+h,z+Math.sin(a)*dd*1.3,4.5)],8,false),{col:lin(['#7a4aa8','#d8c040','#d86a3a','#3a8ac8'][i%4]),mat:20})}}
-  else if(k<.9){for(let i=0;i<12;i++)addTo(bt,SPHL,{t:[x+R()*36-18,y+6+R()*30,z+R()*36-18],s:[6+R()*7,9+R()*9,6+R()*7],col:lin(['#e88aa8','#c8a0e0','#f0a060','#f2e0a0'][i%4]),mat:25})}
-  else if(!atl&&R()<.6){const c=lin(['#c8e070','#e0a0c0','#a0d0e0'][Math.floor(R()*3)]);addTo(bt,loft([ring(x,y,z,14),ring(x,y+12,z,12)],10,true),{col:lin('#a85a4a'),mat:2});
-    for(let i=0;i<34;i++){const a=R()*TAU,rr=R()*11,len=14+R()*12;addTo(bt,loft([ring(x+Math.cos(a)*rr,y+12,z+Math.sin(a)*rr,1.4),ring(x+Math.cos(a)*(rr+len*.5),y+12+len*.8,z+Math.sin(a)*(rr+len*.5),.8)],4,false),{col:c,mat:(px,py)=>19+clamp((py-y-12)/30,0,1)*.25})}ch.anem.push([ch.x0+x,y+30,ch.z0+z])}
-  else{addTo(bt,SPHL,{t:[x,y+5,z],s:[7,6,7],col:lin('#1a1418'),mat:0});for(let i=0;i<14;i++){const a=R()*TAU,e=R()*1.3;addTo(bt,loft([ring(x,y+5,z,.8),ring(x+Math.cos(a)*Math.cos(e)*22,y+5+Math.sin(e)*22,z+Math.sin(a)*Math.cos(e)*22,.15)],4,false),{col:lin('#1a1418'),mat:0})}}
-}
 function hullGeo(L,W,Hh,s0,s1){const P=[],I=[],ns=10,nt=9;
   for(let i=0;i<=ns;i++){const s=s0+(s1-s0)*i/ns,w=W*(s<.85?1:1-(s-.85)/.15*.92)*(s<.08?.75+3*s:1),h=Hh*(s>.9?.8:1);
     for(let j=0;j<=nt;j++){const th=j/nt*Math.PI;P.push(s*L-L/2,-h*Math.pow(Math.sin(th),.7),w*Math.cos(th))}}
@@ -3238,6 +3236,463 @@ window.__hum = {
   fy: (x, z) => floorY(x, z),
 };
 
+/* ===== seafloor.js ===== */
+/* First Tide - seafloor.js
+   Reef builders and seafloor plants, modelled on the real things:
+   - hard corals: table and branching Acropora, elkhorn, brain, boulder (Porites / Orbicella), pillar
+   - soft life: sea fans built as a real branching network, sea rods, leather and tree soft corals, anemones, giant clams
+   - sponges: barrel, sfTube, azure vase, rope and encrusting
+   - algae: Halimeda, shaving-brush, Padina, Dictyota, sea lettuce, red Gracilaria, benthic Sargassum, turf
+   - seagrass shoots: turtle grass, manatee grass, paddle grass, Posidonia
+   - giant kelp with gas floats and ruffled blades
+   Anything flexible sways with the water (see swayM). Anything turtles really eat is also registered as food. */
+
+/* sway material: a base material plus how far its tip moves (cm). The vertex shader moves the vertex
+   with a smooth swell surge and a faster flutter; the fraction carries the amplitude. */
+const swayM = (base, amp) => amp <= .3 ? base : base + .45 * Math.pow(Math.min(1, amp / 200), 1 / 1.5);
+/* material function for something rooted at y0 and H tall: the tip moves amp, the base not at all */
+const sfSwayH = (base, y0, H, amp) => (px, py) => swayM(base, amp * Math.pow(clamp((py - y0) / H, 0, 1), 1.6));
+const SC = lin, sfPick = (R, a) => a[Math.floor(R() * a.length)];
+const SFM = { stony: 44, brain: 45, cups: 46, fuzzy: 47, lattice: 48, sponge: 49, leaf: 50, grass: 51, kelp: 52, clam: 53 };
+const FOOD_NAMES = { grass: 'seagrass', algae: 'algae', kelp: 'kelp', sponge: 'sponge', pens: 'sea pens', shellfish: 'shellfish' };
+
+/* ---------- small geometry helpers ---------- */
+function sfTube(bt, pts, seg, col, mat, caps) { addTo(bt, loft(pts.map(p => ring(p[0], p[1], p[2], p[3], p[4] === undefined ? p[3] : p[4])), seg, caps), { col, mat }); }
+/* a flat strip through points, each with a width and a side direction: blades, fronds, ribbons */
+function sfStrip(bt, pts, col, mat) {
+  const P = [], I = [];
+  for (const p of pts) { const [x, y, z, w, sx, sy, sz] = p; P.push(x - sx * w, y - sy * w, z - sz * w, x + sx * w, y + sy * w, z + sz * w); }
+  for (let i = 0; i < pts.length - 1; i++) { const a = i * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  addTo(bt, { P, I, N: normals(P, I) }, { col, mat });
+}
+/* a polar plate: top and bottom surfaces over r(a), joined at the rim (table corals, leather corals, clam mantles) */
+function sfPlate(bt, cx, cy, cz, rad, top, thick, na, nr, col, mat) {
+  const P = [], I = [], row = na + 1;
+  for (const side of [0, 1]) for (let ir = 0; ir <= nr; ir++) for (let ia = 0; ia <= na; ia++) {
+    const a = ia / na * TAU, rr = ir / nr, r = rad(a) * rr, y = top(rr, a) - (side ? thick(rr, a) : 0);
+    P.push(cx + Math.cos(a) * r, cy + y, cz + Math.sin(a) * r);
+  }
+  const off = (nr + 1) * row;
+  for (let ir = 0; ir < nr; ir++) for (let ia = 0; ia < na; ia++) {
+    const a = ir * row + ia, b = a + row; I.push(a, b, a + 1, a + 1, b, b + 1); I.push(off + a, off + a + 1, off + b, off + a + 1, off + b + 1, off + b);
+  }
+  for (let ia = 0; ia < na; ia++) { const t = nr * row + ia, u = off + t; I.push(t, u, t + 1, t + 1, u, u + 1); }
+  addTo(bt, { P, I, N: normals(P, I) }, { col, mat });
+}
+const sfLump = (R, k) => { const s = R() * 99; return (px, py, pz) => { const f = 1 + k * (vnoise(px * 1.7 + s, pz * 1.7 + py * 1.3) - .5) + k * .4 * (vnoise(px * 4.1 + s, py * 3.7 + pz * 2.9) - .5); return [px * f, py * f, pz * f]; }; };
+
+/* ---------- hard corals ---------- */
+function tableCoral(c, x, y, z, s) {
+  const { bt, R } = c, base = SC(sfPick(R, ['#a8865a', '#8e9a6a', '#b89a70', '#9a7a5a', '#a08aa0', '#c0a878'])), rim = mixc(base, SC('#f0e8d8'), .55);
+  const hs = (12 + R() * 18) * s, Rr = (32 + R() * 55) * s, p1 = R() * TAU, p2 = R() * TAU, tx = (R() - .5) * .12, tz = (R() - .5) * .12;
+  sfTube(bt, [[x, y - 4, z, 9 * s], [x, y + hs * .6, z, 6 * s], [x, y + hs, z, 9 * s]], 7, base, SFM.stony, false);
+  const rad = a => Rr * (1 + .1 * Math.sin(3 * a + p1) + .07 * Math.sin(7 * a + p2) + .04 * Math.sin(13 * a + p1 * 2) + .025 * Math.abs(Math.sin(a * Rr / (2.2 * s))));
+  const top = (rr, a) => 2 * s + rr * rr * 11 * s + Math.pow(rr, 6) * 5 * s + rr * Rr * (Math.cos(a) * tx + Math.sin(a) * tz);
+  sfPlate(bt, x, y + hs, z, rad, top, rr => (7 - 5.5 * rr) * s, Math.min(120, Math.round(Rr / (1.6 * s))), 5, (px, py, pz) => { const dx = px - x, dz = pz - z, rr = Math.hypot(dx, dz) / Rr, a = Math.atan2(dz, dx), st = Math.pow(.5 + .5 * Math.sin(a * Rr / (2.4 * s) + Math.sin(rr * 9) * .6), 3); return mixc(mixc(base, SC('#3a2e22'), .35 * st * (1 - rr * .5)), rim, clamp((rr - .86) * 5, 0, .8)); }, SFM.stony);
+  /* the rim is a fringe of short upturned branch tips */
+  /* a sparse scatter of short upright branchlets; the rest of the bristle is in the material */
+  const nb = Math.min(36, Math.round(Rr * Rr / (90 * s * s)));
+  for (let i = 0; i < nb; i++) { const a = R() * TAU, rr = .3 + Math.sqrt(R()) * .62, r = rad(a) * rr, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, py = y + hs + top(rr, a), L = (2 + R() * 2.5) * s;
+    sfTube(bt, [[px, py - 1, pz, 1.1 * s], [px, py + L, pz, .7 * s]], 3, mixc(base, rim, rr * rr), SFM.stony, false); }
+  c.cols.push([x, y + hs, z, Rr * .75]);
+}
+/* branching corals: Atlantic staghorn (long antlers) or Indo-Pacific bushy Acropora / Pocillopora */
+function branchingCoral(c, x, y, z, s, bush) {
+  const { bt, R } = c, base = SC(bush ? sfPick(R, ['#b88a6a', '#9a8aa8', '#8aa088', '#c8a0a0', '#a89070', '#7a9ab0']) : sfPick(R, ['#c4a070', '#b89060', '#caa882'])), tip = mixc(base, SC(bush && R() < .4 ? '#c8b8f0' : '#f4ecdc'), .7);
+  let segs = 0;
+  const grow = (px, py, pz, az, el, len, r, d) => {
+    if (segs++ > (bush ? 42 : 40)) return;
+    const ex = px + Math.cos(el) * Math.cos(az) * len, ey = py + Math.sin(el) * len, ez = pz + Math.cos(el) * Math.sin(az) * len;
+    const mx = (px + ex) / 2 + (R() - .5) * len * .12, my = (py + ey) / 2, mz = (pz + ez) / 2 + (R() - .5) * len * .12;
+    const leaf = d <= 0;
+    sfTube(bt, [[px, py, pz, r], [mx, my, mz, r * .9], [ex, ey, ez, r * (leaf ? .62 : .8)]], 4, leaf ? (qx, qy, qz) => mixc(base, tip, clamp(Math.hypot(qx - px, qy - py, qz - pz) / len, 0, 1)) : base, SFM.stony, leaf);
+    if (leaf) return;
+    const nb = bush ? 2 + (R() < .35 ? 1 : 0) : 2;
+    for (let i = 0; i < nb; i++) grow(ex, ey, ez, az + (R() - .5) * (bush ? 1.6 : 1.1), clamp(el + (R() - .5) * .7 + (bush ? .15 : 0), .25, 1.45), len * (bush ? .72 : .78), r * .78, d - 1);
+  };
+  const roots = bush ? 4 + Math.floor(R() * 3) : 3 + Math.floor(R() * 2);
+  for (let i = 0; i < roots; i++) { const a = R() * TAU, o = R() * 10 * s;
+    grow(x + Math.cos(a) * o, y - 2, z + Math.sin(a) * o, a, bush ? .7 + R() * .6 : .6 + R() * .6, (bush ? 11 + R() * 6 : 22 + R() * 16) * s, (bush ? 2.8 : 3.2) * s, 3); }
+  c.cols.push([x, y + (bush ? 18 : 30) * s, z, (bush ? 30 : 45) * s]);
+}
+/* elkhorn: broad flattened antlers spreading into the surge (shallow Caribbean reef crests) */
+function elkhorn(c, x, y, z, s) {
+  const { bt, R } = c, base = SC(sfPick(R, ['#b88a3c', '#c09048', '#a87e3a'])), tip = mixc(base, SC('#f0e4c8'), .6);
+  const grow = (px, py, pz, az, el, len, w, d) => {
+    const ex = px + Math.cos(el) * Math.cos(az) * len, ey = py + Math.sin(el) * len, ez = pz + Math.cos(el) * Math.sin(az) * len;
+    const leaf = d <= 0;
+    sfTube(bt, [[px, py, pz, w * .5, w], [(px + ex) / 2, (py + ey) / 2 + len * .05, (pz + ez) / 2, w * .45, w * 1.1], [ex, ey, ez, w * (leaf ? .32 : .42), w * (leaf ? .75 : 1.1)]], 8, leaf ? (qx, qy, qz) => mixc(base, tip, clamp(Math.hypot(qx - px, qz - pz) / len, 0, 1)) : base, SFM.stony, leaf);
+    if (leaf) return;
+    for (const sd of [-1, 1]) grow(ex, ey, ez, az + sd * (.35 + R() * .3), clamp(el + .12 + (R() - .5) * .3, .1, .9), len * (.72 + R() * .15), w * .78, d - 1);
+  };
+  sfTube(bt, [[x, y - 4, z, 13 * s], [x, y + 22 * s, z, 10 * s]], 8, base, SFM.stony, false);
+  const n = 2 + Math.floor(R() * 3);
+  for (let i = 0; i < n; i++) grow(x, y + 20 * s, z, R() * TAU, .25 + R() * .3, (32 + R() * 18) * s, 13 * s, 2 + (R() < .5 ? 1 : 0));
+  c.cols.push([x, y + 30 * s, z, 70 * s]);
+}
+/* brain coral: a low dome whose meandering ridges and valleys are drawn by its material */
+function brainCoral(c, x, y, z, s) {
+  const { bt, R } = c, col = SC(sfPick(R, ['#b8a060', '#a89a6a', '#8a9a5a', '#c0a878', '#9a8a70', '#b0b070'])), r = (20 + R() * 42) * s;
+  const lp = sfLump(R, .16);
+  addTo(bt, deform(SPHQ(), (px, py, pz) => { const q = lp(px, Math.max(py, -.3), pz); return [q[0], q[1] * .72, q[2]]; }), { t: [x, y + r * .18, z], R: rot3(R() * TAU, 0, 0), s: [r, r, r * (.85 + R() * .25)], col, mat: SFM.brain });
+  c.cols.push([x, y + r * .35, z, r * .9]);
+}
+/* boulder corals: lumpy mounds of merged lobes covered in tiny cup-shaped corallites */
+function boulderCoral(c, x, y, z, s, atl) {
+  const { bt, R } = c, col = SC(atl ? sfPick(R, ['#a88a5a', '#8a8a5a', '#b09a6a', '#7a8a6a']) : sfPick(R, ['#b09a7a', '#9a8a8a', '#a8a070', '#c0a8a0', '#8a7aa0']));
+  const n = 2 + Math.floor(R() * 4), r0 = (22 + R() * 34) * s;
+  for (let i = 0; i < n; i++) { const a = R() * TAU, d = i ? r0 * (.4 + R() * .5) : 0, r = r0 * (i ? .55 + R() * .4 : 1), h = atl && R() < .4 ? 1.3 + R() * .6 : .7 + R() * .3;
+    addTo(bt, deform(SPHQ(), (px, py, pz) => { const q = sfLump(R, .2)(px, Math.max(py, -.35), pz); return [q[0], q[1] * h, q[2]]; }), { t: [x + Math.cos(a) * d, y + r * .15, z + Math.sin(a) * d], s: [r, r, r], col: mixc(col, SC('#e8dcc0'), R() * .15), mat: SFM.cups }); }
+  c.cols.push([x, y + r0 * .4, z, r0]);
+}
+/* pillar coral (Caribbean): upright columns, furry with polyps that stay out in daylight */
+function pillarCoral(c, x, y, z, s) {
+  const { bt, R } = c, col = SC(sfPick(R, ['#b8a070', '#a89068', '#c4ac80']));
+  const n = 4 + Math.floor(R() * 6);
+  for (let i = 0; i < n; i++) { const a = R() * TAU, d = R() * 22 * s, h = (45 + R() * 110) * s, r = (7 + R() * 5) * s, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, lx = (R() - .5) * .1, lz = (R() - .5) * .1;
+    sfTube(bt, [[px, y - 3, pz, r * 1.15], [px + lx * h * .5, y + h * .5, pz + lz * h * .5, r], [px + lx * h, y + h - r * .4, pz + lz * h, r * .9], [px + lx * h, y + h, pz + lz * h, r * .45]], 9, col, sfSwayH(SFM.fuzzy, y, h, 1.2), true); }
+  c.cols.push([x, y + 50 * s, z, 35 * s]);
+}
+
+/* ---------- soft corals, fans, anemones, clams ---------- */
+/* sea fan: a flat, slightly curved network of branches that grows across the current, with fine mesh between them */
+function seaFan(c, x, y, z, s, colHex) {
+  const { bt, R } = c, col = SC(colHex || sfPick(R, ['#7a3a8a', '#8a4a9a', '#c8a640', '#b8442e', '#d8782e', '#6a2a6a'])), Hf = (45 + R() * 65) * s, yaw = R() * TAU;
+  const U = [Math.cos(yaw), 0, Math.sin(yaw)], Nn = [-Math.sin(yaw), 0, Math.cos(yaw)], curv = (R() - .5) * .5;
+  const W = (u, v) => [x + U[0] * u + Nn[0] * curv * u * u / Hf, y + v, z + U[2] * u + Nn[2] * curv * u * u / Hf];
+  const tips = [], stemTop = 7 * s, amp = 9 * s, mt = sfSwayH(SFM.fuzzy, y, Hf, amp);
+  sfTube(bt, [[...W(0, -3), 2.6 * s], [...W(0, stemTop), 2.2 * s]], 5, col, SFM.fuzzy, false);
+  const grow = (u, v, ang, len, r, d) => {
+    const eu = u + Math.sin(ang) * len, ev = v + Math.cos(ang) * len, mu = (u + eu) / 2 + (R() - .5) * len * .1, mv = (v + ev) / 2;
+    sfTube(bt, [[...W(u, v), r], [...W(mu, mv), r * .85], [...W(eu, ev), r * .7]], 4, col, mt, false);
+    if (d <= 0) { tips.push([eu, ev]); return; }
+    const spread = .32 + R() * .15;
+    grow(eu, ev, ang - spread, len * (.74 + R() * .1), r * .74, d - 1); grow(eu, ev, ang + spread, len * (.74 + R() * .1), r * .74, d - 1);
+  };
+  for (const a0 of [-.6, -.2, .2, .6]) grow(0, stemTop, a0 + (R() - .5) * .15, Hf * .36, 1.9 * s, 3);
+  /* the mesh: a fan from the stem out to the branch tips, its edge smoothed and scalloped */
+  tips.sort((p, q) => Math.atan2(p[0], p[1] - stemTop) - Math.atan2(q[0], q[1] - stemTop));
+  const rr = tips.map(p => Math.hypot(p[0], p[1] - stemTop)), an = tips.map(p => Math.atan2(p[0], p[1] - stemTop));
+  const P = [], I = [], o = W(0, stemTop); P.push(...o);
+  for (let i = 0; i < tips.length; i++) { const r = (rr[Math.max(0, i - 1)] + 2 * rr[i] + rr[Math.min(tips.length - 1, i + 1)]) / 4 * .97;
+    for (const f of [.5, 1]) P.push(...W(Math.sin(an[i]) * r * f, stemTop + Math.cos(an[i]) * r * f)); }
+  for (let i = 0; i < tips.length - 1; i++) { const a = 1 + i * 2, b = a + 2; I.push(0, a, b, a, a + 1, b, b, a + 1, b + 1); }
+  addTo(bt, { P, I, N: normals(P, I) }, { col: mixc(col, SC('#000000'), .1), mat: sfSwayH(SFM.lattice, y, Hf, amp) });
+  c.cols.push([x, y + Hf * .5, z, Hf * .25]);
+}
+/* sea rods and plumes (Caribbean gorgonians): bushes of thin, furry, swaying stems */
+function seaRod(c, x, y, z, s) {
+  const { bt, R } = c, col = SC(sfPick(R, ['#8a6a4a', '#6a3a5a', '#a88a5a', '#5a4a6a', '#9a7a50'])), H = (40 + R() * 60) * s, mt = sfSwayH(SFM.fuzzy, y, H, 28 * s);
+  const grow = (px, py, pz, az, el, len, r, d) => {
+    const ex = px + Math.cos(el) * Math.cos(az) * len, ey = py + Math.sin(el) * len, ez = pz + Math.cos(el) * Math.sin(az) * len;
+    sfTube(bt, [[px, py, pz, r], [(px + ex) / 2, (py + ey) / 2, (pz + ez) / 2, r * .95], [ex, ey, ez, r * .85]], 5, col, mt, d <= 0);
+    if (d <= 0) return;
+    for (let i = 0; i < 2; i++) grow(ex, ey, ez, az + (R() - .5) * 1.4, clamp(el + (R() - .3) * .5, .9, 1.5), len * .85, r * .85, d - 1);
+  };
+  const n = 2 + Math.floor(R() * 3);
+  for (let i = 0; i < n; i++) grow(x + (R() - .5) * 6, y - 2, z + (R() - .5) * 6, R() * TAU, 1.1 + R() * .3, H * .34, 1.7 * s, 2);
+}
+/* leather coral (Sarcophyton): a stalk under a thick folded cap of polyps */
+function leatherCoral(c, x, y, z, s) {
+  const { bt, R } = c, col = SC(sfPick(R, ['#d8d0a0', '#c8c88a', '#b8c098', '#e0c8a0', '#a8c0b0'])), hs = (16 + R() * 16) * s, Rr = (16 + R() * 20) * s, ph = R() * TAU, nf = 5 + Math.floor(R() * 4);
+  sfTube(bt, [[x, y - 3, z, Rr * .5], [x, y + hs * .6, z, Rr * .34], [x, y + hs, z, Rr * .45]], 9, mixc(col, SC('#f0ecd8'), .3), SFM.fuzzy, false);
+  sfPlate(bt, x, y + hs, z, a => Rr * (1 + .08 * Math.sin(3 * a + ph)), (rr, a) => 4 * s * (1 - rr * rr) + Math.pow(rr, 2.5) * (Math.sin(nf * a + ph) * 7 * s - 3 * s), rr => (7 - 4 * rr) * s, 48, 6, col, sfSwayH(SFM.fuzzy, y, hs + 9 * s, 3 * s));
+  c.cols.push([x, y + hs, z, Rr * .8]);
+}
+/* tree soft coral (Dendronephthya): see-through stalks carrying bright clusters of polyps */
+function treeSoftCoral(c, x, y, z, s) {
+  const { bt, R } = c, polyp = SC(sfPick(R, ['#e04a6a', '#f07a3a', '#b84ad0', '#f0c040', '#e86aa0'])), stalk = mixc(polyp, SC('#f4f0f0'), .7), H = (30 + R() * 40) * s, mt = sfSwayH(SFM.fuzzy, y, H, 10 * s);
+  const grow = (px, py, pz, az, el, len, r, d) => {
+    const ex = px + Math.cos(el) * Math.cos(az) * len, ey = py + Math.sin(el) * len, ez = pz + Math.cos(el) * Math.sin(az) * len;
+    sfTube(bt, [[px, py, pz, r], [ex, ey, ez, r * .75]], 5, stalk, mt, false);
+    if (d <= 0) { addTo(bt, SPHL, { t: [ex, ey + 1.5 * s, ez], s: [4.2 * s, 3.4 * s, 4.2 * s], col: polyp, mat: mt(0, ey) }); return; }
+    for (let i = 0; i < 2 + (R() < .4 ? 1 : 0); i++) grow(ex, ey, ez, az + (R() - .5) * 2, clamp(el + (R() - .5) * .8, .4, 1.3), len * .72, r * .7, d - 1);
+  };
+  grow(x, y - 2, z, R() * TAU, 1.35, H * .4, 3.2 * s, 2);
+}
+/* sea anemone with stinging tentacles that wave; clownfish use the tropical ones */
+function reefAnemone(c, x, y, z, s, host) {
+  const { bt, R } = c, body = SC(sfPick(R, ['#a85a4a', '#8a6a5a', '#c08a70'])), tent = SC(sfPick(R, ['#c8e070', '#e0a0c0', '#a0d0e0', '#d8c890', '#f0b080']));
+  sfTube(bt, [[x, y - 2, z, 12 * s], [x, y + 8 * s, z, 10 * s], [x, y + 10 * s, z, 12 * s]], 10, body, SFM.fuzzy, true);
+  const n = 30;
+  for (let i = 0; i < n; i++) { const a = R() * TAU, rr = R() * 11 * s, L = (12 + R() * 10) * s, el = .5 + R() * .9, bx = x + Math.cos(a) * rr, bz = z + Math.sin(a) * rr, by = y + 10 * s;
+    const ex = bx + Math.cos(a) * Math.cos(el) * L, ey = by + Math.sin(el) * L, ez = bz + Math.sin(a) * Math.cos(el) * L;
+    sfTube(bt, [[bx, by, bz, 1.2 * s], [(bx + ex) / 2, (by + ey) / 2 + 1.5 * s, (bz + ez) / 2, 1 * s], [ex, ey, ez, .55 * s]], 3, (px, py) => mixc(tent, SC('#f8f4e8'), clamp((py - by) / L - .6, 0, .5)), sfSwayH(SFM.fuzzy, by, L, 9 * s), false); }
+  if (host) host.push([x, y + 25 * s, z]);
+}
+/* giant clam (Indo-Pacific): a fluted shell open to show its brilliant mantle */
+function giantClam(c, x, y, z, s) {
+  const { bt, R } = c, mantle = SC(sfPick(R, ['#2a6ad0', '#1a9a8a', '#6a3ac0', '#3aa0c8', '#8a9a3a'])), shell = SC('#d8d0bc'), L = (18 + R() * 22) * s, yaw = R() * TAU;
+  for (const sd of [-1, 1]) addTo(bt, deform(SPHQ(), (px, py, pz) => { const f = 1 + .12 * Math.cos(Math.atan2(pz, px) * 7); return [px * f, Math.max(py, -.2) * f * .9, pz * .55]; }), { t: [x, y, z], R: rot3(yaw, 0, sd * .5), s: [L, L * .7, L], col: shell, mat: SFM.clam });
+  addTo(bt, SPHL, { t: [x, y + L * .62, z], R: rot3(yaw, 0, 0), s: [L * .95, L * .2, L * .33], col: mantle, mat: SFM.clam });
+  c.cols.push([x, y + L * .4, z, L * .7]);
+}
+
+/* ---------- sponges (hawksbills' main food; others nibble them) ---------- */
+function barrelSponge(c, x, y, z, s) {
+  const { bt, R } = c, col = SC(sfPick(R, ['#8a3a2a', '#9a5a3a', '#7a4a36', '#a0603e'])), H = (40 + R() * 70) * s, r = H * (.38 + R() * .15), rs = [];
+  for (let i = 0; i <= 6; i++) { const t = i / 6; rs.push(ring(x, y - 3 + t * H, z, r * (.72 + .5 * t - .12 * t * t))); }
+  addTo(bt, loft(rs, 24, false, (ri, u) => 1 + .1 * Math.max(0, Math.sin(u * 12)) ** 3 + .03 * Math.sin(u * 37)), { col, mat: SFM.sponge });
+  addTo(bt, loft([ring(x, y + H, z, r * 1.08), ring(x, y + H - 4 * s, z, r * .95), ring(x, y + H * .3, z, r * .55)], 20, true), { col: (px, py) => mixc(SC('#2a140e'), col, clamp((py - y - H * .85) / (H * .15), 0, 1)), mat: SFM.sponge });
+  c.cols.push([x, y + H * .5, z, r * 1.05]); c.food.push([x, y + H, z, 'sponge', 'barrel sponge', r]);
+}
+function tubeSponges(c, x, y, z, s) {
+  const { bt, R } = c, col = SC(sfPick(R, ['#8a4a9a', '#d8b03a', '#c86a3a', '#6a6ab8', '#c04a6a'])), n = 3 + Math.floor(R() * 5);
+  for (let i = 0; i < n; i++) { const h = (22 + R() * 45) * s, ox = (R() - .5) * 18 * s, oz = (R() - .5) * 18 * s, r = (3 + R() * 3) * s, lx = ox * .4, lz = oz * .4;
+    addTo(bt, loft([ring(x + ox, y - 2, z + oz, r * .8), ring(x + ox + lx * .5, y + h * .5, z + oz + lz * .5, r), ring(x + ox + lx, y + h, z + oz + lz, r * 1.18), ring(x + ox + lx, y + h - 1.5 * s, z + oz + lz, r * .85), ring(x + ox + lx, y + h - r * 3, z + oz + lz, r * .6)], 10, true), { col: (px, py) => py > y + h - r * 1.5 && Math.hypot(px - x - ox - lx, 0) < 1e9 ? mixc(col, SC('#1a0e10'), clamp((y + h - py) / r, 0, 1) * .0) : col, mat: SFM.sponge });
+    addTo(bt, loft([ring(x + ox + lx, y + h - 1.6 * s, z + oz + lz, r * .82), ring(x + ox + lx, y + h - r * 2.6, z + oz + lz, r * .55)], 10, true), { col: SC('#1c1014'), mat: SFM.sponge }); }
+  c.food.push([x, y + 30 * s, z, 'sponge', 'tube sponge', 15 * s]);
+}
+function vaseSponge(c, x, y, z, s) {
+  const { bt, R } = c, col = SC(sfPick(R, ['#8a8ad8', '#a070c8', '#d080b0', '#70a0d8'])), H = (25 + R() * 30) * s, rs = [];
+  for (let i = 0; i <= 6; i++) { const t = i / 6; rs.push(ring(x, y - 2 + t * H, z, (3 + 15 * t * t) * s)); }
+  rs.push(ring(x, y + H - 2 * s, z, 15.5 * s));
+  addTo(bt, loft(rs, 18, true, (ri, u) => 1 + .14 * Math.sin(u * 6 + ri) * (ri / 7)), { col, mat: SFM.sponge });
+  addTo(bt, loft([ring(x, y + H - 2.5 * s, z, 14 * s), ring(x, y + H * .45, z, 5 * s)], 16, true), { col: mixc(col, SC('#1a1020'), .7), mat: SFM.sponge });
+  c.food.push([x, y + H, z, 'sponge', 'vase sponge', 14 * s]);
+}
+function ropeSponge(c, x, y, z, s) {
+  const { bt, R } = c, col = SC(sfPick(R, ['#8a2a6a', '#b0403a', '#6a3a8a'])), n = 3 + Math.floor(R() * 3);
+  for (let i = 0; i < n; i++) { const a = R() * TAU, L = (40 + R() * 50) * s, pts = [];
+    for (let k = 0; k <= 6; k++) { const t = k / 6; pts.push([x + Math.cos(a) * L * t * .8 + Math.sin(t * 5 + i) * 4 * s, y + Math.sin(t * Math.PI) * L * .45 + 2, z + Math.sin(a) * L * t * .8 + Math.cos(t * 4 + i) * 4 * s, (2.2 - t * .6) * s]); }
+    sfTube(bt, pts, 6, col, sfSwayH(SFM.sponge, y, L * .45, 4 * s), true); }
+  c.food.push([x, y + 10 * s, z, 'sponge', 'rope sponge', 30 * s]);
+}
+function encrustingSponge(c, x, y, z, s) {
+  const { bt, R } = c, col = SC(sfPick(R, ['#e0701e', '#d84a2a', '#e8b030', '#c04a8a'])), r = (12 + R() * 18) * s;
+  addTo(bt, deform(SPHQ(), (px, py, pz) => { const q = sfLump(R, .35)(px, Math.max(py, -.2), pz); return [q[0], q[1] * .22, q[2]]; }), { t: [x, y + 1, z], R: rot3(R() * TAU, 0, 0), s: [r, r, r * (.6 + R() * .5)], col, mat: SFM.sponge });
+  c.food.push([x, y + 4, z, 'sponge', 'encrusting sponge', r]);
+}
+
+/* ---------- algae (green turtles graze most of these) ---------- */
+function halimeda(c, x, y, z, s) {
+  const { bt, R } = c, col = SC(sfPick(R, ['#5a9a3a', '#6aa84a', '#4e8a34'])), pale = mixc(col, SC('#e8f0d0'), .45);
+  let n = 0;
+  const chain = (px, py, pz, az, el, k) => { if (n++ > 34 || k <= 0) return; const d = 2.6 * s, ex = px + Math.cos(el) * Math.cos(az) * d, ey = py + Math.sin(el) * d, ez = pz + Math.cos(el) * Math.sin(az) * d;
+    addTo(bt, LEAF, { t: [ex, ey, ez], R: rot3(az, 0, Math.PI / 2 - el), s: [1.7 * s, 1, 2 * s], col: k < 3 ? col : pale, mat: swayM(SFM.leaf, clamp((ey - y) / 4, 0, 4)) });
+    chain(ex, ey, ez, az + (R() - .5) * .5, clamp(el + (R() - .5) * .4, .5, 1.5), k - 1); if (R() < .3) chain(ex, ey, ez, az + (R() - .5) * 2, clamp(el - .4, .4, 1.3), k - 2); };
+  for (let i = 0; i < 4; i++) chain(x, y + 1, z, R() * TAU, 1 + R() * .4, 4 + Math.floor(R() * 4));
+  c.food.push([x, y + 8 * s, z, 'algae', 'Halimeda algae', 8 * s]);
+}
+function shavingBrush(c, x, y, z, s) {
+  const { bt, R } = c, col = SC('#5a8a3a'), H = (6 + R() * 5) * s;
+  sfTube(bt, [[x, y - 1, z, .8 * s], [x, y + H, z, .7 * s]], 5, mixc(col, SC('#d8e0c0'), .5), SFM.leaf, false);
+  for (let i = 0; i < 22; i++) { const a = R() * TAU, el = .3 + R() * 1.2, L = (3 + R() * 2) * s; sfTube(bt, [[x, y + H, z, .25 * s], [x + Math.cos(a) * Math.cos(el) * L, y + H + Math.sin(el) * L, z + Math.sin(a) * Math.cos(el) * L, .15 * s]], 3, col, swayM(SFM.leaf, 2), false); }
+  c.food.push([x, y + H, z, 'algae', 'shaving-brush algae', 6 * s]);
+}
+/* Padina: little brown funnel fans banded with white */
+function padina(c, x, y, z, s) {
+  const { bt, R } = c, n = 3 + Math.floor(R() * 5);
+  for (let i = 0; i < n; i++) { const yaw = R() * TAU, r = (5 + R() * 5) * s, ox = (R() - .5) * 8 * s, oz = (R() - .5) * 8 * s, P = [], I = [];
+    for (let k = 0; k <= 3; k++) for (let j = 0; j <= 8; j++) { const rr = k / 3 * r, a = -1.3 + j / 8 * 2.6; P.push(Math.sin(a) * rr, rr * (.85 + .25 * Math.cos(a)), Math.cos(a) * rr * .45 * (k / 3)); }
+    for (let k = 0; k < 3; k++) for (let j = 0; j < 8; j++) { const a = k * 9 + j; I.push(a, a + 9, a + 1, a + 1, a + 9, a + 10); }
+    addTo(bt, { P, I, N: normals(P, I) }, { t: [x + ox, y, z + oz], R: rot3(yaw, 0, 0), col: (px, py) => { const rr = Math.hypot(px, py) / r; return mixc(SC('#8a6a3a'), SC('#ece4d0'), Math.pow(.5 + .5 * Math.sin(rr * 18), 6) * .8); }, mat: (px, py) => swayM(SFM.leaf, 3 * s * py / r) }); }
+  c.food.push([x, y + 5 * s, z, 'algae', 'Padina algae', 10 * s]);
+}
+/* Dictyota: forked flat brown blades, often with a blue sheen */
+function dictyota(c, x, y, z, s) {
+  const { bt, R } = c, col = SC(sfPick(R, ['#6a5a2a', '#7a6a32', '#5a5a3a'])), sheen = mixc(col, SC('#5aa0c8'), .35);
+  const blade = (px, py, pz, az, el, L, w, d) => { const ex = px + Math.cos(el) * Math.cos(az) * L, ey = py + Math.sin(el) * L, ez = pz + Math.cos(el) * Math.sin(az) * L, sx = -Math.sin(az), sz = Math.cos(az);
+    sfStrip(bt, [[px, py, pz, w, sx, 0, sz], [(px + ex) / 2, (py + ey) / 2, (pz + ez) / 2, w, sx, 0, sz], [ex, ey, ez, w * .9, sx, 0, sz]], d % 2 ? sheen : col, sfSwayH(SFM.leaf, y, 16 * s, 6 * s));
+    if (d > 0) for (const sd of [-1, 1]) blade(ex, ey, ez, az + sd * .35, el - .05, L * .85, w * .9, d - 1); };
+  for (let i = 0; i < 5; i++) blade(x, y, z, R() * TAU, 1 + R() * .3, (4 + R() * 2) * s, .6 * s, 2);
+  c.food.push([x, y + 8 * s, z, 'algae', 'Dictyota algae', 10 * s]);
+}
+/* sea lettuce (Ulva): crinkled bright green sheets */
+function seaLettuce(c, x, y, z, s) {
+  const { bt, R } = c, col = SC(sfPick(R, ['#5ab83a', '#6ac84a', '#4aa832'])), n = 4 + Math.floor(R() * 4);
+  for (let i = 0; i < n; i++) { const yaw = R() * TAU, L = (8 + R() * 10) * s, w = (4 + R() * 4) * s, sx = -Math.sin(yaw), sz = Math.cos(yaw), el = .5 + R() * .7, pts = [];
+    for (let k = 0; k <= 5; k++) { const t = k / 5, px = x + Math.cos(yaw) * Math.cos(el) * L * t, pz = z + Math.sin(yaw) * Math.cos(el) * L * t, py = y + Math.sin(el) * L * t + Math.sin(t * 9 + i) * 1.5 * s; pts.push([px, py, pz, w * Math.sin(.3 + t * 2.4) * .8, sx, Math.sin(t * 11 + i) * .4, sz]); }
+    sfStrip(bt, pts, col, sfSwayH(SFM.leaf, y, L, 7 * s)); }
+  c.food.push([x, y + 6 * s, z, 'algae', 'sea lettuce', 12 * s]);
+}
+/* red algae (Gracilaria): bushy, thin, rubbery branches; a favourite of green turtles */
+function redAlgae(c, x, y, z, s) {
+  const { bt, R } = c, col = SC(sfPick(R, ['#8a3a3a', '#a04a4a', '#7a2e3e', '#9a5a4a']));
+  const grow = (px, py, pz, az, el, L, d) => { const ex = px + Math.cos(el) * Math.cos(az) * L, ey = py + Math.sin(el) * L, ez = pz + Math.cos(el) * Math.sin(az) * L;
+    sfTube(bt, [[px, py, pz, .45 * s], [(px + ex) / 2 + (R() - .5) * 2, (py + ey) / 2, (pz + ez) / 2 + (R() - .5) * 2, .4 * s], [ex, ey, ez, .3 * s]], 3, col, sfSwayH(SFM.leaf, y, 20 * s, 7 * s), false);
+    if (d > 0) for (let i = 0; i < 2; i++) grow(ex, ey, ez, az + (R() - .5) * 1.8, clamp(el + (R() - .5) * .8, .3, 1.4), L * .8, d - 1); };
+  for (let i = 0; i < 4; i++) grow(x, y, z, R() * TAU, .9 + R() * .5, (7 + R() * 3) * s, 2);
+  c.food.push([x, y + 8 * s, z, 'algae', 'red algae', 12 * s]);
+}
+/* benthic Sargassum: leafy brown bushes held up by little gas bladders */
+function sargassumBush(c, x, y, z, s) {
+  const { bt, R } = c, col = SC(sfPick(R, ['#8a6a2a', '#9a7a30', '#7a5e26'])), H = (25 + R() * 35) * s, mt = sfSwayH(SFM.leaf, y, H, 22 * s);
+  for (let i = 0; i < 3; i++) { const a = R() * TAU, lean = R() * .3, pts = [];
+    for (let k = 0; k <= 5; k++) { const t = k / 5; pts.push([x + Math.cos(a) * lean * H * t, y - 1 + H * t, z + Math.sin(a) * lean * H * t, .5 * s]); }
+    sfTube(bt, pts, 4, mixc(col, SC('#3a2a10'), .3), mt, false);
+    for (let k = 1; k <= 6; k++) { const t = k / 6.5, p = [x + Math.cos(a) * lean * H * t, y + H * t, z + Math.sin(a) * lean * H * t], la = R() * TAU, L = (3 + R() * 2) * s, sx = -Math.sin(la), sz = Math.cos(la);
+      sfStrip(bt, [[p[0], p[1], p[2], .5 * s, sx, 0, sz], [p[0] + Math.cos(la) * L * .5, p[1] + 1, p[2] + Math.sin(la) * L * .5, .9 * s, sx, 0, sz], [p[0] + Math.cos(la) * L, p[1] + 2, p[2] + Math.sin(la) * L, .2 * s, sx, 0, sz]], col, mt);
+      if (k % 2) addTo(bt, SPHL, { t: [p[0] - Math.cos(la) * 1.5 * s, p[1], p[2] - Math.sin(la) * 1.5 * s], s: [.7 * s, .7 * s, .7 * s], col: SC('#b8902e'), mat: mt(0, p[1]) }); } }
+  c.food.push([x, y + H * .5, z, 'algae', 'sargassum weed', 15 * s]);
+}
+
+/* ---------- seagrass ---------- */
+const SF_GRASS = { thalassia: ['#5a8a32', '#4a7a2a', '#6a9a3a'], posidonia: ['#3a6a2a', '#2e5a26', '#4a7a32'] };
+/* one shoot of strap-like blades (turtle grass, eelgrass, Posidonia): pale at the base, green, older tips browned and fuzzy with epiphytes */
+function grassShoot(c, x, y, z, s, kind) {
+  const { bt, R } = c, posi = kind === 'posidonia', g = SC(sfPick(R, posi ? SF_GRASS.posidonia : SF_GRASS.thalassia)), basec = mixc(g, SC('#e8ecc8'), .55), tipc = mixc(g, SC(posi ? '#8a6a3a' : '#a89a5a'), .75);
+  const n = posi ? 4 + Math.floor(R() * 3) : 2 + Math.floor(R() * 3), yaw = R() * TAU, sx = -Math.sin(yaw), sz = Math.cos(yaw), w = (posi ? .5 : .55) * s;
+  for (let i = 0; i < n; i++) { const L = (posi ? 40 + R() * 50 : 14 + R() * 22) * s, lean = (i - (n - 1) / 2) * .22 + (R() - .5) * .2, bend = .25 + R() * .45, dir = R() < .5 ? -1 : 1, brown = R() < .35 ? .55 + R() * .3 : 1.1, pts = [];
+    for (let k = 0; k <= 5; k++) { const t = k / 5, h = L * t, off = (lean * h + dir * bend * h * t * .55);
+      pts.push([x + Math.cos(yaw) * off + sx * i * .25, y - 1 + h * (1 - bend * t * t * .25), z + Math.sin(yaw) * off + sz * i * .25, k === 5 ? w * .45 : w, sx, 0, sz]); }
+    sfStrip(bt, pts, (px, py) => { const t = clamp((py - y) / L, 0, 1); return t < .25 ? mixc(basec, g, t / .25) : t < brown ? g : mixc(g, tipc, clamp((t - brown) / .25, 0, 1)); }, sfSwayH(SFM.grass, y, L, (posi ? 16 : 9) * s * (L / (30 * s)))); }
+}
+/* manatee grass: round, needle-thin blades */
+function manateeGrass(c, x, y, z, s) {
+  const { bt, R } = c, g = SC('#5a8a3a'), n = 2 + Math.floor(R() * 2);
+  for (let i = 0; i < n; i++) { const L = (20 + R() * 25) * s, a = R() * TAU, b = R() * .4;
+    sfTube(bt, [[x, y - 1, z, .18 * s], [x + Math.cos(a) * b * L * .4, y + L * .5, z + Math.sin(a) * b * L * .4, .16 * s], [x + Math.cos(a) * b * L, y + L * .95, z + Math.sin(a) * b * L, .1 * s]], 3, (px, py) => mixc(mixc(g, SC('#e0e8c0'), .4), g, clamp((py - y) / (L * .3), 0, 1)), sfSwayH(SFM.grass, y, L, 10 * s), false); }
+}
+/* paddle grass (Halophila): pairs of small oval leaves close to the sand; green turtles love it */
+function paddleGrass(c, x, y, z, s) {
+  const { bt, R } = c, g = SC(sfPick(R, ['#6aa03a', '#5a9a3a'])), n = 3 + Math.floor(R() * 3);
+  for (let i = 0; i < n; i++) { const a = R() * TAU, d = R() * 4 * s, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, h = (2 + R() * 2) * s;
+    sfTube(bt, [[px, y - .5, pz, .1 * s], [px, y + h, pz, .1 * s]], 3, g, SFM.grass, false);
+    for (const sd of [-1, 1]) { const la = a + sd * .9; addTo(bt, LEAF, { t: [px + Math.cos(la) * 1.3 * s, y + h + .6 * s, pz + Math.sin(la) * 1.3 * s], R: rot3(-la, 0, .3), s: [1.5 * s, 1, .9 * s], col: g, mat: swayM(SFM.grass, 1.5 * s) }); } }
+}
+
+/* ---------- giant kelp ---------- */
+/* holdfast, a few thin stipes with a gas float and a ruffled blade every half metre or so, and a canopy at the surface */
+function giantKelp(c, x, y, z, s, R0) {
+  const { bt, R } = c, R2 = R0 || R, surf = -60, H = surf - y;
+  if (H < 250) return;
+  const stipeC = SC('#6a5222'), bladeC = SC(sfPick(R2, ['#9a7e2e', '#8a7228', '#a88a34'])), floatC = SC('#a88a38');
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + R() * .5; sfTube(bt, [[x, y + 6 * s, z, 2 * s], [x + Math.cos(a) * 9 * s, y + 2, z + Math.sin(a) * 9 * s, 1.2 * s], [x + Math.cos(a) * 14 * s, y - 2, z + Math.sin(a) * 14 * s, .8 * s]], 4, SC('#4a3a1a'), SFM.kelp, false); }
+  const ns = 3 + Math.floor(R() * 4), cd = R() * TAU;
+  for (let si = 0; si < ns; si++) {
+    const ph = R() * 9, drift = 25 + R() * 35, top = Math.min(H, H + 30), mt = (px, py) => swayM(SFM.kelp, 160 * Math.pow(clamp((py - y) / H, 0, 1), 1.2) + 8);
+    const path = t => { const h = top * t, lean = t * t * drift; return [x + Math.sin(t * 3 + ph) * 18 * t + Math.cos(cd) * lean, y + h, z + Math.cos(t * 2.3 + ph) * 18 * t + Math.sin(cd) * lean]; };
+    const segs = Math.max(4, Math.ceil(top / 140)), pts = [];
+    for (let k = 0; k <= segs; k++) { const p = path(k / segs); pts.push([p[0], p[1], p[2], (1 - k / segs * .3) * .9 * s]); }
+    sfTube(bt, pts, 4, stipeC, mt, false);
+    /* surface canopy: the stipe's last few metres lie along the surface, downstream */
+    const cpts = [], cl = 120 + R() * 160, e = path(1);
+    for (let k = 0; k <= 4; k++) { const t = k / 4; cpts.push([e[0] + Math.cos(cd + si) * cl * t, surf + 15 - t * 8, e[2] + Math.sin(cd + si) * cl * t, .8 * s]); }
+    sfTube(bt, cpts, 4, stipeC, mt, false);
+    const step = (36 + R() * 12) * s, nb = Math.floor(top / step);
+    const blade = (p, ang, L) => { const sx = -Math.sin(ang), sz = Math.cos(ang), up = .35 + R() * .4, bp = [];
+      { const fx = p[0] + Math.cos(ang) * 2.5 * s, fz = p[2] + Math.sin(ang) * 2.5 * s; sfTube(bt, [[fx, p[1] - 1.5 * s, fz, .6 * s], [fx, p[1] + .5 * s, fz, 1.5 * s], [fx, p[1] + 2.5 * s, fz, .7 * s]], 4, floatC, mt(0, p[1]), false); }
+      for (let k = 0; k <= 5; k++) { const t = k / 5, d = 3 * s + L * t; bp.push([p[0] + Math.cos(ang) * d * Math.cos(up), p[1] + 2 + Math.sin(up) * d - t * t * L * .3, p[2] + Math.sin(ang) * d * Math.cos(up), (k === 0 ? 1.2 : k === 5 ? 1.2 : 4.6) * s * (1 + .15 * Math.sin(k * 2.7)), sx, Math.sin(k * 2.1 + ang) * .5, sz]); }
+      sfStrip(bt, bp, bladeC, mt); };
+    for (let k = 1; k <= nb; k++) { const t = k * step / top, p = path(t); blade(p, (k % 2 ? 0 : Math.PI) + cd + (R() - .5) * 1.2, (55 + R() * 30) * s); }
+    for (let k = 1; k <= 5; k++) { const t = k / 5, p = [e[0] + Math.cos(cd + si) * cl * t, surf + 14 - t * 8, e[2] + Math.sin(cd + si) * cl * t]; blade(p, cd + si + (k % 2 ? 1.6 : -1.6), (50 + R() * 25) * s); }
+    for (let h = 150; h < top; h += 300) { const p = path(h / top); c.food.push([p[0], p[1], p[2], 'kelp', 'giant kelp', 45 * s]); }
+  }
+}
+
+/* ---------- rock with turf algae (grazed by green turtles and parrotfish) ---------- */
+function reefRock(c, x, y, z, r, flat) {
+  const { bt, R } = c, s0 = R() * 99, c0 = SC(sfPick(R, ['#7a7062', '#8a7e6a', '#6e6a5c'])), turf = SC(sfPick(R, ['#6a7a3a', '#7a7a42', '#5a6a36'])), pinkc = SC('#c88a90');
+  addTo(bt, deform(SPHQ(), (px, py, pz) => { const k = 1 + .45 * (vnoise(px * 1.6 + s0, pz * 1.6 + py * 1.3) - .5) + .22 * (vnoise(px * 4 + s0, py * 4 + pz * 3) - .5); return [px * k, Math.max(py, -.4) * k * (flat || .7), pz * k]; }),
+    { t: [x, y + r * .1, z], R: rot3(R() * TAU, 0, 0), s: [r, r * (.6 + R() * .5), r * (.8 + R() * .4)], col: (px, py, pz) => { const n = vnoise(px * .05 + s0, pz * .05); return py > r * .08 ? mixc(c0, n > .62 ? pinkc : turf, .55 + .3 * n) : c0; }, mat: 20 });
+  c.cols.push([x, y + r * .3, z, r * .8]); c.food.push([x, y + r * .5, z, 'algae', 'turf algae', r * .8]);
+  return r * (flat || .7) * .8;
+}
+
+/* burrow: a small sand mound with a hole, where clams, worms and crabs hide (loggerheads and ridleys dig for them) */
+function burrow(c, x, y, z) {
+  const { bt, R } = c, r = 5 + R() * 4;
+  addTo(bt, deform(SPHQ(), (px, py, pz) => [px, Math.max(py, 0) * .22, pz]), { t: [x, y - .5, z], s: [r, r, r], col: SC('#c8b898'), mat: 16 });
+  addTo(bt, LEAF, { t: [x, y + r * .2, z], s: [r * .28, 1, r * .32], col: SC('#2a241c'), mat: 16 });
+  c.food.push([x, y + 3, z, 'shellfish', 'clams and crabs buried in the sand', r + 6]);
+}
+
+/* ---------- populating a chunk ---------- */
+/* one reef colony, chosen by ocean (Caribbean/Atlantic or Indo-Pacific) and depth, the way real reefs zone */
+const W_ATL = [['brain', 14], ['boulder', 16], ['stag', 8, 0, 20], ['elk', 10, 0, 7], ['pillar', 4, 2, 20], ['fan', 12, 2], ['rod', 12], ['barrel', 5, 6], ['tube', 6, 4], ['vase', 4, 5], ['rope', 3, 5], ['crust', 3], ['anem', 3], ['halimeda', 4], ['dictyota', 4], ['padina', 3]];
+const W_IND = [['table', 14, 0, 25], ['bush', 15], ['stag', 6, 0, 20], ['boulder', 13], ['brain', 8], ['leather', 8], ['tree', 4, 8], ['fan', 6, 6], ['clam', 4, 0, 20], ['barrel', 3, 8], ['tube', 3, 5], ['crust', 3], ['anem', 5], ['halimeda', 4], ['dictyota', 2]];
+const CHEAP = new Set(['brain', 'boulder', 'pillar', 'barrel', 'tube', 'vase', 'rope', 'crust', 'halimeda', 'dictyota', 'padina']);
+const sfVerts = bt => { let n = 0; for (const g of bt.gs) n += g.P.length; return n / 3; };
+function reefColony(c, x, y, z, atl, dm, host) {
+  const used = sfVerts(c.bt), B = c.budget || 42000, tight = used > B;
+  if (used > B * 1.5) return;
+  const R = c.R, W = (atl ? W_ATL : W_IND).filter(w => dm >= (w[2] || 0) && dm <= (w[3] || 999) && (!tight || CHEAP.has(w[0]))), tot = W.reduce((a, w) => a + w[1], 0);
+  let k = R() * tot, t = W[0][0]; for (const w of W) { k -= w[1]; if (k <= 0) { t = w[0]; break; } }
+  const s = .8 + R() * .7;
+  switch (t) {
+    case 'table': return tableCoral(c, x, y, z, s);
+    case 'bush': return branchingCoral(c, x, y, z, s, true);
+    case 'stag': return branchingCoral(c, x, y, z, s, false);
+    case 'elk': return elkhorn(c, x, y, z, s);
+    case 'brain': return brainCoral(c, x, y, z, s);
+    case 'boulder': return boulderCoral(c, x, y, z, s, atl);
+    case 'pillar': return pillarCoral(c, x, y, z, s);
+    case 'fan': return seaFan(c, x, y, z, s, atl ? undefined : sfPick(R, ['#b8442e', '#d8782e', '#c83a5a', '#e0a040']));
+    case 'rod': return seaRod(c, x, y, z, s);
+    case 'leather': return leatherCoral(c, x, y, z, s);
+    case 'tree': return treeSoftCoral(c, x, y, z, s);
+    case 'clam': return giantClam(c, x, y, z, s);
+    case 'barrel': return barrelSponge(c, x, y, z, s);
+    case 'tube': return tubeSponges(c, x, y, z, s);
+    case 'vase': return vaseSponge(c, x, y, z, s);
+    case 'rope': return ropeSponge(c, x, y, z, s);
+    case 'crust': return encrustingSponge(c, x, y, z, s);
+    case 'anem': return reefAnemone(c, x, y, z, s, host);
+    case 'halimeda': return halimeda(c, x, y, z, 1.2);
+    case 'dictyota': return dictyota(c, x, y, z, 1.2);
+    default: return padina(c, x, y, z, 1.2);
+  }
+}
+const sandAlga = (c, x, y, z, atl) => { const R = c.R, k = R(); if (k < .3) halimeda(c, x, y, z, 1.2); else if (k < .5 && atl) shavingBrush(c, x, y, z, 1.2); else if (k < .7) redAlgae(c, x, y, z, 1); else if (k < .85) padina(c, x, y, z, 1.1); else dictyota(c, x, y, z, 1.1); };
+/* a seagrass shoot of the right kind for the ocean */
+const shootAt = (c, x, y, z, atl) => { const k = c.R(); if (atl) { if (k < .72) grassShoot(c, x, y, z, 1, 'thalassia'); else manateeGrass(c, x, y, z, 1); } else { if (k < .5) grassShoot(c, x, y, z, 1, 'thalassia'); else if (k < .8) paddleGrass(c, x, y, z, 1.3); else manateeGrass(c, x, y, z, 1); } };
+/* lays out a chunk's seabed. at(lx, lz, fn) queues a build at a floor point (fn gets x, y, z); a returns false if too shallow */
+function seabedLife(c, at, fy, bio, atl, dm, trop, CS, host) {
+  const R = c.R;
+  if (bio === 'reef') {
+    /* patch reefs: a low rocky mound crusted with turf algae, colonies on and around it, sand channels between */
+    const np = 5 + Math.floor(R() * 3), spots = [];
+    for (let p = 0; p < np; p++) {
+      const cx = 150 + R() * (CS - 300), cz = 150 + R() * (CS - 300), pr = 220 + R() * 240, rr = pr * (.25 + R() * .12), cy0 = fy(cx, cz);
+      at(cx, cz, (x, y, z) => reefRock(c, x, y, z, rr, .32));
+      const n = 16 + Math.floor(R() * 7);
+      for (let i = 0; i < n; i++) { const a = R() * TAU, d = pr * Math.sqrt(R()), lift = d < rr ? rr * .28 * (1 - (d / rr) ** 2) : 0; spots.push([cx + Math.cos(a) * d, cz + Math.sin(a) * d, lift]); }
+      void cy0;
+    }
+    /* colonies are built in shuffled order so the geometry budget thins every patch evenly */
+    for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+    for (const [x, z, lift] of spots) at(x, z, (qx, qy, qz) => reefColony(c, qx, qy + lift - 3, qz, atl, dm, host));
+    for (let i = 0; i < 10; i++) at(R() * CS, R() * CS, (x, y, z) => sandAlga(c, x, y, z, atl));
+    if (trop && dm < 25) for (let g = 0; g < 2; g++) { const gx = 200 + R() * (CS - 400), gz = 200 + R() * (CS - 400);
+      for (let i = 0; i < 40; i++) { const a = R() * TAU, d = Math.sqrt(R()) * 150; at(gx + Math.cos(a) * d, gz + Math.sin(a) * d, (x, y, z) => shootAt(c, x, y, z, atl)); }
+      at(gx, gz, (x, y, z) => c.food.push([x, y + 15, z, 'grass', 'seagrass', 150])); }
+  } else if (bio === 'grass') {
+    /* meadows are patchy: dense beds with sandy blowouts between them */
+    const s0 = R() * 99, dens = (x, z) => vnoise(x * .0016 + s0, z * .0016) * .7 + vnoise(x * .006 + s0, z * .006) * .3;
+    for (let i = 0; i < 850; i++) { const x = R() * CS, z = R() * CS; if (dens(x, z) < .42) continue; at(x, z, (qx, qy, qz) => shootAt(c, qx, qy, qz, atl)); }
+    for (let gx = 100; gx < CS; gx += 200) for (let gz = 100; gz < CS; gz += 200) if (dens(gx, gz) > .46) at(gx, gz, (x, y, z) => c.food.push([x, y + 15, z, 'grass', atl ? 'turtle grass' : 'seagrass', 110]));
+    for (let i = 0; i < 12; i++) at(R() * CS, R() * CS, (x, y, z) => sandAlga(c, x, y, z, atl));
+    for (let i = 0; i < 3; i++) at(R() * CS, R() * CS, (x, y, z) => (R() < .5 ? brainCoral : boulderCoral)(c, x, y, z, .5 + R() * .4, atl));
+    for (let i = 0; i < 3; i++) at(R() * CS, R() * CS, (x, y, z) => reefRock(c, x, y, z, 40 + R() * 50, .6));
+    for (let i = 0; i < 8; i++) at(R() * CS, R() * CS, (x, y, z) => burrow(c, x, y, z));
+  } else if (bio === 'kelp') {
+    for (let i = 0; i < 18; i++) at(R() * CS, R() * CS, (x, y, z) => giantKelp(c, x, y, z, 1));
+    for (let i = 0; i < 6; i++) at(R() * CS, R() * CS, (x, y, z) => reefRock(c, x, y, z, 60 + R() * 100, .7));
+  } else if (bio === 'sand') {
+    if (trop && dm < 45) { const np = 1 + Math.floor(R() * 2);
+      for (let p = 0; p < np; p++) { const cx = 200 + R() * (CS - 400), cz = 200 + R() * (CS - 400), rr = 60 + R() * 60;
+        at(cx, cz, (x, y, z) => reefRock(c, x, y, z, rr, .5));
+        for (let i = 0; i < 7; i++) { const a = R() * TAU, d = 30 + R() * 150; at(cx + Math.cos(a) * d, cz + Math.sin(a) * d, (x, y, z) => reefColony(c, x, y, z, atl, dm, host)); } } }
+    for (let i = 0; i < 8; i++) at(R() * CS, R() * CS, (x, y, z) => trop ? sandAlga(c, x, y, z, atl) : (R() < .5 ? seaLettuce : redAlgae)(c, x, y, z, 1));
+    for (let i = 0; i < 12; i++) at(R() * CS, R() * CS, (x, y, z) => burrow(c, x, y, z));
+  } else if (bio === 'coldshelf') {
+    for (let i = 0; i < 10; i++) at(R() * CS, R() * CS, (x, y, z) => burrow(c, x, y, z));
+    for (let i = 0; i < 5; i++) at(R() * CS, R() * CS, (x, y, z) => (R() < .5 ? seaLettuce : redAlgae)(c, x, y, z, 1));
+  }
+}
+
+/* test gallery: builds named pieces in a row (used by the visual tests) */
+const SF_ALL = { tableCoral, branchingCoral, bush: (c, x, y, z, s) => branchingCoral(c, x, y, z, s, true), elkhorn, brainCoral, boulderCoral, pillarCoral, seaFan, seaRod, leatherCoral, treeSoftCoral, reefAnemone, giantClam,
+  barrelSponge, tubeSponges, vaseSponge, ropeSponge, encrustingSponge, halimeda, shavingBrush, padina, dictyota, seaLettuce, redAlgae, sargassumBush, grassShoot, manateeGrass, paddleGrass, giantKelp,
+  meadow: (c, x, y, z) => { for (let i = 0; i < 160; i++) { const a = c.R() * TAU, d = Math.sqrt(c.R()) * 90, qx = x + Math.cos(a) * d, qz = z + Math.sin(a) * d; grassShoot(c, qx, c.fy(qx, qz), qz, 1, 'thalassia'); } },
+  posidonia: (c, x, y, z) => { for (let i = 0; i < 60; i++) { const a = c.R() * TAU, d = Math.sqrt(c.R()) * 70, qx = x + Math.cos(a) * d, qz = z + Math.sin(a) * d; grassShoot(c, qx, c.fy(qx, qz), qz, 1, 'posidonia'); } },
+  rock: (c, x, y, z) => reefRock(c, x, y, z, 70, .5) };
+function sfGallery(c, names, x0, z0, dx, dz, gap, fy) {
+  c.fy = fy; names.forEach((nm, i) => { const x = x0 + dx * gap * i, z = z0 + dz * gap * i; SF_ALL[nm](c, x, fy(x, z), z, 1); });
+  return Object.keys(SF_ALL);
+}
+
 /* ===== habitat-data.js ===== */
 /* First Tide - habitat-data.js
    Where real seabed habitats are. Boxes are [latMin, latMax, lonMin, lonMax]; depths are real metres. */
@@ -3274,7 +3729,7 @@ const HAB_FACTS = {
 
 /* ===== habitats.js ===== */
 /* First Tide - habitats.js
-   Seabed life and habitats placed where they really occur: oyster reefs, mussel beds, Posidonia meadows,
+  if (inB(POSIDONIA, lat, lon) && d >= 16 && d < 40) { H('Posidonia meadow', 'life', HAB_FACTS.posidonia, .5, 45, (cx, cy, cz) => { for (let k = 0; k < 16; k++) { const a = R() * TAU, rr = Math.sqrt(R()) * 70, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr; grassShoot(c, x, fy(x, z), z, 1, 'posidonia'); } food.push([cx, cy + 30, cz, 'grass', 'Posidonia seagrass', 70]); }, 30); }
    sponge and sea-fan gardens, cold-water coral and glass sponge reefs, mangroves, garden eels, sea pens,
    and the everyday crowd of sea stars, urchins, sea cucumbers, brittle stars, sand dollars and anemones. */
 
@@ -3288,7 +3743,7 @@ function star(bt, R, x, y, z, col, arm, thick) {
   addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py * .45, pz]), { t: [x, y + thick * .4, z], s: [thick * 1.3, thick, thick * 1.3], col: c, mat: 3 });
   for (let k = 0; k < 5; k++) { const a = a0 + k / 5 * TAU, cu = Math.sin(R() * 3) * .3; addTo(bt, loft([ring(x, y + thick * .4, z, thick * .9, thick * .45), ring(x + Math.cos(a + cu * .3) * arm * .6, y + thick * .3, z + Math.sin(a + cu * .3) * arm * .6, thick * .55, thick * .3), ring(x + Math.cos(a + cu) * arm, y + thick * .15, z + Math.sin(a + cu) * arm, thick * .18, thick * .12)], 5, true), { col: c, mat: 3 }); }
 }
-function urchin(bt, R, x, y, z, col, r, spine) {
+function urchin(bt, R, x, y, z, col, r, spine, food) { if (food) food.push([x, y + r, z, 'shellfish', 'sea urchin', r + spine * .5]);
   const c = HC(col); addTo(bt, SPHL, { t: [x, y + r * .7, z], s: [r, r * .8, r], col: c, mat: 3 });
   for (let k = 0; k < 18; k++) { const th = R() * TAU, ph = R() * 1.4; const dx = Math.cos(th) * Math.sin(ph + .2), dy = Math.cos(ph), dz = Math.sin(th) * Math.sin(ph + .2); addTo(bt, loft([ring(x + dx * r * .8, y + r * .7 + dy * r * .7, z + dz * r * .8, r * .09), ring(x + dx * (r + spine), y + r * .7 + dy * (r * .7 + spine * .8), z + dz * (r + spine), r * .02)], 4, false), { col: c, mat: 3 }); }
 }
@@ -3297,15 +3752,12 @@ function anemone(bt, R, x, y, z, col, H, plumose) {
   const n = plumose ? 14 : 10; for (let k = 0; k < n; k++) { const a = k / n * TAU + R() * .3, L2 = H * (plumose ? .5 : .6); addTo(bt, loft([ring(x + Math.cos(a) * H * .25, y + H, z + Math.sin(a) * H * .25, H * .05), ring(x + Math.cos(a) * (H * .25 + L2), y + H + L2 * .35, z + Math.sin(a) * (H * .25 + L2), H * .015)], 4, false), { col: c, mat: sway(1, 1, .12) }); }
 }
 function cucumber(bt, R, x, y, z, col, L) { const a = R() * TAU, b = loft([ring(-L / 2, 0, 0, L * .14, L * .11), ring(-L * .2, 0, 0, L * .19, L * .15), ring(L * .2, 0, 0, L * .18, L * .14), ring(L / 2, 0, 0, L * .1, L * .08)], 7, true); addTo(bt, b, { t: [x, y + L * .12, z], R: rot3(a, 0, 0), col: HC(col), mat: 3 }); }
-function seaFan(bt, R, x, y, z, col, H) { const a = R() * TAU; addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py, pz * .04]), { t: [x, y + H * .55, z], R: rot3(a, 0, 0), s: [H * .55, H * .55, H * .55], col: HC(col), mat: 18 }); addTo(bt, loft([ring(x, y, z, H * .04), ring(x, y + H * .2, z, H * .025)], 5, false), { col: HC(col), mat: 3 }); }
-function barrelSponge(bt, R, x, y, z, H) { const r = H * (.45 + R() * .2), rs = []; for (let i = 0; i <= 5; i++) { const t = i / 5; rs.push(ring(x, y + t * H, z, r * (.75 + .45 * t))); } addTo(bt, loft(rs, 14, false, (r2, u) => 1 + .09 * Math.sin(u * 14)), { col: HC(['#8a3a2a', '#9a5a3a', '#7a4a36'][Math.floor(R() * 3)]), mat: 2 }); addTo(bt, loft([ring(x, y + H * .98, z, r * 1.05), ring(x, y + H * .35, z, r * .6)], 14, false), { col: HC('#3a1e16'), mat: 2 }); }
-function tubeSponges(bt, R, x, y, z, col) { for (let i = 0; i < 4 + Math.floor(R() * 4); i++) { const h = 20 + R() * 40, ox = (R() - .5) * 18, oz = (R() - .5) * 18, r = 3 + R() * 3; addTo(bt, loft([ring(x + ox, y, z + oz, r), ring(x + ox * 1.3, y + h, z + oz * 1.3, r * 1.1)], 8, false), { col: HC(col), mat: 2 }); } }
 function branchCoral(bt, R, x, y, z, col, H, depth = 0) { /* white Lophelia-style bush */
   const go = (px, py, pz, a, el, len, r, d) => { const ex = px + Math.cos(a) * Math.cos(el) * len, ey = py + Math.sin(el) * len, ez = pz + Math.sin(a) * Math.cos(el) * len; addTo(bt, loft([ring(px, py, pz, r), ring(ex, ey, ez, r * .75)], 5, false), { col: HC(col), mat: 2 }); if (d < 4) for (let k = 0; k < 2; k++) go(ex, ey, ez, a + (R() - .5) * 1.6, clamp(el + (R() - .5) * .9, .2, 1.4), len * .75, r * .72, d + 1); };
   for (let k = 0; k < 3; k++) go(x, y, z, R() * TAU, .9 + R() * .4, H * .35, H * .05, depth);
 }
 function glassSponge(bt, R, x, y, z, H) { const rs = []; for (let i = 0; i <= 5; i++) { const t = i / 5; rs.push(ring(x + Math.sin(t * 2) * H * .05, y + t * H, z, H * (.12 + .3 * t * t))); } addTo(bt, loft(rs, 10, false, (r2, u) => 1 + .12 * Math.sin(u * 10 + r2)), { col: HC('#e8e2d0'), mat: 18 }); }
-function seaPen(bt, R, x, y, z, H, col) { const a = R() * TAU, c = HC(col); addTo(bt, loft([ring(x, y, z, H * .03), ring(x, y + H, z, H * .02)], 5, false), { col: c, mat: sway(0, 1, .2) }); for (let k = 2; k < 10; k++) { const t = k / 10, yy = y + t * H; for (const sd of [-1, 1]) addTo(bt, loft([ring(x, yy, z, H * .012), ring(x + Math.cos(a) * sd * H * .14 * (1.1 - t), yy + H * .04, z + Math.sin(a) * sd * H * .14 * (1.1 - t), H * .006)], 3, false), { col: c, mat: sway(t, 1, .2) }); } }
+function seaPen(bt, R, x, y, z, H, col, food) { if (food) food.push([x, y + H * .5, z, 'pens', 'sea pen', 12]); const a = R() * TAU, c = HC(col); addTo(bt, loft([ring(x, y, z, H * .03), ring(x, y + H, z, H * .02)], 5, false), { col: c, mat: sway(0, 1, .2) }); for (let k = 2; k < 10; k++) { const t = k / 10, yy = y + t * H; for (const sd of [-1, 1]) addTo(bt, loft([ring(x, yy, z, H * .012), ring(x + Math.cos(a) * sd * H * .14 * (1.1 - t), yy + H * .04, z + Math.sin(a) * sd * H * .14 * (1.1 - t), H * .006)], 3, false), { col: c, mat: sway(t, 1, .2) }); } }
 function gardenEels(bt, R, x, y, z) { for (let i = 0; i < 18; i++) { const ox = (R() - .5) * 260, oz = (R() - .5) * 260, H = 25 + R() * 25, a = R() * TAU, b = Math.sin(R() * 6) * .5; const rs = []; for (let k = 0; k <= 4; k++) { const t = k / 4; rs.push(ring(x + ox + Math.cos(a) * b * H * t * t * .5, y - 2 + H * t, z + oz + Math.sin(a) * b * H * t * t * .5, 1.4)); } addTo(bt, loft(rs, 5, true), { col: (px, py) => py > H * .85 ? HC("#f0e8d0") : HC("#e8dcc0"), mat: 19.05 }); addTo(bt, SPHL, { t: [rs[4].c[0], rs[4].c[1], rs[4].c[2]], s: [1.6, 1.6, 1.6], col: HC('#1a1a1a'), mat: 19.08 }); } }
 function shellClump(bt, R, x, y, z, col, n, sz, mat) { for (let i = 0; i < n; i++) { const a = R() * TAU, d = Math.sqrt(R()) * sz * (n > 30 ? 7 : 2); addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py * .35, pz * .6]), { t: [x + Math.cos(a) * d, y + 1 + R() * sz * .6, z + Math.sin(a) * d], R: rot3(R() * TAU, (R() - .5) * 1.2, (R() - .5) * 1.2), s: [sz, sz, sz], col: HC(col[Math.floor(R() * col.length)]), mat }); } }
 function mangrove(bt, R, x, y, z, cols) { /* trunk above the water, arching prop roots down into the mud, leafy crown */
@@ -3315,25 +3767,26 @@ function mangrove(bt, R, x, y, z, cols) { /* trunk above the water, arching prop
 }
 
 /* ---------- placement, called per chunk ---------- */
-function habitatFeatures(ch, bt, place, fy, lat, lon, d, bio, cols) {
-  const R = rngS(((ch.ci * 2654435761) ^ (ch.cj * 40503) ^ 0x9e37) >>> 0), al = Math.abs(lat), trop = al < 28;
+function habitatFeatures(ch, bt, place, fy, lat, lon, d, bio, cols, food) {
+  const R = rngS(((ch.ci * 2654435761) ^ (ch.cj * 40503) ^ 0x9e37) >>> 0), al = Math.abs(lat), trop = al < 28, c = { bt, R, cols, food };
   const poi = (n, t, x, y, z, f) => ch.pois.push({ n, t, x: ch.x0 + x, y, z: ch.z0 + z, f });
   const P = (n, fn, minD) => place(n, (x, y, z) => fn(x, y, z), minD);
   /* place n of something and pin the habitat's journal marker on the first one that landed */
   const H = (name, t, fact, prob, n, fn, minD) => { let first = null; place(n, fn, minD, (x, y, z) => { if (!first) first = [x, y, z]; }); if (first && R() < prob) poi(name, t, first[0], first[1], first[2], fact); };
   /* everyday seabed crowd, by habitat */
-  if (bio === 'reef') { P(14, (x, y, z) => star(bt, R, x, y, z, trop ? ['#c84a2a', '#e07a2a', '#5a3a8a'][Math.floor(R() * 3)] : '#b85a3a', 12 + R() * 8, 3)); P(16, (x, y, z) => urchin(bt, R, x, y, z, lon > -100 && lon < -50 ? '#1a1a1e' : '#3a2a3e', 4 + R() * 2, lon > -100 && lon < -50 ? 22 : 9)); P(10, (x, y, z) => anemone(bt, R, x, y, z, ['#d8a070', '#a8c070', '#d8d0b0'][Math.floor(R() * 3)], 10 + R() * 8, false)); P(6, (x, y, z) => cucumber(bt, R, x, y, z, '#3a2a22', 25 + R() * 15)); }
+  if (bio === 'reef') { P(14, (x, y, z) => star(bt, R, x, y, z, trop ? ['#c84a2a', '#e07a2a', '#5a3a8a'][Math.floor(R() * 3)] : '#b85a3a', 12 + R() * 8, 3)); P(16, (x, y, z) => urchin(bt, R, x, y, z, lon > -100 && lon < -50 ? '#1a1a1e' : '#3a2a3e', 4 + R() * 2, lon > -100 && lon < -50 ? 22 : 9, food)); P(10, (x, y, z) => anemone(bt, R, x, y, z, ['#d8a070', '#a8c070', '#d8d0b0'][Math.floor(R() * 3)], 10 + R() * 8, false)); P(6, (x, y, z) => cucumber(bt, R, x, y, z, '#3a2a22', 25 + R() * 15)); }
   if (bio === 'sand') { P(8, (x, y, z) => star(bt, R, x, y, z, trop ? '#d86a2a' : '#a86a4a', trop ? 18 : 10, trop ? 6 : 3)); P(10, (x, y, z) => cucumber(bt, R, x, y, z, ['#3a2e26', '#5a4a3a'][Math.floor(R() * 2)], 22 + R() * 18)); P(8, (x, y, z) => addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py * .08, pz]), { t: [x, y + 1, z], s: [7, 7, 7], col: HC('#e8dcc8'), mat: 3 }));
     if (trop && d < 60 && R() < .45) P(1, (x, y, z) => { gardenEels(bt, R, x, y, z); poi('Garden eel colony', 'life', x, y, z, HAB_FACTS.eels); }); }
   if (bio === 'grass') { P(6, (x, y, z) => star(bt, R, x, y, z, '#d8782a', 20, 7)); P(4, (x, y, z) => cucumber(bt, R, x, y, z, '#4a3a2a', 28)); }
-  if (bio === 'coldshelf') { P(18, (x, y, z) => anemone(bt, R, x, y, z, ['#f0ece4', '#e8a070', '#f0d8c8'][Math.floor(R() * 3)], 14 + R() * 14, true)); P(12, (x, y, z) => star(bt, R, x, y, z, ['#b8462a', '#8a4a8a', '#d8783a'][Math.floor(R() * 3)], 10 + R() * 8, 3)); P(12, (x, y, z) => urchin(bt, R, x, y, z, ['#6a8a4a', '#8a4a6a'][Math.floor(R() * 2)], 4, 4));
-    if (d > 40) { H('Sea pen field', 'life', HAB_FACTS.pens, .4, 16, (x, y, z) => seaPen(bt, R, x, y, z, 25 + R() * 20, R() < .5 ? '#e8a080' : '#f0d8b0')); } }
-  if (bio === 'deep') { P(14, (x, y, z) => star(bt, R, x, y, z, '#d8c0b0', 14, 1.2), 200); P(8, (x, y, z) => cucumber(bt, R, x, y, z, '#a86a6a', 30), 200); P(10, (x, y, z) => seaPen(bt, R, x, y, z, 40, '#e8c0a0'), 200); }
+  if (bio === 'kelp') { P(16, (x, y, z) => urchin(bt, R, x, y, z, '#5a2a6a', 4, 5, food)); P(10, (x, y, z) => star(bt, R, x, y, z, ['#d8783a', '#b8462a', '#8a4a8a'][Math.floor(R() * 3)], 9 + R() * 6, 3)); P(10, (x, y, z) => redAlgae(c, x, y, z, 1.3)); P(6, (x, y, z) => seaLettuce(c, x, y, z, 1)); }
+  if (bio === 'coldshelf') { P(18, (x, y, z) => anemone(bt, R, x, y, z, ['#f0ece4', '#e8a070', '#f0d8c8'][Math.floor(R() * 3)], 14 + R() * 14, true)); P(12, (x, y, z) => star(bt, R, x, y, z, ['#b8462a', '#8a4a8a', '#d8783a'][Math.floor(R() * 3)], 10 + R() * 8, 3)); P(12, (x, y, z) => urchin(bt, R, x, y, z, ['#6a8a4a', '#8a4a6a'][Math.floor(R() * 2)], 4, 4, food));
+    if (d > 40) { H('Sea pen field', 'life', HAB_FACTS.pens, .4, 16, (x, y, z) => seaPen(bt, R, x, y, z, 25 + R() * 20, R() < .5 ? '#e8a080' : '#f0d8b0', food)); } }
+  if (bio === 'deep') { P(14, (x, y, z) => star(bt, R, x, y, z, '#d8c0b0', 14, 1.2), 200); P(8, (x, y, z) => cucumber(bt, R, x, y, z, '#a86a6a', 30), 200); P(10, (x, y, z) => seaPen(bt, R, x, y, z, 40, '#e8c0a0', food), 200); }
   /* regional habitats */
-  if (inB(OYSTER, lat, lon) && d < 12) { H('Oyster reef', 'life', HAB_FACTS.oyster, .6, 9, (x, y, z) => { addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py * .28, pz]), { t: [x, y - 4, z], s: [70 + R() * 40, 60, 55 + R() * 40], R: rot3(R() * TAU, 0, 0), col: HC('#8a8478'), mat: 2 }); cols.push([x, y - 30, z, 45]); shellClump(bt, R, x, y + 8, z, ['#9a958a', '#b0aa9a', '#7a756a', '#c8c2b0'], 34, 7, 2); }, 30); }
-  if (inB(MUSSEL, lat, lon) && d < 25) { H('Mussel bed', 'life', HAB_FACTS.mussel, .6, 8, (x, y, z) => { shellClump(bt, R, x, y, z, ['#1e2230', '#2a2e3e', '#161820', '#3a3226'], 60, 4, 3); }, 30); }
+  if (inB(OYSTER, lat, lon) && d < 12) { H('Oyster reef', 'life', HAB_FACTS.oyster, .6, 9, (x, y, z) => { addTo(bt, deform(SPHQ(), (px, py, pz) => [px, py * .28, pz]), { t: [x, y - 4, z], s: [70 + R() * 40, 60, 55 + R() * 40], R: rot3(R() * TAU, 0, 0), col: HC('#8a8478'), mat: 2 }); cols.push([x, y - 30, z, 45]); shellClump(bt, R, x, y + 8, z, ['#9a958a', '#b0aa9a', '#7a756a', '#c8c2b0'], 34, 7, 2); food.push([x, y + 10, z, 'shellfish', 'oysters', 60]); }, 30); }
+  if (inB(MUSSEL, lat, lon) && d < 25) { H('Mussel bed', 'life', HAB_FACTS.mussel, .6, 8, (x, y, z) => { shellClump(bt, R, x, y, z, ['#1e2230', '#2a2e3e', '#161820', '#3a3226'], 60, 4, 3); food.push([x, y + 4, z, 'shellfish', 'mussels', 40]); }, 30); }
   if (inB(POSIDONIA, lat, lon) && d >= 16 && d < 40) { const g1 = HC("#2e5a2a"), g2 = HC("#5a7a3a"); H('Posidonia meadow', 'life', HAB_FACTS.posidonia, .5, 45, (cx, cy, cz) => { for (let k = 0; k < 42; k++) { const a = R() * TAU, rr = Math.sqrt(R()) * 70, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr, y = fy(x, z), H2 = 35 + R() * 55, w = 1.6, P2 = [], I = [0, 1, 2, 1, 3, 2, 2, 3, 4]; for (const [t, s2] of [[0, -1], [0, 1], [.6, -1], [.6, 1], [1, 0]]) P2.push(s2 * w * (1 - t * .5), H2 * t, 0); addTo(bt, { P: P2, I, N: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1] }, { t: [x, y - 1, z], R: rot3(R() * TAU, 0, (R() - .5) * .35), col: (px, py) => [g1, g2][py > H2 * .6 ? 1 : 0], mat: (px, py) => 19 + clamp(py / H2, 0, 1) * .4 }); } }, 40); }
-  if (inB(HARDBOTTOM, lat, lon) && d > 12 && d < 90 && (bio === 'sand' || bio === 'reef')) { H('Sponge and sea-fan garden', 'life', HAB_FACTS.hard, .5, 10, (x, y, z) => seaFan(bt, R, x, y, z, ['#8a3a8a', '#c8a040', '#d86a3a'][Math.floor(R() * 3)], 60 + R() * 60)); P(5, (x, y, z) => barrelSponge(bt, R, x, y, z, 50 + R() * 70)); P(7, (x, y, z) => tubeSponges(bt, R, x, y, z, ['#8a4a9a', '#d8b03a', '#c86a3a'][Math.floor(R() * 3)])); }
+  if (inB(HARDBOTTOM, lat, lon) && d > 12 && d < 90 && (bio === 'sand' || bio === 'reef')) { H('Sponge and sea-fan garden', 'life', HAB_FACTS.hard, .5, 10, (x, y, z) => seaFan(c, x, y, z, 1 + R() * .5)); P(5, (x, y, z) => barrelSponge(c, x, y, z, 1 + R() * .4)); P(7, (x, y, z) => tubeSponges(c, x, y, z, 1)); P(4, (x, y, z) => vaseSponge(c, x, y, z, 1)); P(4, (x, y, z) => ropeSponge(c, x, y, z, 1)); P(6, (x, y, z) => encrustingSponge(c, x, y, z, 1)); }
   if (inB(COLDCORAL, lat, lon) && d > 150 && d < 1100) { H('Cold-water coral reef', 'reef', HAB_FACTS.coldcoral, .6, 22, (x, y, z) => { branchCoral(bt, R, x, y, z, R() < .7 ? '#f0ece4' : '#e8a070', 90 + R() * 90); cols.push([x, y + 40, z, 50]); }, 200); P(10, (x, y, z) => anemone(bt, R, x, y, z, '#f0e8e0', 18, true), 200); }
   if (inB(GLASSSPONGE, lat, lon) && d > 90 && d < 260) { H('Glass sponge reef', 'reef', HAB_FACTS.glass, .6, 26, (x, y, z) => { glassSponge(bt, R, x, y, z, 60 + R() * 90); cols.push([x, y + 40, z, 40]); }, 150); }
   if (trop && inB(MANGROVE, lat, lon) && d < 6) { H('Mangrove forest', 'life', HAB_FACTS.mangrove, .6, 5, (x, y, z) => mangrove(bt, R, x, y, z, cols), 8); }
@@ -3428,26 +3881,41 @@ function sizeAt(yrs){const G=GROWTH[$s.B.species]||GROWTH['Green turtle'];for(le
 function fmtAge(p){const y=turtleYears(p);if(y<1){const d=Math.floor(y*365.25);return d<1?'newly hatched':`${d} day${d===1?'':'s'} old`}const Y=Math.floor(y),m=Math.floor((y-Y)*12);return `${Y} yr${m?` ${m} mo`:''} old`}
 const MAX_RESCUES=3;
 /* what each species eats once it leaves the floating hatchling stage */
-const DIET={'Green turtle':{animal:.5,grass:2,reef:1.2,kelp:1.4,sarg:1,txt:'Green turtles become herbivores as they grow: seagrass and algae are now your best food.'},
- 'Loggerhead':{animal:1.4,grass:1.2,reef:1.2,kelp:1,sarg:1,txt:'Juvenile loggerheads move to the seafloor to crunch crabs, conchs and clams. Graze the bottom to dig them up.'},
- 'Olive ridley':{animal:1.3,grass:1,reef:1,kelp:1,sarg:1,txt:'Olive ridleys eat crabs, shrimp, snails and jellies, on the bottom and in open water.'},
- "Kemp's ridley":{animal:1.2,grass:1.3,reef:1,kelp:1,sarg:1,txt:"Kemp's ridleys hunt crabs on shallow sandy and muddy bottoms."},
- 'Leatherback':{animal:1.6,grass:0,reef:0,kelp:0,sarg:.6,txt:'Leatherbacks eat almost nothing but jellyfish, their whole lives. Seagrass and reef are no use to you.'}};
-const dietMul=kind=>{const p=$s.OP;if(!p||stageOf(p)===0)return 1;const d=DIET[$s.B.species];return d?d[kind]:1};
+/* how much each species gets from each food (0 = it won't eat it). Based on stomach-content studies:
+   green turtles graze seagrass and algae; loggerheads, ridleys and Kemp's crunch shellfish, crabs, urchins and sea pens;
+   leatherbacks eat jellies and almost nothing else */
+const DIET={'Green turtle':{animal:.5,grass:2,algae:1.8,kelp:1.4,sponge:.35,pens:.2,shellfish:.2,sarg:1,txt:'Green turtles become herbivores as they grow: seagrass and algae are now your best food.'},
+ 'Loggerhead':{animal:1.4,grass:.25,algae:.3,kelp:.3,sponge:.7,pens:1.2,shellfish:1.6,sarg:1,txt:'Juvenile loggerheads move to the seafloor to crunch crabs, conchs, clams, urchins and sea pens. Plants are poor food for you.'},
+ 'Olive ridley':{animal:1.3,grass:.3,algae:.6,kelp:.3,sponge:.3,pens:.6,shellfish:1.3,sarg:1,txt:'Olive ridleys eat crabs, shrimp, snails and jellies, on the bottom and in open water.'},
+ "Kemp's ridley":{animal:1.2,grass:.4,algae:.3,kelp:.2,sponge:.2,pens:.4,shellfish:1.4,sarg:1,txt:"Kemp's ridleys hunt crabs and shellfish on shallow sandy and muddy bottoms."},
+ 'Leatherback':{animal:1.6,grass:0,algae:0,kelp:0,sponge:0,pens:0,shellfish:0,sarg:.6,txt:'Leatherbacks eat almost nothing but jellyfish, their whole lives. Plants, sponges and shellfish are no use to you.'}};
+const dietMul=kind=>{const p=$s.OP;if(!p||stageOf(p)===0)return 1;const d=DIET[$s.B.species];return d?(d[kind]??.5):1};
+/* grazing spots (seagrass beds, algae, sponges, kelp, shellfish, sea pens) are listed per chunk; each bite crops one down, and it grows back */
+const GRAZE={grass:5,algae:5,kelp:5,sponge:6,pens:6,shellfish:8};
+const grazeLeft=f=>{const g=(OCN.grazed=OCN.grazed||{})[f.key];if(!g)return 1;return Math.min(1,g[0]+(performance.now()/1000-g[1])/90)};
+function grazeSpot(p,reach){const hx=p.x+Math.cos(p.yaw)*p.size*.6,hz=p.z+Math.sin(p.yaw)*p.size*.6,fx=Math.cos(p.yaw),fz=Math.sin(p.yaw);let best=null,bd=1e9;
+  for(const c of nearChunks(p.x,p.z))for(const f of c.food||[]){const dx=f.x-hx,dy=f.y-p.y,dz=f.z-hz,d=Math.max(0,Math.hypot(dx,dy,dz)-f.r);if(d>bd||d>reach*4)continue;if((dx*fx+dz*fz)<-f.r-p.size)continue;if(grazeLeft(f)<.25)continue;bd=d;best=f}
+  return best?{f:best,d:bd}:null}
 function ocHurt(amt,why,from){if($s.OP.inv>0)return;$s.OP.hp-=amt;{const p=$s.OP;ppEmit(0,p.x+Math.cos(p.yaw)*p.size*.6,p.y+p.size*.15,p.z+Math.sin(p.yaw)*p.size*.6,7,{r:p.size*.06,s:p.size/30+.4,sp:30})}$s.OP.inv=1.4;OCN.flash=.5;snd('pHurt','self');if(from){const dx=$s.OP.x-from.x,dy=$s.OP.y-from.y,dz=$s.OP.z-from.z,l=Math.hypot(dx,dy,dz)||1;$s.OP.vx+=dx/l*160;$s.OP.vy+=dy/l*80;$s.OP.vz+=dz/l*160}
   OCN.tips['h'+Math.round($s.OP.hp)]=0;if($s.OP.hp>0)ocTip(null,why,2.6)}
 function ocFood(){const p=$s.OP,fx=Math.cos(p.pitch)*Math.cos(p.yaw),fy=Math.sin(p.pitch),fz=Math.cos(p.pitch)*Math.sin(p.yaw);let best=null,bd=1e9;
   for(const e of OCN.ents){const sp=e.sp;if(!sp.e)continue;const pts=e.mem||[e];for(const m of pts){const dx=m.x-p.x,dy=m.y-p.y,dz=m.z-p.z,d=Math.hypot(dx,dy,dz);if(d<bd&&(dx*fx+dy*fy+dz*fz)/(d||1)>-.2){bd=d;best={m,sp,d}}}}return best}
 function ocEat(){const p=$s.OP;if(!p||$s.phase!=='ocean'||p.hp<=0)return 'off';if((OCN.eatCd||0)>0)return 'cd';OCN.eatCd=.6;
-  const f=ocFood(),reach=p.size*6+260;
+  const f=ocFood(),reach=p.size*6+260,g=grazeSpot(p,p.size*1.6+45);
   /* baited longline hooks look exactly like food: biting one means being hooked */
   {const h=nearestHook(p,reach);if(h&&(!f||Math.hypot(h.x-p.x,h.y-p.y,h.z-p.z)<f.d)){p.yaw=Math.atan2(h.z-p.z,h.x-p.x);snd('pLunge','self');biteHook(h);return 'hook'}}
+  {const gr=p.size*1.6+45;
+    if(g&&g.d<=gr&&!(f&&f.d<reach+f.sp.L&&f.d<g.d)){const F=g.f,dm=dietMul(F.kind);if(dm<=0){ocTip('nodiet'+F.kind,DIET[$s.B.species].txt,4);return}
+      const dx=F.x-p.x,dz=F.z-p.z;p.yaw=Math.atan2(dz,dx);p.pitch=clamp(Math.atan2(F.y-p.y,Math.hypot(dx,dz)),-1.2,.6);const l=Math.hypot(dx,F.y-p.y,dz)||1;p.vx+=dx/l*60;p.vy+=(F.y-p.y)/l*60;p.vz+=dz/l*60;
+      const v=Math.round(GRAZE[F.kind]*dm*10)/10;$s.OP.food=Math.min(100,$s.OP.food+v);const G=(OCN.grazed=OCN.grazed||{});G[F.key]=[grazeLeft(F)-.25,performance.now()/1000];
+      ppEmit(F.kind==='grass'||F.kind==='algae'||F.kind==='kelp'?3:1,F.x,F.y,F.z,8,{r:p.size*.2,sp:12,s:p.size/18+.4});snd(F.kind==='shellfish'||F.kind==='sponge'?'pCrunch':'pTear','self');
+      ocTip('graze'+F.n,`You ${F.kind==='shellfish'?'crunch':F.kind==='sponge'||F.kind==='pens'?'bite':'crop'} the ${F.n}. +${v} food.${dm<.5?' Not much nourishment for your species.':''}`,3);return}
+}
   if(f&&f.d<reach+f.sp.L){const dx=f.m.x-p.x,dy=f.m.y-p.y,dz=f.m.z-p.z,d=f.d||1;p.yaw=Math.atan2(dz,dx);p.pitch=clamp(Math.atan2(dy,Math.hypot(dx,dz)),-1.3,1.3);
     const v=Math.max(320,d*3.2);p.vx=dx/d*v;p.vy=dy/d*v;p.vz=dz/d*v;OCN.lunge=.55;snd('pLunge','self');return 'lunge'}
   const lat=-p.z/UPD,lon=wrapLon(p.x/UPD),fl=floorY(p.x,p.z),bio=biomeAt(lat,lon,depthAt(lat,lon));
   if(p.y>-40&&nearChunks(p.x,p.z).some(c=>c.sarg.some(q=>Math.hypot(p.x-q[0],p.z-q[1])<q[2]+p.size*2))){$s.OP.food=Math.min(100,$s.OP.food+4*dietMul('sarg'));snd('pCrunch','self',{vol:-4});ocTip('grazesarg','You nibble the sargassum and the tiny crabs and shrimp hiding in it. +4 food each bite.',3);return}
-  if(p.y-fl<p.size*3+60&&(bio==='grass'||bio==='reef'||bio==='kelp')){const dm=dietMul(bio);if(dm<=0){ocTip('nodiet'+bio,DIET[$s.B.species].txt,4);return}$s.OP.food=Math.min(100,$s.OP.food+5*dm);ppEmit(bio==='reef'?1:3,p.x+Math.cos(p.yaw)*p.size*.6,fl+3,p.z+Math.sin(p.yaw)*p.size*.6,8,{r:p.size*.2,sp:12,s:p.size/18+.4});snd(bio==='reef'?'pCrunch':'pTear','self');
-    ocTip('graze'+bio,bio==='grass'?'You crop seagrass, the main food of green turtles once they leave the open ocean. +5 food each bite.':bio==='reef'?'You pick at sponges and algae on the reef, like a hawksbill. +5 food each bite.':'You tear at the kelp and the snails living on it. +5 food each bite.',3.5);return}
+  if(g&&(!f||g.d<f.d)){ocTip(null,`Nothing within reach. The nearest food, ${g.f.n}, is ${Math.max(1,Math.round(g.d/100))} m away.`,3.2);return}
   ocTip(null,f?`Nothing within reach. The nearest food, a ${f.sp.n.toLowerCase()}, is ${Math.round(f.d/100)} m away.`:'Nothing to eat here. Look for pale jellyfish in open water, floating golden sargassum at the surface, or seagrass and reef on shallow bottoms.',3.2)}
 function eatReward(sp){snd(sp.bad?'pCrinkle':sp.t==='jelly'?'pSquelch':'pCrunch','self');if(sp.bad){$s.OP.hp-=18;$s.OP.food=Math.min(100,$s.OP.food+5);OCN.flash=.4;ocTip('plastic','That was a plastic bag, not a jellyfish! Plastic in the ocean harms turtles. -18 health.',4.2)}
   else{const v=Math.round((sp.t==='shrimp'?6:sp.L>40?28:18)*dietMul('animal'));$s.OP.food=Math.min(100,$s.OP.food+v);OCN.eaten=(OCN.eaten||0)+1;blip(520,.15,'sine');ocTip('ate'+sp.n,`Yum, a ${sp.n.toLowerCase()}! +${v} food.`,2)}}
@@ -3782,7 +4250,7 @@ function chunkBuild(ci,cj){
     const v=vnoise(x*.004,z*.004);C.push(...c.map(q=>q*(.85+.3*v)));M.push(16);
   }
   for(let j=0;j<CG;j++)for(let i=0;i<CG;i++){const a=j*n+i,b=a+n;I.push(a,b,a+1,b,b+1,a+1)}
-  const ch={ci,cj,x0,z0,terr:G3.mk(P,N,I,C,M),feat:null,cols:[],pois:[],sarg:[],anem:[],stations:[]};
+  const ch={ci,cj,x0,z0,terr:G3.mk(P,N,I,C,M),feat:null,cols:[],pois:[],sarg:[],anem:[],stations:[],food:[]};
   G3.owned.pop();return ch;
 }
 function chunkFeatures(ch){
@@ -3791,17 +4259,14 @@ function chunkFeatures(ch){
   const fy=(lx,lz)=>floorY(ch.x0+lx,ch.z0+lz);
   /* placement is decided now (cheap, deterministic); building each object is queued and done a few milliseconds per frame */
   const jobs=[],place=(n,fn,minD,pick)=>{for(let i=0;i<n;i++){const lx=R()*CS,lz=R()*CS,y=fy(lx,lz);if(y>-(minD||80))continue;if(pick)pick(lx,y,lz);jobs.push(()=>fn(lx,y,lz))}};
-  if(bio==='reef'){place(70,(x,y,z)=>coral(bt,R,x,y,z,atl,cols,ch));place(5,(x,y,z)=>rock(bt,R,x,y,z,50+R()*90,cols))}
-  else if(bio==='kelp'){place(30,(x,y,z)=>{const H=-40-R()*50-y;if(H<250)return;const segs=Math.ceil(H/110),rs=[],ph=R()*9;
-      for(let i=0;i<=segs;i++){const t=i/segs;rs.push(ring(x+Math.sin(t*3+ph)*40*t,y+H*t,z+Math.cos(t*2+ph)*40*t,3.5-1.5*t))}
-      addTo(bt,loft(rs,5,false),{col:lin('#6a5a26'),mat:(px,py)=>19+clamp((py-y)/H,0,1)*.9});
-      for(let i=1;i<=segs;i++){const t=i/segs,c=rs[i].c;for(const s of [0,1]){const a=R()*TAU,len=70+R()*50;addTo(bt,deform(LEAF,(px,py,pz)=>[px,py+Math.sin(px*2)*.3,pz]),{t:[c[0]+Math.cos(a)*len*.5,c[1]+10,c[2]+Math.sin(a)*len*.5],R:rot3(-a,0,.5+R()*.6),s:[len*.5,1,10+R()*5],col:lin(s?'#8a7a2a':'#9a8432'),mat:19+t*.9});addTo(bt,SPHL,{t:[c[0],c[1]+6,c[2]],s:[4,5,4],col:lin('#7a6a24'),mat:19+t*.9})}}
-      for(let i=0;i<5;i++)addTo(bt,SPHL,{t:[x+(R()-.5)*14,y+3,z+(R()-.5)*14],s:[6,4,6],col:lin('#4a3e1e'),mat:20})},120);place(6,(x,y,z)=>rock(bt,R,x,y,z,60+R()*100,cols))}
-  else if(bio==='grass'){const g1=lin('#4f7a2e'),g2=lin('#7a9a3a');place(950,(x,y,z)=>{const H=22+R()*45,w=1.6+R()*1.2,bend=(R()-.5)*12,P=[],I=[0,1,2,1,3,2,2,3,4];for(const [t,s] of [[0,-1],[0,1],[.55,-1],[.55,1],[1,0]])P.push(s*w*(1-t*.6),H*t,bend*t*t);addTo(bt,{P,I,N:normals(P,I,false)},{t:[x,y-1,z],R:rot3(R()*TAU,0,0),col:(px,py)=>mixc(g1,g2,py/H),mat:(px,py)=>19+clamp(py/H,0,1)*.35})},40);
-    place(5,(x,y,z)=>{const c=lin(['#d86a3a','#e0a040','#c84a5a'][Math.floor(R()*3)]),a0=R()*TAU;for(let k=0;k<5;k++){const a=a0+k/5*TAU;addTo(bt,loft([ring(x,y+3,z,6,4),ring(x+Math.cos(a)*22,y+2,z+Math.sin(a)*22,2.5,2)],6,true),{col:c,mat:25})}});place(3,(x,y,z)=>rock(bt,R,x,y,z,40+R()*60,cols))}
-  else if(bio==='sand'||bio==='coldshelf'){place(10,(x,y,z)=>rock(bt,R,x,y,z,40+R()*110,cols));if(bio==='sand')place(25,(x,y,z)=>coral(bt,R,x,y,z,atl,cols,ch));
-    place(6,(x,y,z)=>addTo(bt,deform(SPHQ(),(px,py,pz)=>[px,py*.1,pz]),{t:[x,y+1,z],s:[9,9,9],col:lin('#e8dcc0'),mat:0}))}
-  else if(bio==='deep'){place(6,(x,y,z)=>rock(bt,R,x,y,z,80+R()*160,cols,lin('#3e3c38')),-200)}
+  /* reefs, meadows, kelp forests and sand, built colony by colony (see seafloor.js); food that turtles really eat is listed as it is built */
+  const food=[],sc={bt,R,cols,food},trop=Math.abs(lat)<30,host=[];
+  const at=(lx,lz,fn,minD)=>{lx=clamp(lx,2,CS-2);lz=clamp(lz,2,CS-2);const y=fy(lx,lz);if(y>-(minD||80))return;jobs.push(()=>fn(lx,y,lz))};
+  seabedLife(sc,at,fy,bio,atl,d,trop,CS,host);
+  if(bio==='sand'||bio==='coldshelf')place(10,(x,y,z)=>rock(bt,R,x,y,z,40+R()*110,cols));
+  if(bio==='sand')place(6,(x,y,z)=>addTo(bt,deform(SPHQ(),(px,py,pz)=>[px,py*.1,pz]),{t:[x,y+1,z],s:[9,9,9],col:lin('#e8dcc0'),mat:0}));
+  if(bio==='deep')place(6,(x,y,z)=>rock(bt,R,x,y,z,80+R()*160,cols,lin('#3e3c38')),-200);
+  jobs.push(()=>{for(const h of host)ch.anem.push([ch.x0+h[0],h[1],ch.z0+h[2]]);host.length=0});
   if(d<160&&d>4&&R()<.035)place(1,(x,y,z)=>{wreck(bt,R,x,y,z,cols);ch.pois.push({n:'Shipwreck',t:'wreck',x:ch.x0+x,y,z:ch.z0+z,f:'An unnamed wreck, slowly turning into a reef.'})});
   if((bio==='reef'||bio==='sand'||bio==='coldshelf'||bio==='kelp')&&R()<.09)place(1,(x,y,z)=>{arch(bt,R,x,y,z,cols);ch.pois.push({n:'Rock arch',t:'cave',x:ch.x0+x,y,z:ch.z0+z,f:'A natural swim-through carved by waves and time.'})});
   if(hot>.3&&d>6)place(1,(x,y,z)=>{const v=vent(bt,R,x,y,z,cols,hot>.6);OCN.vents.push([ch.x0+v[0],v[1],ch.z0+v[2]]);ch.pois.push({n:'Volcanic vent',t:'volcano',x:ch.x0+x,y,z:ch.z0+z,f:'Hot gas bubbles out of the young volcanic rock.'})});
@@ -3813,21 +4278,23 @@ function chunkFeatures(ch){
     for(let i=0;i<Math.round(r*.6);i++){const a=R()*TAU,dd=Math.sqrt(R())*r,px=mx+Math.cos(a)*dd,pz=mz+Math.sin(a)*dd*.7;if(i%3)addTo(bt,SPHL,{t:[px,-4-R()*6,pz],s:[3+R()*3,3+R()*3,3+R()*3],col:cols2[i%4],mat:10});else addTo(bt,LEAF,{t:[px,-3-R()*8,pz],R:rot3(R()*TAU,R()*.6,R()*.6),s:[9+R()*6,1,3],col:cols2[(i+1)%4],mat:10})}
     ch.sarg.push([ch.x0+mx,ch.z0+mz,r])}}
   /* cleaning stations: a coral head where cleaner fish wait for clients (placed last so reef layouts stay the same) */
-  if((bio==='reef'&&R()<.6)||(bio==='sand'&&R()<.15))place(1,(x,y,z)=>{rock(bt,R,x,y,z,48+R()*22,cols);for(let i=0;i<9;i++){const qx=x+(R()-.5)*160,qz=z+(R()-.5)*160;coral(bt,R,qx,fy(qx,qz),qz,atl,cols,ch)}
+  if((bio==='reef'&&R()<.6)||(bio==='sand'&&R()<.15))place(1,(x,y,z)=>{rock(bt,R,x,y,z,48+R()*22,cols);for(let i=0;i<9;i++){const qx=clamp(x+(R()-.5)*160,0,CS),qz=clamp(z+(R()-.5)*160,0,CS);reefColony(sc,qx,fy(qx,qz),qz,atl,d,host)}for(const h of host)ch.anem.push([ch.x0+h[0],h[1],ch.z0+h[2]]);host.length=0;
     {const rc=cols[cols.length-1]||[0,y,0,0];ch.stations.push({x:ch.x0+x,y:Math.max(y+70,rc[1]+rc[3]+25),z:ch.z0+z})}ch.pois.push({n:'Cleaning station',t:'clean',x:ch.x0+x,y,z:ch.z0+z,f:'Cleaner fish wait here to pick algae and parasites off visiting turtles. Stay still nearby to get your shell cleaned.'})},120);
   /* seabed habitats and life: oyster and mussel beds, Posidonia, sponge gardens, cold-water coral, glass sponges, mangroves, garden eels, sea pens */
-  habitatFeatures(ch,bt,place,fy,lat,lon,d,bio,cols);
+  habitatFeatures(ch,bt,place,fy,lat,lon,d,bio,cols,food);
   /* the human ocean: rigs, turbines, bridges, tunnels, cables and fishing gear */
   jobs.push(()=>{const hb=batch(),hc=[];humanFeatures(ch,hb,CS,hc);
     /* built in world coordinates; chunk meshes are stored relative to the chunk corner */
     for(const g of hb.gs){if(!g.I.length)continue;for(let i=0;i<g.P.length;i+=3){g.P[i]-=ch.x0;g.P[i+2]-=ch.z0}bt.gs.push(g)}bt.gs.push({P:[],N:[],C:[],M:[],I:[]});
     for(const c of hc)cols.push([c[0]-ch.x0,c[1],c[2]-ch.z0,c[3]])});
-  ch.job={jobs,i:0,bt,cols};
+  ch.job={jobs,i:0,bt,cols,food};
 }
 /* run queued object builds for a chunk within a time budget; bake the mesh when the queue is empty */
 function chunkFeatStep(ch,budget){const J=ch.job,t0=performance.now();
   while(J.i<J.jobs.length){J.jobs[J.i++]();if(performance.now()-t0>budget)return false}
-  ch.feat=bake(J.bt);for(const m of ch.feat)G3.owned.pop();ch.cols=J.cols.map(c=>[ch.x0+c[0],c[1],ch.z0+c[2],c[3]]);ch.job=null;return true}
+  ch.feat=bake(J.bt);for(const m of ch.feat)G3.owned.pop();ch.cols=J.cols.map(c=>[ch.x0+c[0],c[1],ch.z0+c[2],c[3]]);
+  /* food spots in world coordinates; each has a key so grazing it down is remembered while it regrows */
+  ch.food=J.food.map((f,i)=>({x:ch.x0+f[0],y:f[1],z:ch.z0+f[2],kind:f[3],n:f[4],r:f[5]||30,key:ch.ci+','+ch.cj+','+i}));ch.job=null;return true}
 /* rolling timings for chunk work (read by tests and the debug overlay) */
 const perfNote=(k,t0)=>{const P=OCN.perf=OCN.perf||{};(P[k]=P[k]||[]).push(+(performance.now()-t0).toFixed(1));if(P[k].length>60)P[k].shift()};
 function chunksUpdate(budget=5){
@@ -3837,6 +4304,13 @@ function chunksUpdate(budget=5){
     if(r<=1&&!ch.feat&&!$s.ODRIFT&&fb<1){const t0=performance.now();if(!ch.job)chunkFeatures(ch);const left=budget-(t0-tUsed);if(left>0&&chunkFeatStep(ch,left))perfNote('feat',t0);else perfNote('slice',t0);fb++}}
   for(const [k,ch] of OCN.chunks)if(Math.max(Math.abs(ch.ci-ci),Math.abs(ch.cj-cj))>3){delMesh(ch.terr);if(ch.feat)ch.feat.forEach(delMesh);OCN.chunks.delete(k)}
 }
+/* test hook: build named seafloor pieces in a row in front of the turtle, in its chunk, replacing that chunk's features */
+if(typeof window!=='undefined')window.__ocg=(names,gap=160,ahead=260,keep)=>{const p=$s.OP,ci=Math.floor(p.x/CS),cj=Math.floor(p.z/CS),ch=OCN.chunks.get(ci+','+cj);if(!ch)return 'nochunk';
+  const fx=Math.cos(p.yaw),fz=Math.sin(p.yaw),R=rngS(7),bt=batch(),cols=[],food=[],c={bt,R,cols,food};
+  const x0=p.x-ch.x0+fx*ahead-(-fz)*gap*(names.length-1)/2,z0=p.z-ch.z0+fz*ahead-fx*gap*(names.length-1)/2;
+  sfGallery(c,names,x0,z0,-fz,fx,gap,(lx,lz)=>floorY(ch.x0+lx,ch.z0+lz));
+  const ms=bake(bt);for(const m of ms)G3.owned.pop();if(!keep&&ch.feat)ch.feat.forEach(delMesh);ch.feat=keep&&ch.feat?ch.feat.concat(ms):ms;ch.job=null;
+  return bt.gs.reduce((a,g)=>a+g.P.length/3,0)};
 const nearChunks=(x,z)=>{const ci=Math.floor(x/CS),cj=Math.floor(z/CS),o=[];for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const c=OCN.chunks.get((ci+di)+','+(cj+dj));if(c)o.push(c)}return o};
 
 /* ---------- life ---------- */

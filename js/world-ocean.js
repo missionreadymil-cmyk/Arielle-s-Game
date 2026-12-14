@@ -3,10 +3,11 @@
 import { $s } from './state.js';
 import { BANKS, DEEP_LIFE, HOTSPOTS, KELP_BOX, LANDP, LIFE, NAMED, REEF_BOX, REGIONS, RIDGES, SARG_BOX, SHELVES, SPECIES, TAU, TRENCHES, UPD, angDiff, clamp, fbm2, ihash, inBox, rnd, rngS, sstep, vnoise, wrapLon } from './config.js';
 import { G3, LEAF, SPHL, SPHQ, addTo, bake, batch, deform, gl, lin, loft, mixc, normals, ring, rot3 } from './engine-webgl.js';
-import { arch, coral, rock, vent, wreck } from './meshes.js';
+import { arch, rock, vent, wreck } from './meshes.js';
 import { SND, snd, voiceTick } from './audio-vox.js';
 import { humanFeatures } from './human.js';
 import { habitatFeatures } from './habitats.js';
+import { reefColony, seabedLife, sfGallery } from './seafloor.js';
 import { STRAITS } from './human-data.js';
 import { eatReward, ocHurt } from './turtle-biology.js';
 import { ocTip } from './main.js';
@@ -144,7 +145,7 @@ function chunkBuild(ci,cj){
     const v=vnoise(x*.004,z*.004);C.push(...c.map(q=>q*(.85+.3*v)));M.push(16);
   }
   for(let j=0;j<CG;j++)for(let i=0;i<CG;i++){const a=j*n+i,b=a+n;I.push(a,b,a+1,b,b+1,a+1)}
-  const ch={ci,cj,x0,z0,terr:G3.mk(P,N,I,C,M),feat:null,cols:[],pois:[],sarg:[],anem:[],stations:[]};
+  const ch={ci,cj,x0,z0,terr:G3.mk(P,N,I,C,M),feat:null,cols:[],pois:[],sarg:[],anem:[],stations:[],food:[]};
   G3.owned.pop();return ch;
 }
 function chunkFeatures(ch){
@@ -153,17 +154,14 @@ function chunkFeatures(ch){
   const fy=(lx,lz)=>floorY(ch.x0+lx,ch.z0+lz);
   /* placement is decided now (cheap, deterministic); building each object is queued and done a few milliseconds per frame */
   const jobs=[],place=(n,fn,minD,pick)=>{for(let i=0;i<n;i++){const lx=R()*CS,lz=R()*CS,y=fy(lx,lz);if(y>-(minD||80))continue;if(pick)pick(lx,y,lz);jobs.push(()=>fn(lx,y,lz))}};
-  if(bio==='reef'){place(70,(x,y,z)=>coral(bt,R,x,y,z,atl,cols,ch));place(5,(x,y,z)=>rock(bt,R,x,y,z,50+R()*90,cols))}
-  else if(bio==='kelp'){place(30,(x,y,z)=>{const H=-40-R()*50-y;if(H<250)return;const segs=Math.ceil(H/110),rs=[],ph=R()*9;
-      for(let i=0;i<=segs;i++){const t=i/segs;rs.push(ring(x+Math.sin(t*3+ph)*40*t,y+H*t,z+Math.cos(t*2+ph)*40*t,3.5-1.5*t))}
-      addTo(bt,loft(rs,5,false),{col:lin('#6a5a26'),mat:(px,py)=>19+clamp((py-y)/H,0,1)*.9});
-      for(let i=1;i<=segs;i++){const t=i/segs,c=rs[i].c;for(const s of [0,1]){const a=R()*TAU,len=70+R()*50;addTo(bt,deform(LEAF,(px,py,pz)=>[px,py+Math.sin(px*2)*.3,pz]),{t:[c[0]+Math.cos(a)*len*.5,c[1]+10,c[2]+Math.sin(a)*len*.5],R:rot3(-a,0,.5+R()*.6),s:[len*.5,1,10+R()*5],col:lin(s?'#8a7a2a':'#9a8432'),mat:19+t*.9});addTo(bt,SPHL,{t:[c[0],c[1]+6,c[2]],s:[4,5,4],col:lin('#7a6a24'),mat:19+t*.9})}}
-      for(let i=0;i<5;i++)addTo(bt,SPHL,{t:[x+(R()-.5)*14,y+3,z+(R()-.5)*14],s:[6,4,6],col:lin('#4a3e1e'),mat:20})},120);place(6,(x,y,z)=>rock(bt,R,x,y,z,60+R()*100,cols))}
-  else if(bio==='grass'){const g1=lin('#4f7a2e'),g2=lin('#7a9a3a');place(950,(x,y,z)=>{const H=22+R()*45,w=1.6+R()*1.2,bend=(R()-.5)*12,P=[],I=[0,1,2,1,3,2,2,3,4];for(const [t,s] of [[0,-1],[0,1],[.55,-1],[.55,1],[1,0]])P.push(s*w*(1-t*.6),H*t,bend*t*t);addTo(bt,{P,I,N:normals(P,I,false)},{t:[x,y-1,z],R:rot3(R()*TAU,0,0),col:(px,py)=>mixc(g1,g2,py/H),mat:(px,py)=>19+clamp(py/H,0,1)*.35})},40);
-    place(5,(x,y,z)=>{const c=lin(['#d86a3a','#e0a040','#c84a5a'][Math.floor(R()*3)]),a0=R()*TAU;for(let k=0;k<5;k++){const a=a0+k/5*TAU;addTo(bt,loft([ring(x,y+3,z,6,4),ring(x+Math.cos(a)*22,y+2,z+Math.sin(a)*22,2.5,2)],6,true),{col:c,mat:25})}});place(3,(x,y,z)=>rock(bt,R,x,y,z,40+R()*60,cols))}
-  else if(bio==='sand'||bio==='coldshelf'){place(10,(x,y,z)=>rock(bt,R,x,y,z,40+R()*110,cols));if(bio==='sand')place(25,(x,y,z)=>coral(bt,R,x,y,z,atl,cols,ch));
-    place(6,(x,y,z)=>addTo(bt,deform(SPHQ(),(px,py,pz)=>[px,py*.1,pz]),{t:[x,y+1,z],s:[9,9,9],col:lin('#e8dcc0'),mat:0}))}
-  else if(bio==='deep'){place(6,(x,y,z)=>rock(bt,R,x,y,z,80+R()*160,cols,lin('#3e3c38')),-200)}
+  /* reefs, meadows, kelp forests and sand, built colony by colony (see seafloor.js); food that turtles really eat is listed as it is built */
+  const food=[],sc={bt,R,cols,food},trop=Math.abs(lat)<30,host=[];
+  const at=(lx,lz,fn,minD)=>{lx=clamp(lx,2,CS-2);lz=clamp(lz,2,CS-2);const y=fy(lx,lz);if(y>-(minD||80))return;jobs.push(()=>fn(lx,y,lz))};
+  seabedLife(sc,at,fy,bio,atl,d,trop,CS,host);
+  if(bio==='sand'||bio==='coldshelf')place(10,(x,y,z)=>rock(bt,R,x,y,z,40+R()*110,cols));
+  if(bio==='sand')place(6,(x,y,z)=>addTo(bt,deform(SPHQ(),(px,py,pz)=>[px,py*.1,pz]),{t:[x,y+1,z],s:[9,9,9],col:lin('#e8dcc0'),mat:0}));
+  if(bio==='deep')place(6,(x,y,z)=>rock(bt,R,x,y,z,80+R()*160,cols,lin('#3e3c38')),-200);
+  jobs.push(()=>{for(const h of host)ch.anem.push([ch.x0+h[0],h[1],ch.z0+h[2]]);host.length=0});
   if(d<160&&d>4&&R()<.035)place(1,(x,y,z)=>{wreck(bt,R,x,y,z,cols);ch.pois.push({n:'Shipwreck',t:'wreck',x:ch.x0+x,y,z:ch.z0+z,f:'An unnamed wreck, slowly turning into a reef.'})});
   if((bio==='reef'||bio==='sand'||bio==='coldshelf'||bio==='kelp')&&R()<.09)place(1,(x,y,z)=>{arch(bt,R,x,y,z,cols);ch.pois.push({n:'Rock arch',t:'cave',x:ch.x0+x,y,z:ch.z0+z,f:'A natural swim-through carved by waves and time.'})});
   if(hot>.3&&d>6)place(1,(x,y,z)=>{const v=vent(bt,R,x,y,z,cols,hot>.6);OCN.vents.push([ch.x0+v[0],v[1],ch.z0+v[2]]);ch.pois.push({n:'Volcanic vent',t:'volcano',x:ch.x0+x,y,z:ch.z0+z,f:'Hot gas bubbles out of the young volcanic rock.'})});
@@ -175,21 +173,23 @@ function chunkFeatures(ch){
     for(let i=0;i<Math.round(r*.6);i++){const a=R()*TAU,dd=Math.sqrt(R())*r,px=mx+Math.cos(a)*dd,pz=mz+Math.sin(a)*dd*.7;if(i%3)addTo(bt,SPHL,{t:[px,-4-R()*6,pz],s:[3+R()*3,3+R()*3,3+R()*3],col:cols2[i%4],mat:10});else addTo(bt,LEAF,{t:[px,-3-R()*8,pz],R:rot3(R()*TAU,R()*.6,R()*.6),s:[9+R()*6,1,3],col:cols2[(i+1)%4],mat:10})}
     ch.sarg.push([ch.x0+mx,ch.z0+mz,r])}}
   /* cleaning stations: a coral head where cleaner fish wait for clients (placed last so reef layouts stay the same) */
-  if((bio==='reef'&&R()<.6)||(bio==='sand'&&R()<.15))place(1,(x,y,z)=>{rock(bt,R,x,y,z,48+R()*22,cols);for(let i=0;i<9;i++){const qx=x+(R()-.5)*160,qz=z+(R()-.5)*160;coral(bt,R,qx,fy(qx,qz),qz,atl,cols,ch)}
+  if((bio==='reef'&&R()<.6)||(bio==='sand'&&R()<.15))place(1,(x,y,z)=>{rock(bt,R,x,y,z,48+R()*22,cols);for(let i=0;i<9;i++){const qx=clamp(x+(R()-.5)*160,0,CS),qz=clamp(z+(R()-.5)*160,0,CS);reefColony(sc,qx,fy(qx,qz),qz,atl,d,host)}for(const h of host)ch.anem.push([ch.x0+h[0],h[1],ch.z0+h[2]]);host.length=0;
     {const rc=cols[cols.length-1]||[0,y,0,0];ch.stations.push({x:ch.x0+x,y:Math.max(y+70,rc[1]+rc[3]+25),z:ch.z0+z})}ch.pois.push({n:'Cleaning station',t:'clean',x:ch.x0+x,y,z:ch.z0+z,f:'Cleaner fish wait here to pick algae and parasites off visiting turtles. Stay still nearby to get your shell cleaned.'})},120);
   /* seabed habitats and life: oyster and mussel beds, Posidonia, sponge gardens, cold-water coral, glass sponges, mangroves, garden eels, sea pens */
-  habitatFeatures(ch,bt,place,fy,lat,lon,d,bio,cols);
+  habitatFeatures(ch,bt,place,fy,lat,lon,d,bio,cols,food);
   /* the human ocean: rigs, turbines, bridges, tunnels, cables and fishing gear */
   jobs.push(()=>{const hb=batch(),hc=[];humanFeatures(ch,hb,CS,hc);
     /* built in world coordinates; chunk meshes are stored relative to the chunk corner */
     for(const g of hb.gs){if(!g.I.length)continue;for(let i=0;i<g.P.length;i+=3){g.P[i]-=ch.x0;g.P[i+2]-=ch.z0}bt.gs.push(g)}bt.gs.push({P:[],N:[],C:[],M:[],I:[]});
     for(const c of hc)cols.push([c[0]-ch.x0,c[1],c[2]-ch.z0,c[3]])});
-  ch.job={jobs,i:0,bt,cols};
+  ch.job={jobs,i:0,bt,cols,food};
 }
 /* run queued object builds for a chunk within a time budget; bake the mesh when the queue is empty */
 function chunkFeatStep(ch,budget){const J=ch.job,t0=performance.now();
   while(J.i<J.jobs.length){J.jobs[J.i++]();if(performance.now()-t0>budget)return false}
-  ch.feat=bake(J.bt);for(const m of ch.feat)G3.owned.pop();ch.cols=J.cols.map(c=>[ch.x0+c[0],c[1],ch.z0+c[2],c[3]]);ch.job=null;return true}
+  ch.feat=bake(J.bt);for(const m of ch.feat)G3.owned.pop();ch.cols=J.cols.map(c=>[ch.x0+c[0],c[1],ch.z0+c[2],c[3]]);
+  /* food spots in world coordinates; each has a key so grazing it down is remembered while it regrows */
+  ch.food=J.food.map((f,i)=>({x:ch.x0+f[0],y:f[1],z:ch.z0+f[2],kind:f[3],n:f[4],r:f[5]||30,key:ch.ci+','+ch.cj+','+i}));ch.job=null;return true}
 /* rolling timings for chunk work (read by tests and the debug overlay) */
 const perfNote=(k,t0)=>{const P=OCN.perf=OCN.perf||{};(P[k]=P[k]||[]).push(+(performance.now()-t0).toFixed(1));if(P[k].length>60)P[k].shift()};
 export function chunksUpdate(budget=5){
@@ -199,6 +199,13 @@ export function chunksUpdate(budget=5){
     if(r<=1&&!ch.feat&&!$s.ODRIFT&&fb<1){const t0=performance.now();if(!ch.job)chunkFeatures(ch);const left=budget-(t0-tUsed);if(left>0&&chunkFeatStep(ch,left))perfNote('feat',t0);else perfNote('slice',t0);fb++}}
   for(const [k,ch] of OCN.chunks)if(Math.max(Math.abs(ch.ci-ci),Math.abs(ch.cj-cj))>3){delMesh(ch.terr);if(ch.feat)ch.feat.forEach(delMesh);OCN.chunks.delete(k)}
 }
+/* test hook: build named seafloor pieces in a row in front of the turtle, in its chunk, replacing that chunk's features */
+if(typeof window!=='undefined')window.__ocg=(names,gap=160,ahead=260,keep)=>{const p=$s.OP,ci=Math.floor(p.x/CS),cj=Math.floor(p.z/CS),ch=OCN.chunks.get(ci+','+cj);if(!ch)return 'nochunk';
+  const fx=Math.cos(p.yaw),fz=Math.sin(p.yaw),R=rngS(7),bt=batch(),cols=[],food=[],c={bt,R,cols,food};
+  const x0=p.x-ch.x0+fx*ahead-(-fz)*gap*(names.length-1)/2,z0=p.z-ch.z0+fz*ahead-fx*gap*(names.length-1)/2;
+  sfGallery(c,names,x0,z0,-fz,fx,gap,(lx,lz)=>floorY(ch.x0+lx,ch.z0+lz));
+  const ms=bake(bt);for(const m of ms)G3.owned.pop();if(!keep&&ch.feat)ch.feat.forEach(delMesh);ch.feat=keep&&ch.feat?ch.feat.concat(ms):ms;ch.job=null;
+  return bt.gs.reduce((a,g)=>a+g.P.length/3,0)};
 export const nearChunks=(x,z)=>{const ci=Math.floor(x/CS),cj=Math.floor(z/CS),o=[];for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const c=OCN.chunks.get((ci+di)+','+(cj+dj));if(c)o.push(c)}return o};
 
 /* ---------- life ---------- */

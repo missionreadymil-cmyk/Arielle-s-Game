@@ -34,26 +34,41 @@ export function sizeAt(yrs){const G=GROWTH[$s.B.species]||GROWTH['Green turtle']
 export function fmtAge(p){const y=turtleYears(p);if(y<1){const d=Math.floor(y*365.25);return d<1?'newly hatched':`${d} day${d===1?'':'s'} old`}const Y=Math.floor(y),m=Math.floor((y-Y)*12);return `${Y} yr${m?` ${m} mo`:''} old`}
 export const MAX_RESCUES=3;
 /* what each species eats once it leaves the floating hatchling stage */
-const DIET={'Green turtle':{animal:.5,grass:2,reef:1.2,kelp:1.4,sarg:1,txt:'Green turtles become herbivores as they grow: seagrass and algae are now your best food.'},
- 'Loggerhead':{animal:1.4,grass:1.2,reef:1.2,kelp:1,sarg:1,txt:'Juvenile loggerheads move to the seafloor to crunch crabs, conchs and clams. Graze the bottom to dig them up.'},
- 'Olive ridley':{animal:1.3,grass:1,reef:1,kelp:1,sarg:1,txt:'Olive ridleys eat crabs, shrimp, snails and jellies, on the bottom and in open water.'},
- "Kemp's ridley":{animal:1.2,grass:1.3,reef:1,kelp:1,sarg:1,txt:"Kemp's ridleys hunt crabs on shallow sandy and muddy bottoms."},
- 'Leatherback':{animal:1.6,grass:0,reef:0,kelp:0,sarg:.6,txt:'Leatherbacks eat almost nothing but jellyfish, their whole lives. Seagrass and reef are no use to you.'}};
-export const dietMul=kind=>{const p=$s.OP;if(!p||stageOf(p)===0)return 1;const d=DIET[$s.B.species];return d?d[kind]:1};
+/* how much each species gets from each food (0 = it won't eat it). Based on stomach-content studies:
+   green turtles graze seagrass and algae; loggerheads, ridleys and Kemp's crunch shellfish, crabs, urchins and sea pens;
+   leatherbacks eat jellies and almost nothing else */
+const DIET={'Green turtle':{animal:.5,grass:2,algae:1.8,kelp:1.4,sponge:.35,pens:.2,shellfish:.2,sarg:1,txt:'Green turtles become herbivores as they grow: seagrass and algae are now your best food.'},
+ 'Loggerhead':{animal:1.4,grass:.25,algae:.3,kelp:.3,sponge:.7,pens:1.2,shellfish:1.6,sarg:1,txt:'Juvenile loggerheads move to the seafloor to crunch crabs, conchs, clams, urchins and sea pens. Plants are poor food for you.'},
+ 'Olive ridley':{animal:1.3,grass:.3,algae:.6,kelp:.3,sponge:.3,pens:.6,shellfish:1.3,sarg:1,txt:'Olive ridleys eat crabs, shrimp, snails and jellies, on the bottom and in open water.'},
+ "Kemp's ridley":{animal:1.2,grass:.4,algae:.3,kelp:.2,sponge:.2,pens:.4,shellfish:1.4,sarg:1,txt:"Kemp's ridleys hunt crabs and shellfish on shallow sandy and muddy bottoms."},
+ 'Leatherback':{animal:1.6,grass:0,algae:0,kelp:0,sponge:0,pens:0,shellfish:0,sarg:.6,txt:'Leatherbacks eat almost nothing but jellyfish, their whole lives. Plants, sponges and shellfish are no use to you.'}};
+export const dietMul=kind=>{const p=$s.OP;if(!p||stageOf(p)===0)return 1;const d=DIET[$s.B.species];return d?(d[kind]??.5):1};
+/* grazing spots (seagrass beds, algae, sponges, kelp, shellfish, sea pens) are listed per chunk; each bite crops one down, and it grows back */
+const GRAZE={grass:5,algae:5,kelp:5,sponge:6,pens:6,shellfish:8};
+const grazeLeft=f=>{const g=(OCN.grazed=OCN.grazed||{})[f.key];if(!g)return 1;return Math.min(1,g[0]+(performance.now()/1000-g[1])/90)};
+function grazeSpot(p,reach){const hx=p.x+Math.cos(p.yaw)*p.size*.6,hz=p.z+Math.sin(p.yaw)*p.size*.6,fx=Math.cos(p.yaw),fz=Math.sin(p.yaw);let best=null,bd=1e9;
+  for(const c of nearChunks(p.x,p.z))for(const f of c.food||[]){const dx=f.x-hx,dy=f.y-p.y,dz=f.z-hz,d=Math.max(0,Math.hypot(dx,dy,dz)-f.r);if(d>bd||d>reach*4)continue;if((dx*fx+dz*fz)<-f.r-p.size)continue;if(grazeLeft(f)<.25)continue;bd=d;best=f}
+  return best?{f:best,d:bd}:null}
 export function ocHurt(amt,why,from){if($s.OP.inv>0)return;$s.OP.hp-=amt;{const p=$s.OP;ppEmit(0,p.x+Math.cos(p.yaw)*p.size*.6,p.y+p.size*.15,p.z+Math.sin(p.yaw)*p.size*.6,7,{r:p.size*.06,s:p.size/30+.4,sp:30})}$s.OP.inv=1.4;OCN.flash=.5;snd('pHurt','self');if(from){const dx=$s.OP.x-from.x,dy=$s.OP.y-from.y,dz=$s.OP.z-from.z,l=Math.hypot(dx,dy,dz)||1;$s.OP.vx+=dx/l*160;$s.OP.vy+=dy/l*80;$s.OP.vz+=dz/l*160}
   OCN.tips['h'+Math.round($s.OP.hp)]=0;if($s.OP.hp>0)ocTip(null,why,2.6)}
 function ocFood(){const p=$s.OP,fx=Math.cos(p.pitch)*Math.cos(p.yaw),fy=Math.sin(p.pitch),fz=Math.cos(p.pitch)*Math.sin(p.yaw);let best=null,bd=1e9;
   for(const e of OCN.ents){const sp=e.sp;if(!sp.e)continue;const pts=e.mem||[e];for(const m of pts){const dx=m.x-p.x,dy=m.y-p.y,dz=m.z-p.z,d=Math.hypot(dx,dy,dz);if(d<bd&&(dx*fx+dy*fy+dz*fz)/(d||1)>-.2){bd=d;best={m,sp,d}}}}return best}
 export function ocEat(){const p=$s.OP;if(!p||$s.phase!=='ocean'||p.hp<=0)return 'off';if((OCN.eatCd||0)>0)return 'cd';OCN.eatCd=.6;
-  const f=ocFood(),reach=p.size*6+260;
+  const f=ocFood(),reach=p.size*6+260,g=grazeSpot(p,p.size*1.6+45);
   /* baited longline hooks look exactly like food: biting one means being hooked */
   {const h=nearestHook(p,reach);if(h&&(!f||Math.hypot(h.x-p.x,h.y-p.y,h.z-p.z)<f.d)){p.yaw=Math.atan2(h.z-p.z,h.x-p.x);snd('pLunge','self');biteHook(h);return 'hook'}}
+  {const gr=p.size*1.6+45;
+    if(g&&g.d<=gr&&!(f&&f.d<reach+f.sp.L&&f.d<g.d)){const F=g.f,dm=dietMul(F.kind);if(dm<=0){ocTip('nodiet'+F.kind,DIET[$s.B.species].txt,4);return}
+      const dx=F.x-p.x,dz=F.z-p.z;p.yaw=Math.atan2(dz,dx);p.pitch=clamp(Math.atan2(F.y-p.y,Math.hypot(dx,dz)),-1.2,.6);const l=Math.hypot(dx,F.y-p.y,dz)||1;p.vx+=dx/l*60;p.vy+=(F.y-p.y)/l*60;p.vz+=dz/l*60;
+      const v=Math.round(GRAZE[F.kind]*dm*10)/10;$s.OP.food=Math.min(100,$s.OP.food+v);const G=(OCN.grazed=OCN.grazed||{});G[F.key]=[grazeLeft(F)-.25,performance.now()/1000];
+      ppEmit(F.kind==='grass'||F.kind==='algae'||F.kind==='kelp'?3:1,F.x,F.y,F.z,8,{r:p.size*.2,sp:12,s:p.size/18+.4});snd(F.kind==='shellfish'||F.kind==='sponge'?'pCrunch':'pTear','self');
+      ocTip('graze'+F.n,`You ${F.kind==='shellfish'?'crunch':F.kind==='sponge'||F.kind==='pens'?'bite':'crop'} the ${F.n}. +${v} food.${dm<.5?' Not much nourishment for your species.':''}`,3);return}
+}
   if(f&&f.d<reach+f.sp.L){const dx=f.m.x-p.x,dy=f.m.y-p.y,dz=f.m.z-p.z,d=f.d||1;p.yaw=Math.atan2(dz,dx);p.pitch=clamp(Math.atan2(dy,Math.hypot(dx,dz)),-1.3,1.3);
     const v=Math.max(320,d*3.2);p.vx=dx/d*v;p.vy=dy/d*v;p.vz=dz/d*v;OCN.lunge=.55;snd('pLunge','self');return 'lunge'}
   const lat=-p.z/UPD,lon=wrapLon(p.x/UPD),fl=floorY(p.x,p.z),bio=biomeAt(lat,lon,depthAt(lat,lon));
   if(p.y>-40&&nearChunks(p.x,p.z).some(c=>c.sarg.some(q=>Math.hypot(p.x-q[0],p.z-q[1])<q[2]+p.size*2))){$s.OP.food=Math.min(100,$s.OP.food+4*dietMul('sarg'));snd('pCrunch','self',{vol:-4});ocTip('grazesarg','You nibble the sargassum and the tiny crabs and shrimp hiding in it. +4 food each bite.',3);return}
-  if(p.y-fl<p.size*3+60&&(bio==='grass'||bio==='reef'||bio==='kelp')){const dm=dietMul(bio);if(dm<=0){ocTip('nodiet'+bio,DIET[$s.B.species].txt,4);return}$s.OP.food=Math.min(100,$s.OP.food+5*dm);ppEmit(bio==='reef'?1:3,p.x+Math.cos(p.yaw)*p.size*.6,fl+3,p.z+Math.sin(p.yaw)*p.size*.6,8,{r:p.size*.2,sp:12,s:p.size/18+.4});snd(bio==='reef'?'pCrunch':'pTear','self');
-    ocTip('graze'+bio,bio==='grass'?'You crop seagrass, the main food of green turtles once they leave the open ocean. +5 food each bite.':bio==='reef'?'You pick at sponges and algae on the reef, like a hawksbill. +5 food each bite.':'You tear at the kelp and the snails living on it. +5 food each bite.',3.5);return}
+  if(g&&(!f||g.d<f.d)){ocTip(null,`Nothing within reach. The nearest food, ${g.f.n}, is ${Math.max(1,Math.round(g.d/100))} m away.`,3.2);return}
   ocTip(null,f?`Nothing within reach. The nearest food, a ${f.sp.n.toLowerCase()}, is ${Math.round(f.d/100)} m away.`:'Nothing to eat here. Look for pale jellyfish in open water, floating golden sargassum at the surface, or seagrass and reef on shallow bottoms.',3.2)}
 export function eatReward(sp){snd(sp.bad?'pCrinkle':sp.t==='jelly'?'pSquelch':'pCrunch','self');if(sp.bad){$s.OP.hp-=18;$s.OP.food=Math.min(100,$s.OP.food+5);OCN.flash=.4;ocTip('plastic','That was a plastic bag, not a jellyfish! Plastic in the ocean harms turtles. -18 health.',4.2)}
   else{const v=Math.round((sp.t==='shrimp'?6:sp.L>40?28:18)*dietMul('animal'));$s.OP.food=Math.min(100,$s.OP.food+v);OCN.eaten=(OCN.eaten||0)+1;blip(520,.15,'sine');ocTip('ate'+sp.n,`Yum, a ${sp.n.toLowerCase()}! +${v} food.`,2)}}

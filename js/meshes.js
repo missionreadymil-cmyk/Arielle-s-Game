@@ -1,5 +1,5 @@
 /* First Tide - meshes.js
-   Procedural models: hatchlings, crabs, beach mammals, birds, surf fish, logs, sargassum; ocean species (fish patterns, sharks, rays, jellies, eels, marine mammals, small life) and seafloor features (rock, coral, wrecks, arches, vents). */
+   Procedural models: hatchlings, crabs, beach mammals, birds, surf fish, logs, sargassum; ocean species (fish patterns, sharks, rays, jellies, eels, marine mammals, small life) and seafloor features (rock, wrecks, arches, vents; reefs and plants are in seafloor.js). */
 import { $s } from './state.js';
 import { CRABS, FSHAPE, HATCH, SPECIES, TAU, clamp, ihash, rnd, sstep, vnoise } from './config.js';
 import { BOXR, G3, SPH0, SPHL, SPHQ, addTo, bake, batch, deform, lin, loft, mixc, node, normals, ring, rot3, smooth } from './engine-webgl.js';
@@ -412,20 +412,6 @@ function branch(bt,R,x,y,z,yaw,pitch,len,rad,depth,col){
   const nb=2+(R()<.4?1:0);for(let i=0;i<nb;i++)branch(bt,R,ex,ey,ez,yaw+(R()-.5)*2.2,Math.max(.25,pitch+(R()-.5)*1.1),len*(.65+R()*.2),rad*.72,depth-1,col);
 }
 const CORAL_COLS=['#e85a9a','#9a5ad8','#f2c23a','#3ac08a','#e8702a','#4aa8e8','#d84848','#f0e0b0','#8a9a3a','#b86ad0','#c98a5a','#e0b070','#5ad0c0','#f28ab0','#7a5ae0'];
-export function coral(bt,R,x,y,z,atl,cols,ch){
-  const k=R(),c0=lin(CORAL_COLS[Math.floor(R()*CORAL_COLS.length)]),col=mixc(c0,R()<.5?lin('#f4ead8'):lin('#8a6a4a'),R()*.3);
-  if(k<.22){const r=40+R()*120;addTo(bt,deform(SPHQ(),(px,py,pz)=>[px,Math.max(py,-.35)*.72,pz]),{t:[x,y+r*.22,z],s:[r,r,r],col:atl?mixc(col,lin('#b8a070'),.5):col,mat:17});cols.push([x,y+r*.35,z,r*.9])}
-  else if(k<.42){const c=atl&&R()<.5?lin('#c8a26a'):col;for(let i=0;i<3;i++)branch(bt,R,x+(R()-.5)*30,y,z+(R()-.5)*30,R()*TAU,.9+R()*.5,40+R()*40,7+R()*4,2+(R()<.5?1:0),c);cols.push([x,y+50,z,45])}
-  else if(k<.55&&!atl){const r=60+R()*100,hh=25+R()*35;addTo(bt,loft([ring(x,y,z,10),ring(x,y+hh,z,7)],8,false),{col,mat:25});addTo(bt,deform(SPHQ(),(px,py,pz)=>[px,py*.1+Math.hypot(px,pz)*.12,pz]),{t:[x,y+hh,z],s:[r,r,r],col,mat:25});cols.push([x,y+hh,z,r*.85])}
-  else if(k<.55&&atl){for(let i=0;i<6;i++){const a=R()*TAU,dd=R()*30,h=60+R()*140;addTo(bt,loft([ring(x+Math.cos(a)*dd,y,z+Math.sin(a)*dd,11),ring(x+Math.cos(a)*dd,y+h,z+Math.sin(a)*dd,8),ring(x+Math.cos(a)*dd,y+h+6,z+Math.sin(a)*dd,3)],8,false),{col:lin('#c4b088'),mat:25})}cols.push([x,y+70,z,40])}
-  else if(k<.68){const h=60+R()*110,w=h*.9,a=R()*TAU;addTo(bt,deform(SPHQ(),(px,py,pz)=>[px*w*.5,(py+1)*h*.5,pz*1.5]),{t:[x,y,z],R:rot3(a,0,0),col:atl?lin(['#8a4aa8','#c8a03a','#a83a5a'][Math.floor(R()*3)]):lin(['#d8a830','#c83a3a','#e86a2a'][Math.floor(R()*3)]),mat:18})}
-  else if(k<.8){if(atl&&R()<.6){const h=40+R()*80,r=20+R()*32;addTo(bt,loft([ring(x,y,z,r*.7),ring(x,y+h*.5,z,r),ring(x,y+h,z,r*1.15),ring(x,y+h,z,r*.85),ring(x,y+h*.3,z,r*.55)],14,false),{col:lin('#a8603a'),mat:20});cols.push([x,y+h*.5,z,r])}
-    else for(let i=0;i<5;i++){const a=R()*TAU,dd=R()*15,h=30+R()*60;addTo(bt,loft([ring(x+Math.cos(a)*dd,y,z+Math.sin(a)*dd,5),ring(x+Math.cos(a)*dd*1.3,y+h,z+Math.sin(a)*dd*1.3,6.5),ring(x+Math.cos(a)*dd*1.3,y+h,z+Math.sin(a)*dd*1.3,4.5)],8,false),{col:lin(['#7a4aa8','#d8c040','#d86a3a','#3a8ac8'][i%4]),mat:20})}}
-  else if(k<.9){for(let i=0;i<12;i++)addTo(bt,SPHL,{t:[x+R()*36-18,y+6+R()*30,z+R()*36-18],s:[6+R()*7,9+R()*9,6+R()*7],col:lin(['#e88aa8','#c8a0e0','#f0a060','#f2e0a0'][i%4]),mat:25})}
-  else if(!atl&&R()<.6){const c=lin(['#c8e070','#e0a0c0','#a0d0e0'][Math.floor(R()*3)]);addTo(bt,loft([ring(x,y,z,14),ring(x,y+12,z,12)],10,true),{col:lin('#a85a4a'),mat:2});
-    for(let i=0;i<34;i++){const a=R()*TAU,rr=R()*11,len=14+R()*12;addTo(bt,loft([ring(x+Math.cos(a)*rr,y+12,z+Math.sin(a)*rr,1.4),ring(x+Math.cos(a)*(rr+len*.5),y+12+len*.8,z+Math.sin(a)*(rr+len*.5),.8)],4,false),{col:c,mat:(px,py)=>19+clamp((py-y-12)/30,0,1)*.25})}ch.anem.push([ch.x0+x,y+30,ch.z0+z])}
-  else{addTo(bt,SPHL,{t:[x,y+5,z],s:[7,6,7],col:lin('#1a1418'),mat:0});for(let i=0;i<14;i++){const a=R()*TAU,e=R()*1.3;addTo(bt,loft([ring(x,y+5,z,.8),ring(x+Math.cos(a)*Math.cos(e)*22,y+5+Math.sin(e)*22,z+Math.sin(a)*Math.cos(e)*22,.15)],4,false),{col:lin('#1a1418'),mat:0})}}
-}
 function hullGeo(L,W,Hh,s0,s1){const P=[],I=[],ns=10,nt=9;
   for(let i=0;i<=ns;i++){const s=s0+(s1-s0)*i/ns,w=W*(s<.85?1:1-(s-.85)/.15*.92)*(s<.08?.75+3*s:1),h=Hh*(s>.9?.8:1);
     for(let j=0;j<=nt;j++){const th=j/nt*Math.PI;P.push(s*L-L/2,-h*Math.pow(Math.sin(th),.7),w*Math.cos(th))}}
