@@ -3402,7 +3402,7 @@ function seaFan(c, x, y, z, s, colHex) {
     for (const f of [.5, 1]) P.push(...W(Math.sin(an[i]) * r * f, stemTop + Math.cos(an[i]) * r * f)); }
   for (let i = 0; i < tips.length - 1; i++) { const a = 1 + i * 2, b = a + 2; I.push(0, a, b, a, a + 1, b, b, a + 1, b + 1); }
   addTo(bt, { P, I, N: normals(P, I) }, { col: mixc(col, SC('#000000'), .1), mat: sfSwayH(SFM.lattice, y, Hf, amp) });
-  c.cols.push([x, y + Hf * .5, z, Hf * .25]);
+  for (const f of [-.3, 0, .3]) { const q = W(Hf * f, Hf * .55); c.cols.push([q[0], q[1], q[2], Hf * .22]); }
 }
 /* sea rods and plumes (Caribbean gorgonians): bushes of thin, furry, swaying stems */
 function seaRod(c, x, y, z, s) {
@@ -3415,6 +3415,7 @@ function seaRod(c, x, y, z, s) {
   };
   const n = 2 + Math.floor(R() * 3);
   for (let i = 0; i < n; i++) grow(x + (R() - .5) * 6, y - 2, z + (R() - .5) * 6, R() * TAU, 1.1 + R() * .3, H * .34, 1.7 * s, 2);
+  c.cols.push([x, y + H * .45, z, H * .3]);
 }
 /* leather coral (Sarcophyton): a stalk under a thick folded cap of polyps */
 function leatherCoral(c, x, y, z, s) {
@@ -3433,6 +3434,7 @@ function treeSoftCoral(c, x, y, z, s) {
     for (let i = 0; i < 2 + (R() < .4 ? 1 : 0); i++) grow(ex, ey, ez, az + (R() - .5) * 2, clamp(el + (R() - .5) * .8, .4, 1.3), len * .72, r * .7, d - 1);
   };
   grow(x, y - 2, z, R() * TAU, 1.35, H * .4, 3.2 * s, 2);
+  c.cols.push([x, y + H * .5, z, H * .35]);
 }
 /* sea anemone with stinging tentacles that wave; clownfish use the tropical ones */
 function reefAnemone(c, x, y, z, s, host) {
@@ -3443,6 +3445,7 @@ function reefAnemone(c, x, y, z, s, host) {
     const ex = bx + Math.cos(a) * Math.cos(el) * L, ey = by + Math.sin(el) * L, ez = bz + Math.sin(a) * Math.cos(el) * L;
     sfTube(bt, [[bx, by, bz, 1.2 * s], [(bx + ex) / 2, (by + ey) / 2 + 1.5 * s, (bz + ez) / 2, 1 * s], [ex, ey, ez, .55 * s]], 3, (px, py) => mixc(tent, SC('#f8f4e8'), clamp((py - by) / L - .6, 0, .5)), sfSwayH(SFM.fuzzy, by, L, 9 * s), false); }
   if (host) host.push([x, y + 25 * s, z]);
+  c.cols.push([x, y + 10 * s, z, 15 * s]);
 }
 /* giant clam (Indo-Pacific): a fluted shell open to show its brilliant mantle */
 function giantClam(c, x, y, z, s) {
@@ -3465,7 +3468,7 @@ function tubeSponges(c, x, y, z, s) {
   for (let i = 0; i < n; i++) { const h = (22 + R() * 45) * s, ox = (R() - .5) * 18 * s, oz = (R() - .5) * 18 * s, r = (3 + R() * 3) * s, lx = ox * .4, lz = oz * .4;
     addTo(bt, loft([ring(x + ox, y - 2, z + oz, r * .8), ring(x + ox + lx * .5, y + h * .5, z + oz + lz * .5, r), ring(x + ox + lx, y + h, z + oz + lz, r * 1.18), ring(x + ox + lx, y + h - 1.5 * s, z + oz + lz, r * .85), ring(x + ox + lx, y + h - r * 3, z + oz + lz, r * .6)], 10, true), { col: (px, py) => py > y + h - r * 1.5 && Math.hypot(px - x - ox - lx, 0) < 1e9 ? mixc(col, SC('#1a0e10'), clamp((y + h - py) / r, 0, 1) * .0) : col, mat: SFM.sponge });
     addTo(bt, loft([ring(x + ox + lx, y + h - 1.6 * s, z + oz + lz, r * .82), ring(x + ox + lx, y + h - r * 2.6, z + oz + lz, r * .55)], 10, true), { col: SC('#1c1014'), mat: SFM.sponge }); }
-  c.food.push([x, y + 30 * s, z, 'sponge', 'tube sponge', 15 * s]);
+  c.food.push([x, y + 30 * s, z, 'sponge', 'tube sponge', 15 * s]); c.cols.push([x, y + 22 * s, z, 20 * s]);
 }
 function vaseSponge(c, x, y, z, s) {
   const { bt, R } = c, col = SC(sfPick(R, ['#8a8ad8', '#a070c8', '#d080b0', '#70a0d8'])), H = (25 + R() * 30) * s, rs = [];
@@ -3473,7 +3476,7 @@ function vaseSponge(c, x, y, z, s) {
   rs.push(ring(x, y + H - 2 * s, z, 15.5 * s));
   addTo(bt, loft(rs, 18, true, (ri, u) => 1 + .14 * Math.sin(u * 6 + ri) * (ri / 7)), { col, mat: SFM.sponge });
   addTo(bt, loft([ring(x, y + H - 2.5 * s, z, 14 * s), ring(x, y + H * .45, z, 5 * s)], 16, true), { col: mixc(col, SC('#1a1020'), .7), mat: SFM.sponge });
-  c.food.push([x, y + H, z, 'sponge', 'vase sponge', 14 * s]);
+  c.food.push([x, y + H, z, 'sponge', 'vase sponge', 14 * s]); c.cols.push([x, y + H * .6, z, 15 * s]);
 }
 function ropeSponge(c, x, y, z, s) {
   const { bt, R } = c, col = SC(sfPick(R, ['#8a2a6a', '#b0403a', '#6a3a8a'])), n = 3 + Math.floor(R() * 3);
@@ -3548,7 +3551,7 @@ function sargassumBush(c, x, y, z, s) {
     for (let k = 1; k <= 6; k++) { const t = k / 6.5, p = [x + Math.cos(a) * lean * H * t, y + H * t, z + Math.sin(a) * lean * H * t], la = R() * TAU, L = (3 + R() * 2) * s, sx = -Math.sin(la), sz = Math.cos(la);
       sfStrip(bt, [[p[0], p[1], p[2], .5 * s, sx, 0, sz], [p[0] + Math.cos(la) * L * .5, p[1] + 1, p[2] + Math.sin(la) * L * .5, .9 * s, sx, 0, sz], [p[0] + Math.cos(la) * L, p[1] + 2, p[2] + Math.sin(la) * L, .2 * s, sx, 0, sz]], col, mt);
       if (k % 2) addTo(bt, SPHL, { t: [p[0] - Math.cos(la) * 1.5 * s, p[1], p[2] - Math.sin(la) * 1.5 * s], s: [.7 * s, .7 * s, .7 * s], col: SC('#b8902e'), mat: mt(0, p[1]) }); } }
-  c.food.push([x, y + H * .5, z, 'algae', 'sargassum weed', 15 * s]);
+  c.food.push([x, y + H * .5, z, 'algae', 'sargassum weed', 15 * s]); c.cols.push([x, y + H * .45, z, H * .3]);
 }
 
 /* ---------- seagrass ---------- */
@@ -3590,6 +3593,7 @@ function giantKelp(c, x, y, z, s, R0) {
     const segs = Math.max(4, Math.ceil(top / 140)), pts = [];
     for (let k = 0; k <= segs; k++) { const p = path(k / segs); pts.push([p[0], p[1], p[2], (1 - k / segs * .3) * .9 * s]); }
     sfTube(bt, pts, 4, stipeC, mt, false);
+    for (let h = 60; h < top; h += 150) { const q = path(h / top); c.cols.push([q[0], q[1], q[2], 16]); }
     /* surface canopy: the stipe's last few metres lie along the surface, downstream */
     const cpts = [], cl = 120 + R() * 160, e = path(1);
     for (let k = 0; k <= 4; k++) { const t = k / 4; cpts.push([e[0] + Math.cos(cd + si) * cl * t, surf + 15 - t * 8, e[2] + Math.sin(cd + si) * cl * t, .8 * s]); }
@@ -3944,11 +3948,20 @@ function residentsTick(dt) {
 
 /* ---------- behaviour ---------- */
 /* swim a member toward a target point with the turn and speed limits of a small fish; face along travel, or `face` when settled */
-function swim(m, tx, ty, tz, dt, maxV, k, face, pitchTo) {
-  const ax = (tx - m.x) * k - m.vx * 2.2 * Math.sqrt(k), ay = (ty - m.y) * k - m.vy * 2.2 * Math.sqrt(k), az = (tz - m.z) * k - m.vz * 2.2 * Math.sqrt(k);
+function swim(m, tx, ty, tz, dt, maxV, k, face, pitchTo, sol, L, inside) {
+  let ax = (tx - m.x) * k - m.vx * 2.2 * Math.sqrt(k), ay = (ty - m.y) * k - m.vy * 2.2 * Math.sqrt(k), az = (tz - m.z) * k - m.vz * 2.2 * Math.sqrt(k);
+  /* feel ahead: anything solid within a short look-ahead turns the fish along its surface before it touches */
+  if (sol && !inside) { const v = Math.hypot(m.vx, m.vy, m.vz), look = L * 1.5 + v * .45;
+    for (const c of sol) { const dx = m.x - c[0], dy = m.y - c[1], dz = m.z - c[2], d = Math.hypot(dx, dy, dz) || 1, rr = c[3] + L * .6 + 4; if (d > rr + look) continue;
+      const nx = dx / d, ny = dy / d, nz = dz / d, push = (rr + look - d) / look, vn = m.vx * nx + m.vy * ny + m.vz * nz;
+      ax += nx * push * maxV * 6; ay += ny * push * maxV * 3; az += nz * push * maxV * 6;
+      if (vn < 0) { const sk = Math.min(1, push) * 4; ax -= vn * nx * sk; ay -= vn * ny * sk; az -= vn * nz * sk; } } }
   m.vx += ax * dt; m.vy += ay * dt; m.vz += az * dt;
   const v = Math.hypot(m.vx, m.vy, m.vz); if (v > maxV) { const s = maxV / v; m.vx *= s; m.vy *= s; m.vz *= s; }
   m.x += m.vx * dt; m.y += m.vy * dt; m.z += m.vz * dt;
+  /* never through a solid or the seabed unless it means to be inside */
+  if (sol && !inside) for (const c of sol) { const dx = m.x - c[0], dy = m.y - c[1], dz = m.z - c[2], d = Math.hypot(dx, dy, dz), rr = c[3] + L * .5; if (d < rr && d > .01) { const q = (rr - d) / d; m.x += dx * q; m.y += dy * q; m.z += dz * q; } }
+  if (!inside && L) { const f = floorY(m.x, m.z) + L * .25 + 1; if (m.y < f) { m.y = f; if (m.vy < 0) m.vy = 0; } }
   const hv = Math.hypot(m.vx, m.vz), want = hv > 6 ? Math.atan2(m.vz, m.vx) : face ?? m.yaw, dy = angDiff(want, m.yaw) * Math.min(1, dt * (hv > 6 ? 7 : 2.5));
   m.yaw += dy; m.roll += (clamp(-dy / Math.max(dt, 1e-3) * .1, -.6, .6) - m.roll) * Math.min(1, dt * 5);
   const pw = pitchTo ?? (hv > 6 ? Math.atan2(m.vy, hv) * .6 : 0); m.pitch += (pw - m.pitch) * Math.min(1, dt * 4);
@@ -3956,66 +3969,79 @@ function swim(m, tx, ty, tz, dt, maxV, k, face, pitchTo) {
 }
 /* the swell surges the water back and forth; little fish hang in it facing into the flow */
 const surgeYaw = () => Math.atan2(.6, .8) + Math.PI;
+/* who comes out at night, and who tucks in to sleep */
+const NOCT = new Set(['squirrel', 'cardinal', 'spinylob', 'paintedlob', 'gmoray', 'octopus', 'bandshrimp', 'goatfish', 'frgrunt', 'stingray', 'bluespot', 'flounder', 'conch', 'lionfish']);
 function updateGroup(g, p, dt) {
   const H = g.home, sp = g.sp, L = sp.L, t = OCN.t || 0, d = Math.hypot(H.x - p.x, H.y - p.y, H.z - p.z);
+  if ((g.solT = (g.solT || 0) - dt) <= 0) { g.solT = 1; g.sol = solidsNear(H.x, H.z, H.r * 3 + 300); }
+  const sol = g.sol, night = OCN.night || 0, noct = NOCT.has(sp.id);
+  /* at night the day fish sleep inside the reef and the night shift comes out to hunt; at dawn they swap back */
+  const beh = night > .5 ? (noct ? (g.beh === 'rest' || g.beh === 'crawl' ? g.beh : 'roam') : (g.beh === 'hang' || g.beh === 'cling' || g.beh === 'burrow' ? g.beh : 'sleep')) : g.beh;
+  if (beh !== g.lastBeh) { g.lastBeh = beh; for (const m of g.mem) m.ot = 0; }
   const scare = 110 + p.size * 3 + H.r * .6, near = d < scare;
   if (near) { g.hide = Math.min(1, g.hide + dt * 3); g.calm = 0; } else { g.calm += dt; if (g.calm > 2.5) g.hide = Math.max(0, g.hide - dt * .5); }
   const fl = (x, z) => floorY(x, z), sw = Math.sin(t * .82 - (H.x * .0021 + H.z * .0013) * TAU), surge = sw * 6;
   const face = surgeYaw(), spd = Math.max(40, L * 4);
   g.mem.forEach((m, i) => {
     m.ot -= dt;
-    switch (g.beh) {
+    switch (beh) {
       case 'hover': { /* a loose cloud above the coral picking plankton; drops into the branches when the turtle comes close */
         if (m.ot <= 0) { m.ot = R2(1.2, 3.5); const a = Math.random() * TAU, r = H.r * R2(.2, .85); m.ox = Math.cos(a) * r; m.oz = Math.sin(a) * r; m.oy = H.r * R2(.25, .9) + L; }
         const hide = g.hide > .3, tx = hide ? H.x + Math.cos(m.a) * H.r * .25 : H.x + m.ox + surge, ty = hide ? H.y - H.r * .1 : H.y + m.oy, tz = hide ? H.z + Math.sin(m.a) * H.r * .25 : H.z + m.oz + surge * .75;
-        swim(m, tx, ty, tz, dt, hide ? spd * 2.2 : spd * .6, hide ? 9 : 2.5, face + Math.sin(m.a * 5) * .3); break; }
+        swim(m, tx, ty, tz, dt, hide ? spd * 2.2 : spd * .6, hide ? 9 : 2.5, face + Math.sin(m.a * 5) * .3, undefined, sol, L, hide); break; }
       case 'under': { /* basslets and cardinalfish in the shade under the colony */
         if (m.ot <= 0) { m.ot = R2(2, 5); const a = Math.random() * TAU; m.ox = Math.cos(a) * H.r * .55; m.oz = Math.sin(a) * H.r * .55; }
         const k = g.hide > .3 ? .35 : 1;
-        swim(m, H.x + m.ox * k, Math.max(fl(H.x + m.ox, H.z + m.oz) + L, H.y - H.r * .45), H.z + m.oz * k, dt, spd * .5, 2, Math.atan2(m.oz, m.ox), sp.id === 'basslet' ? 0 : undefined);
+        swim(m, H.x + m.ox * k, Math.max(fl(H.x + m.ox, H.z + m.oz) + L, H.y - H.r * .45), H.z + m.oz * k, dt, spd * .5, 2, Math.atan2(m.oz, m.ox), sp.id === 'basslet' ? 0 : undefined, sol, L, true);
         if (sp.id === 'basslet') m.roll = Math.PI * .9; break; }
       case 'terr': { /* damselfish: guards its patch and charges anything that comes too close, then returns */
         const pd = Math.hypot(p.x - m.x, p.y - m.y, p.z - m.z);
         if (pd < 240 && g.att <= 0 && !p.hidden) { g.att = 1.6; ocTip('damsel' + sp.id, `A ${sp.n.toLowerCase()} is chasing you off its patch! Damselfish defend their algae gardens against anything, even turtles.`, 4); }
         if (g.att > 0) { g.att -= dt; if (g.att < -3) g.att = 0; const hx = p.x + Math.cos(p.yaw) * p.size * .5, hz = p.z + Math.sin(p.yaw) * p.size * .5;
-          swim(m, hx, p.y, hz, dt, spd * 3, 14); if (g.att <= 0) g.att = -4; }
+          swim(m, hx, p.y, hz, dt, spd * 3, 14, undefined, undefined, sol, L, false); if (g.att <= 0) g.att = -4; }
         else { if (g.att < 0) g.att = Math.min(0, g.att + dt);
           if (m.ot <= 0) { m.ot = R2(.8, 2); const a = Math.random() * TAU; m.ox = Math.cos(a) * H.r * .7; m.oz = Math.sin(a) * H.r * .7; m.oy = H.r * R2(.1, .5) + L * .6; }
-          swim(m, H.x + m.ox, H.y + m.oy, H.z + m.oz, dt, spd * .8, 3); }
+          swim(m, H.x + m.ox, H.y + m.oy, H.z + m.oz, dt, spd * .8, 3, undefined, undefined, sol, L, false); }
         break; }
       case 'den': { /* head out of a hole at the foot of the rock, facing out; slides back in when the turtle comes close */
         const a = m.a, out = g.hide > .3 ? .45 : .9, bx = H.x + Math.cos(a) * H.r * out, bz = H.z + Math.sin(a) * H.r * out, by = fl(bx, bz) + (sp.t === 'eel' ? 14 : 6);
-        swim(m, bx, by, bz, dt, 60, 6, a, sp.t === 'eel' ? .15 : 0); m.yaw = a + Math.sin(t * .4 + i) * .15;
+        swim(m, bx, by, bz, dt, 60, 6, a, sp.t === 'eel' ? .15 : 0, sol, L, true); m.yaw = a + Math.sin(t * .4 + i) * .15;
         if (sp.t === 'eel') m.ph = t * 1.4 + i; break; }
       case 'mill': { /* grunts and squirrelfish milling slowly beside the rock, facing out */
         if (m.ot <= 0) { m.ot = R2(2, 5); m.a += R2(-.5, .5); }
         const r = H.r * (g.hide > .3 ? .95 : 1.25), mx = H.x + Math.cos(m.a) * r, mz = H.z + Math.sin(m.a) * r;
-        swim(m, mx, fl(mx, mz) + L * (1 + (i % 3) * .5), mz, dt, spd * .35, 1.5, m.a + Math.PI * .5 * Math.sin(t * .2 + i)); break; }
+        swim(m, mx, fl(mx, mz) + L * (1 + (i % 3) * .5), mz, dt, spd * .35, 1.5, m.a + Math.PI * .5 * Math.sin(t * .2 + i), undefined, sol, L, false); break; }
       case 'graze': { /* angelfish, butterflyfish, parrotfish and goatfish nosing over the reef or sand */
         if (m.ot <= 0) { m.ot = R2(1.5, 4); const a = Math.random() * TAU, r = H.r * R2(.4, 1.8); m.ox = Math.cos(a) * r; m.oz = Math.sin(a) * r; m.peck = Math.random() < .5; }
         const tx = H.x + m.ox + (i ? Math.cos(i) * L * 1.2 : 0), tz = H.z + m.oz + (i ? Math.sin(i) * L * 1.2 : 0), ty = Math.max(fl(tx, tz), H.y - H.r) + L * (m.peck ? .6 : 1.5);
-        swim(m, tx, ty, tz, dt, spd * (g.hide > .5 ? 1.2 : .45), 1.4, undefined, m.peck && Math.hypot(m.vx, m.vz) < 8 ? -.6 : undefined); break; }
+        swim(m, tx, ty, tz, dt, spd * (g.hide > .5 ? 1.2 : .45), 1.4, undefined, m.peck && Math.hypot(m.vx, m.vz) < 8 ? -.6 : undefined, sol, L, false); break; }
       case 'burrow': { /* hovers upright just over its burrow and drops in tail first */
         const by = H.y + (g.hide > .2 ? -L * 1.2 : L * (.7 + .25 * Math.sin(t * 1.3 + i)));
-        swim(m, H.x + i * 6, by, H.z, dt, g.hide > .2 ? 200 : 30, 8, m.yaw, sp.id === 'jawfish' ? 1.2 : 0); break; }
+        swim(m, H.x + i * 6, by, H.z, dt, g.hide > .2 ? 200 : 30, 8, m.yaw, sp.id === 'jawfish' ? 1.2 : 0, sol, L, true); break; }
       case 'rest': { /* flatfish and rays settled on the sand; they burst away when the turtle is almost on top of them */
         if (d < 70 + p.size * 2 && !m.flee) { const a = Math.atan2(m.z - p.z, m.x - p.x) + R2(-.5, .5); m.flee = 1.4; m.fx = Math.cos(a); m.fz = Math.sin(a); }
-        if (m.flee > 0) { m.flee -= dt; const tx = m.x + m.fx * 200, tz = m.z + m.fz * 200; swim(m, tx, fl(tx, tz) + 12, tz, dt, 260, 6); if (m.flee <= 0) { H.x = m.x; H.z = m.z; H.y = fl(m.x, m.z); m.flee = 0; } }
-        else { swim(m, H.x, fl(H.x, H.z) + (sp.t === 'flat' ? 1 : 4), H.z, dt, 40, 3, m.a, 0); m.vx *= .9; m.vz *= .9; m.ph += dt * .5; }
+        if (m.flee > 0) { m.flee -= dt; const tx = m.x + m.fx * 200, tz = m.z + m.fz * 200; swim(m, tx, fl(tx, tz) + 12, tz, dt, 260, 6, undefined, undefined, sol, L, false); if (m.flee <= 0) { H.x = m.x; H.z = m.z; H.y = fl(m.x, m.z); m.flee = 0; } }
+        else { swim(m, H.x, fl(H.x, H.z) + (sp.t === 'flat' ? 1 : 4), H.z, dt, 40, 3, m.a, 0, sol, L, true); m.vx *= .9; m.vz *= .9; m.ph += dt * .5; }
         break; }
       case 'crawl': { /* shrimp and conchs creeping over the rock or sand */
         if (m.ot <= 0) { m.ot = R2(3, 7); m.a += R2(-1, 1); }
         const r = H.r * (sp.t === 'conch' ? 1.4 : .75), cx = H.x + Math.cos(m.a) * r, cz = H.z + Math.sin(m.a) * r;
-        swim(m, cx, fl(cx, cz) + (sp.t === 'conch' ? 2 : H.r * .25), cz, dt, sp.t === 'conch' ? 2 : 6, .6, m.a + Math.PI / 2, 0); break; }
+        swim(m, cx, fl(cx, cz) + (sp.t === 'conch' ? 2 : H.r * .25), cz, dt, sp.t === 'conch' ? 2 : 6, .6, m.a + Math.PI / 2, 0, sol, L, true); break; }
       case 'anem': { /* clownfish dart in and out of the tentacles and never stray far */
         if (m.ot <= 0) { m.ot = R2(.4, 1.4); const a = Math.random() * TAU, r = R2(4, 20); m.ox = Math.cos(a) * r; m.oz = Math.sin(a) * r; m.oy = R2(-4, 14); }
-        const k = g.hide > .3 ? .2 : 1; swim(m, H.x + m.ox * k, H.y + m.oy * k, H.z + m.oz * k, dt, spd * 1.5, 7); break; }
+        const k = g.hide > .3 ? .2 : 1; swim(m, H.x + m.ox * k, H.y + m.oy * k, H.z + m.oz * k, dt, spd * 1.5, 7, undefined, undefined, sol, L, true); break; }
+      case 'sleep': { /* day fish wedged into the coral or rock for the night (parrotfish even wrap themselves in a mucus bubble) */
+        swim(m, H.x + Math.cos(m.a) * H.r * .3, H.y - H.r * .15, H.z + Math.sin(m.a) * H.r * .3, dt, 30, 3, m.a, 0, sol, L, true); m.ph -= dt * 2.5; break; }
+      case 'roam': { /* the night shift: out of the dens and away from shelter, nosing along the bottom */
+        if (m.ot <= 0) { m.ot = R2(2, 6); const a = Math.random() * TAU, r = H.r * R2(1.2, 3.2); m.ox = Math.cos(a) * r; m.oz = Math.sin(a) * r; }
+        const tx = H.x + m.ox, tz = H.z + m.oz, scared = g.hide > .5;
+        swim(m, scared ? H.x : tx, fl(tx, tz) + L * (sp.t === 'lobster' || sp.t === 'octopus' || sp.t === 'shrimp' ? .2 : .8), scared ? H.z : tz, dt, spd * (scared ? 1.4 : .35), 1.2, undefined, 0, sol, L, scared); break; }
       case 'cling': { /* seahorse holding a blade with its tail, rocking with the swell */
         m.x = H.x + sw * 4; m.z = H.z + sw * 3; m.y = H.y + 10 + Math.sin(t * .7) * .8; m.yaw = m.a + Math.sin(t * .3) * .3; m.pitch = 0; m.roll = sw * .1; m.ph += dt; break; }
       case 'hang': { /* rockfish and kelp bass hanging still in the kelp at their own level */
         if (m.oy === 0) m.oy = R2(.2, .8) * (H.h || 600);
         if (m.ot <= 0) { m.ot = R2(4, 9); m.ox = R2(-40, 40); m.oz = R2(-40, 40); }
-        swim(m, H.x + m.ox + surge * 2, H.y + m.oy, H.z + m.oz + surge * 1.5, dt, spd * (g.hide > .5 ? 1 : .25), .8, face, 0); break; }
+        swim(m, H.x + m.ox + surge * 2, H.y + m.oy, H.z + m.oz + surge * 1.5, dt, spd * (g.hide > .5 ? 1 : .25), .8, face, 0, sol, L, false); break; }
     }
   });
 }
@@ -4275,6 +4301,12 @@ function ocUpdate(dt){
     if(!atSurf&&Math.abs(iy)<.15){const b=(p.air/100/(1+dRealP/10)-.42)*55;p.vy+=b*dt;OCN.buoy=b}
     p.rest=!steering&&!dash;
   }
+  /* a turtle watches where it is going: if it is about to swim into coral, rock, a sea fan or a kelp stalk, it eases its heading around it
+     (you can still push into things on purpose, slowly) */
+  if(!$s.ODRIFT&&!p.sleep&&OCN.lunge<=0){const v=Math.hypot(p.vx,p.vy,p.vz);if(v>30){const ux=p.vx/v,uy=p.vy/v,uz=p.vz/v,look=p.size*2+v*.55;let best=null,bt=1e9;
+    for(const ch of nearChunks(p.x,p.z))for(const c of ch.cols){const cx=c[0]-p.x,cy=c[1]-p.y,cz=c[2]-p.z,t=cx*ux+cy*uy+cz*uz,rr=c[3]+p.size*.7;if(t<-rr*.3||t>look+rr)continue;const qx=cx-ux*t,qy=cy-uy*t,qz=cz-uz*t,dd=Math.hypot(qx,qy,qz);if(dd<rr&&t<bt){bt=t;best=[qx,qy,qz,dd,rr]}}
+    if(best){const [qx,qy,qz,dd,rr]=best,k=clamp(1-bt/(look+rr),0,1)*Math.min(1,v/150)*dt*2.4,side=(-Math.sin(p.yaw))*qx+Math.cos(p.yaw)*qz;
+      p.yaw-=(side>=0?1:-1)*k;if(qy<-dd*.4)p.pitch=Math.min(1.2,p.pitch+k*.7);else if(qy>dd*.6)p.pitch=Math.max(-1.2,p.pitch-k*.5)}}}
   const ox=p.x,oz=p.z,mx=(p.vx+cu*curK)*dt*ts,mz=(p.vz-cv*curK)*dt*ts;
   p.x+=mx;p.z+=mz;p.y+=p.vy*dt;p.dist+=Math.hypot(mx,mz)/100;
   if(p.y>-45&&p.vy>0){const room=Math.max(0,-3-p.y);p.vy=Math.min(p.vy,room*5+8)}
@@ -4317,6 +4349,10 @@ function ocUpdate(dt){
   OCN.saveT-=dt;if(OCN.saveT<=0){OCN.saveT=10;ocSave()}
   chunksUpdate();
   if(!$s.ODRIFT){OCN.spawnT-=dt;if(OCN.spawnT<=0){OCN.spawnT=.35;spawnLife()}}else OCN.ents=OCN.ents.filter(e=>e.dist<2500);
+  /* the ocean's own day: one game hour per real minute. Night falls, the day fish sleep and the night shift comes out */
+  {OCN.tod=((OCN.tod??9)+dt/60)%24;const sunH=Math.sin((OCN.tod-6)/12*Math.PI),k=Math.min(1,Math.max(0,(sunH+.12)/.27));OCN.dayK=k*k*(3-2*k);const nt=1-OCN.dayK;
+    if(nt>.5&&!(OCN.night>.5))ocTip('nightfall','Night is falling. On the reef the day fish tuck into the coral to sleep, and squirrelfish, lobsters, morays and octopuses come out to hunt.',5);
+    if(nt<.5&&OCN.night>.5)ocTip('dawn','Dawn. The night hunters slip back into their dens, and the reef fish come out to feed.',4.5);OCN.night=nt}
   updateLife(dt);residentsTick(dt);fxUpdate(dt);ppUpdate(dt);shipsTick(dt);humanTimers(dt);stationsTick(dt);pingsTick(dt);journalTick(dt);
   if(OCN.vents.length&&Math.random()<dt*20){for(const v of OCN.vents)if(Math.hypot(v[0]-p.x,v[2]-p.z)<3000){OCN.bub=OCN.bub||[];OCN.bub.push([v[0]+(Math.random()-.5)*60,v[1],v[2]+(Math.random()-.5)*60,2+Math.random()*4])}}
   if(OCN.bub){for(const b of OCN.bub)b[1]+=(40+b[3]*8)*dt;OCN.bub=OCN.bub.filter(b=>b[1]<-2).slice(-300)}
@@ -5484,12 +5520,14 @@ function ocRender(){
     const shr=dR<120&&al<40?(bio==='reef'?60:bio==='rock'||bio==='kelp'||bio==='grass'?52:0)-20*Math.log10(Math.max(1,hf/4)):0;
     if(under){bedSet('rumble',47-Math.min(14,dm*.12));bedSet('slosh',dm<5?45-dm*3:0);bedSet('shrimp',shr);bedSet('surf',0);bedSet('wind',0);bedSet('slap',0)}
     else{bedSet('surf',56);bedSet('wind',al>35?54:48);bedSet('slap',52);bedSet('rumble',0);bedSet('slosh',0);bedSet('shrimp',shr>0?shr-30:0)}}
-  if(habitatDue()){const dR2=depthAt(lat,lon);habitatVoices({bio:biomeAt(lat,lon,dR2),hr:new Date().getHours(),temp:al<25?27:al<35?22:al<45?16:9,oyster:dR2<12&&inHab(OYSTER,lat,lon),drum:dR2<30&&inHab(REDDRUM_AREA,lat,lon)})}
+  if(habitatDue()){const dR2=depthAt(lat,lon);habitatVoices({bio:biomeAt(lat,lon,dR2),hr:Math.floor(OCN.tod??12),temp:al<25?27:al<35?22:al<45?16:9,oyster:dR2<12&&inHab(OYSTER,lat,lon),drum:dR2<30&&inHab(REDDRUM_AREA,lat,lon)})}
   if(SND.wasUnder!==undefined&&SND.wasUnder!==under){snd('splash',[p.x,0,p.z],{size:Math.max(8,p.size*2),vol:-8});if(under)snd('bubbles',[E[0],E[1]-5,E[2]])}SND.wasUnder=under;
   const dReal=depthAt(lat,lon),murk=clamp((dReal<60?(inBox(REEF_BOX,lat,lon)&&Math.abs(lat)<30?.15:.6):dReal<250?.3:0)+(al>32?.45:0),0,1),turb=.85+murk*1.3;
-  const waterC=mixc(surfC,lin('#2e6a58'),murk*.55),fogC=under?waterC:lin('#b8d6e6'),L=[.3,.85,.4].map(v=>v/Math.hypot(.3,.85,.4));
-  const LC=under?[1.35,1.35,1.28]:[2.3,2.15,1.9];
-  const sky=under?mixc(waterC,[.45,.62,.66],.45):[.3,.38,.52],gnd=under?waterC.map(v=>v*.3):[.12,.1,.08],fd=under?.00026+murk*.0009:.00005;
+  /* time of day: at night only blue moonlight is left (the eye adapts some of the way) */
+  const DK=OCN.dayK??1,NT=1-DK,NC=[.42,.55,.95],dimC=c=>c.map((v,i)=>v*(DK+NT*.13*NC[i]));
+  const waterC=dimC(mixc(surfC,lin('#2e6a58'),murk*.55)),fogC=under?waterC:dimC(lin('#b8d6e6')),L=[.3,.85,.4].map(v=>v/Math.hypot(.3,.85,.4));
+  const LC=dimC(under?[1.35,1.35,1.28]:[2.3,2.15,1.9]);
+  const sky=under?mixc(waterC,dimC([.45,.62,.66]),.45):dimC([.3,.38,.52]),gnd=under?waterC.map(v=>v*.3):dimC([.12,.1,.08]),fd=under?.00026+murk*.0009:.00005;
   /* Beer-Lambert absorption coefficients per metre (red goes first), exp2 haze from suspended particles, and how deep the eye is in real metres */
   const ABS=[.45,.12,.05],fog2=under?.00034+murk*.0005:0,camD=under?localToReal(E[1]):0;
   /* through the turtle's eyes: its colour vision, switching to dim-light vision as sunlight fades with depth; short-sighted above water */
@@ -5497,17 +5535,17 @@ function ocRender(){
   /* daylight fades with depth: about 1% is left at 100 m in clear ocean, little beyond 200 m and none below 1,000 m.
      Murky coastal water dims faster. Eyes adapt (cube-root response), and turtle eyes work in dimmer light than ours */
   /* perceived brightness after the eye adapts: clear and blue through the top few tens of metres, dusky by ~200 m, near black past ~600 m */
-  const adapt=under?Math.max(.005,Math.exp(-camD*(1+murk*1.8)/($s.eyes==='human'?115:135))):1,adaptX=window.__xb||1,bio=under?smoothstep2(250,700,camD):0;
+  const adapt=under?Math.max(.005,Math.exp(-camD*(1+murk*1.8)/($s.eyes==='human'?115:135))):1,adaptX=(window.__xb||1)*(1+NT*1.5),bio=under?Math.max(smoothstep2(250,700,camD),NT*.5):0;
   gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
   gl.clearColor(...fogC.map(v=>Math.pow(Math.min(1,v*1.2*adapt),1/2.2)),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);$s.curProg=null;$s.curMesh=null;
   {useProg(G3.sky);const su=G3.sky.u;gl.uniform4fv(su.uTV,TV);gl.uniform1f(su.uUnderS,under?1:0);gl.uniform1f(su.uDim,under?adapt:1);gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
     gl.uniform3fv(su.uR,V.x);gl.uniform3fv(su.uU,V.y);gl.uniform3fv(su.uF,SF.F);gl.uniform2f(su.uTan,SF.tx,SF.ty);
-    gl.uniform3fv(su.uTop,lin('#3a7cc8'));gl.uniform3fv(su.uHor,fogC);gl.uniform3fv(su.uMoon,L);gl.uniform3fv(su.uLC,LC);gl.uniform1f(su.uNight,0);gl.uniform1f(su.uGlowAmt,0);gl.uniform1f(su.uExp,.8);gl.uniform1f(su.uTf,t);
+    gl.uniform3fv(su.uTop,dimC(lin('#3a7cc8')));gl.uniform3fv(su.uHor,fogC);gl.uniform3fv(su.uMoon,L);gl.uniform3fv(su.uLC,LC);gl.uniform1f(su.uNight,NT>.5?1:0);gl.uniform1f(su.uGlowAmt,0);gl.uniform1f(su.uExp,.8);gl.uniform1f(su.uTf,t);
     gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true)}
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,G3.stex);gl.activeTexture(gl.TEXTURE0);
   const off=[((E[0]%10000)+10000)%10000,((E[2]%10000)+10000)%10000];
   const setO=P=>{const u=P.u;gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uL,L);gl.uniform3fv(u.uLC,LC);gl.uniform3fv(u.uSky,sky);gl.uniform3fv(u.uGnd,gnd);gl.uniform3fv(u.uFog,fogC);gl.uniform1f(u.uFogD,fd);gl.uniform3fv(u.uEye,[0,0,0]);
-    gl.uniform1i(u.uShadow,1);gl.uniform1f(u.uShOn,0);gl.uniform1f(u.uExp,under?1.3*adapt*adaptX:1.05);gl.uniform1f(u.uNight,0);gl.uniform1f(u.uSpecies,$s.B.big?1:0);gl.uniform1f(u.uUnder,under?1:0);gl.uniform1f(u.uTurb,turb);gl.uniform1f(u.uSurf,-E[1]);gl.uniform2fv(u.uOff,off);gl.uniform2fv(u.uOffv,off);gl.uniform1f(u.uTf,t);gl.uniform1f(u.uTv,t);
+    gl.uniform1i(u.uShadow,1);gl.uniform1f(u.uShOn,0);gl.uniform1f(u.uExp,under?1.3*adapt*adaptX:1.05*(1+NT*1.5));gl.uniform1f(u.uNight,0);gl.uniform1f(u.uSpecies,$s.B.big?1:0);gl.uniform1f(u.uUnder,under?1:0);gl.uniform1f(u.uTurb,turb);gl.uniform1f(u.uSurf,-E[1]);gl.uniform2fv(u.uOff,off);gl.uniform2fv(u.uOffv,off);gl.uniform1f(u.uTf,t);gl.uniform1f(u.uTv,t);
     gl.uniform3fv(u.uAbs,ABS);gl.uniform1f(u.uFog2,fog2);gl.uniform1f(u.uCamD,camD);gl.uniform1f(u.uBarn,0);gl.uniform1f(u.uAlg,0);gl.uniform4fv(u.uTV,TV)};
   useProg(G3.obj);setO(G3.obj);
   const R=(x,y,z)=>[x-E[0],y-E[1],z-E[2]];
@@ -5614,7 +5652,7 @@ function ocHud(){
   {const DL=diveLimits(p),z=localToReal(Math.min(0,p.y));set('oDepth',z/DL.m*100,0);$('oDepth').parentNode.classList.toggle('deep',z>DL.r);$('oDepth').parentNode.classList.toggle('danger',z>DL.m*.9);$('oDepthL').textContent=`${Math.round(z)} m`}
   set('oWarm',clamp((p.Tb-8)/20,0,1)*100,40);set('oShell',100-Math.min(100,((p.alg||0)+(p.barn||0))/1.2*100),45);
   const lat=-p.z/UPD,lon=wrapLon(p.x/UPD),dReal=depthAt(lat,lon);
-  const txt=`${OCN.place||''} · ${fmtLL(lat,lon)} · ${Math.round(localToReal(Math.min(0,p.y)))} m down · seafloor ${dReal>.5?Math.round(dReal).toLocaleString()+' m':'shore'} · ${fmtAge(p)} · ${STAGES[stageOf(p)].toLowerCase()} ${p.size.toFixed(1)} cm · water ${(OCN.Tw??0).toFixed(0)} °C, you ${(p.Tb??0).toFixed(0)} °C${$s.ODRIFT?' · drifting':''}${p.sleep?' · asleep':''}${OCN.cleaning?' · being cleaned':''}`;
+  const txt=`${OCN.place||''} · ${fmtLL(lat,lon)} · ${Math.round(localToReal(Math.min(0,p.y)))} m down · seafloor ${dReal>.5?Math.round(dReal).toLocaleString()+' m':'shore'} · ${fmtAge(p)} · ${STAGES[stageOf(p)].toLowerCase()} ${p.size.toFixed(1)} cm · ${(()=>{const h=OCN.tod??9,H=Math.floor(h),M=Math.floor((h-H)*60);return `${(H+11)%12+1}:${String(M).padStart(2,'0')} ${H<12?'am':'pm'}`})()} · water ${(OCN.Tw??0).toFixed(0)} °C, you ${(p.Tb??0).toFixed(0)} °C${$s.ODRIFT?' · drifting':''}${p.sleep?' · asleep':''}${OCN.cleaning?' · being cleaned':''}`;
   if(txt!==OCN.lastHud){OCN.lastHud=txt;$('oInfo').textContent=txt}
 }
 

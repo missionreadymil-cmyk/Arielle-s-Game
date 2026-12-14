@@ -141,7 +141,7 @@ export function seaFan(c, x, y, z, s, colHex) {
     for (const f of [.5, 1]) P.push(...W(Math.sin(an[i]) * r * f, stemTop + Math.cos(an[i]) * r * f)); }
   for (let i = 0; i < tips.length - 1; i++) { const a = 1 + i * 2, b = a + 2; I.push(0, a, b, a, a + 1, b, b, a + 1, b + 1); }
   addTo(bt, { P, I, N: normals(P, I) }, { col: mixc(col, SC('#000000'), .1), mat: sfSwayH(SFM.lattice, y, Hf, amp) });
-  c.cols.push([x, y + Hf * .5, z, Hf * .25]);
+  for (const f of [-.3, 0, .3]) { const q = W(Hf * f, Hf * .55); c.cols.push([q[0], q[1], q[2], Hf * .22]); }
 }
 /* sea rods and plumes (Caribbean gorgonians): bushes of thin, furry, swaying stems */
 export function seaRod(c, x, y, z, s) {
@@ -154,6 +154,7 @@ export function seaRod(c, x, y, z, s) {
   };
   const n = 2 + Math.floor(R() * 3);
   for (let i = 0; i < n; i++) grow(x + (R() - .5) * 6, y - 2, z + (R() - .5) * 6, R() * TAU, 1.1 + R() * .3, H * .34, 1.7 * s, 2);
+  c.cols.push([x, y + H * .45, z, H * .3]);
 }
 /* leather coral (Sarcophyton): a stalk under a thick folded cap of polyps */
 export function leatherCoral(c, x, y, z, s) {
@@ -172,6 +173,7 @@ export function treeSoftCoral(c, x, y, z, s) {
     for (let i = 0; i < 2 + (R() < .4 ? 1 : 0); i++) grow(ex, ey, ez, az + (R() - .5) * 2, clamp(el + (R() - .5) * .8, .4, 1.3), len * .72, r * .7, d - 1);
   };
   grow(x, y - 2, z, R() * TAU, 1.35, H * .4, 3.2 * s, 2);
+  c.cols.push([x, y + H * .5, z, H * .35]);
 }
 /* sea anemone with stinging tentacles that wave; clownfish use the tropical ones */
 export function reefAnemone(c, x, y, z, s, host) {
@@ -182,6 +184,7 @@ export function reefAnemone(c, x, y, z, s, host) {
     const ex = bx + Math.cos(a) * Math.cos(el) * L, ey = by + Math.sin(el) * L, ez = bz + Math.sin(a) * Math.cos(el) * L;
     sfTube(bt, [[bx, by, bz, 1.2 * s], [(bx + ex) / 2, (by + ey) / 2 + 1.5 * s, (bz + ez) / 2, 1 * s], [ex, ey, ez, .55 * s]], 3, (px, py) => mixc(tent, SC('#f8f4e8'), clamp((py - by) / L - .6, 0, .5)), sfSwayH(SFM.fuzzy, by, L, 9 * s), false); }
   if (host) host.push([x, y + 25 * s, z]);
+  c.cols.push([x, y + 10 * s, z, 15 * s]);
 }
 /* giant clam (Indo-Pacific): a fluted shell open to show its brilliant mantle */
 export function giantClam(c, x, y, z, s) {
@@ -204,7 +207,7 @@ export function tubeSponges(c, x, y, z, s) {
   for (let i = 0; i < n; i++) { const h = (22 + R() * 45) * s, ox = (R() - .5) * 18 * s, oz = (R() - .5) * 18 * s, r = (3 + R() * 3) * s, lx = ox * .4, lz = oz * .4;
     addTo(bt, loft([ring(x + ox, y - 2, z + oz, r * .8), ring(x + ox + lx * .5, y + h * .5, z + oz + lz * .5, r), ring(x + ox + lx, y + h, z + oz + lz, r * 1.18), ring(x + ox + lx, y + h - 1.5 * s, z + oz + lz, r * .85), ring(x + ox + lx, y + h - r * 3, z + oz + lz, r * .6)], 10, true), { col: (px, py) => py > y + h - r * 1.5 && Math.hypot(px - x - ox - lx, 0) < 1e9 ? mixc(col, SC('#1a0e10'), clamp((y + h - py) / r, 0, 1) * .0) : col, mat: SFM.sponge });
     addTo(bt, loft([ring(x + ox + lx, y + h - 1.6 * s, z + oz + lz, r * .82), ring(x + ox + lx, y + h - r * 2.6, z + oz + lz, r * .55)], 10, true), { col: SC('#1c1014'), mat: SFM.sponge }); }
-  c.food.push([x, y + 30 * s, z, 'sponge', 'tube sponge', 15 * s]);
+  c.food.push([x, y + 30 * s, z, 'sponge', 'tube sponge', 15 * s]); c.cols.push([x, y + 22 * s, z, 20 * s]);
 }
 export function vaseSponge(c, x, y, z, s) {
   const { bt, R } = c, col = SC(sfPick(R, ['#8a8ad8', '#a070c8', '#d080b0', '#70a0d8'])), H = (25 + R() * 30) * s, rs = [];
@@ -212,7 +215,7 @@ export function vaseSponge(c, x, y, z, s) {
   rs.push(ring(x, y + H - 2 * s, z, 15.5 * s));
   addTo(bt, loft(rs, 18, true, (ri, u) => 1 + .14 * Math.sin(u * 6 + ri) * (ri / 7)), { col, mat: SFM.sponge });
   addTo(bt, loft([ring(x, y + H - 2.5 * s, z, 14 * s), ring(x, y + H * .45, z, 5 * s)], 16, true), { col: mixc(col, SC('#1a1020'), .7), mat: SFM.sponge });
-  c.food.push([x, y + H, z, 'sponge', 'vase sponge', 14 * s]);
+  c.food.push([x, y + H, z, 'sponge', 'vase sponge', 14 * s]); c.cols.push([x, y + H * .6, z, 15 * s]);
 }
 export function ropeSponge(c, x, y, z, s) {
   const { bt, R } = c, col = SC(sfPick(R, ['#8a2a6a', '#b0403a', '#6a3a8a'])), n = 3 + Math.floor(R() * 3);
@@ -287,7 +290,7 @@ export function sargassumBush(c, x, y, z, s) {
     for (let k = 1; k <= 6; k++) { const t = k / 6.5, p = [x + Math.cos(a) * lean * H * t, y + H * t, z + Math.sin(a) * lean * H * t], la = R() * TAU, L = (3 + R() * 2) * s, sx = -Math.sin(la), sz = Math.cos(la);
       sfStrip(bt, [[p[0], p[1], p[2], .5 * s, sx, 0, sz], [p[0] + Math.cos(la) * L * .5, p[1] + 1, p[2] + Math.sin(la) * L * .5, .9 * s, sx, 0, sz], [p[0] + Math.cos(la) * L, p[1] + 2, p[2] + Math.sin(la) * L, .2 * s, sx, 0, sz]], col, mt);
       if (k % 2) addTo(bt, SPHL, { t: [p[0] - Math.cos(la) * 1.5 * s, p[1], p[2] - Math.sin(la) * 1.5 * s], s: [.7 * s, .7 * s, .7 * s], col: SC('#b8902e'), mat: mt(0, p[1]) }); } }
-  c.food.push([x, y + H * .5, z, 'algae', 'sargassum weed', 15 * s]);
+  c.food.push([x, y + H * .5, z, 'algae', 'sargassum weed', 15 * s]); c.cols.push([x, y + H * .45, z, H * .3]);
 }
 
 /* ---------- seagrass ---------- */
@@ -329,6 +332,7 @@ export function giantKelp(c, x, y, z, s, R0) {
     const segs = Math.max(4, Math.ceil(top / 140)), pts = [];
     for (let k = 0; k <= segs; k++) { const p = path(k / segs); pts.push([p[0], p[1], p[2], (1 - k / segs * .3) * .9 * s]); }
     sfTube(bt, pts, 4, stipeC, mt, false);
+    for (let h = 60; h < top; h += 150) { const q = path(h / top); c.cols.push([q[0], q[1], q[2], 16]); }
     /* surface canopy: the stipe's last few metres lie along the surface, downstream */
     const cpts = [], cl = 120 + R() * 160, e = path(1);
     for (let k = 0; k <= 4; k++) { const t = k / 4; cpts.push([e[0] + Math.cos(cd + si) * cl * t, surf + 15 - t * 8, e[2] + Math.sin(cd + si) * cl * t, .8 * s]); }

@@ -10,7 +10,7 @@
    They react to the turtle as real ones do: small fish hide, dens empty, damselfish attack. */
 import { $s } from './state.js';
 import { FACTS, SPECIES, TAU, UPD, angDiff, clamp, ihash, wrapLon } from './config.js';
-import { OCN, floorY, nearChunks } from './world-ocean.js';
+import { OCN, floorY, nearChunks, solidsNear } from './world-ocean.js';
 import { ocTip } from './main.js';
 
 /* ---------- species that only live as residents ---------- */
@@ -117,11 +117,20 @@ export function residentsTick(dt) {
 
 /* ---------- behaviour ---------- */
 /* swim a member toward a target point with the turn and speed limits of a small fish; face along travel, or `face` when settled */
-function swim(m, tx, ty, tz, dt, maxV, k, face, pitchTo) {
-  const ax = (tx - m.x) * k - m.vx * 2.2 * Math.sqrt(k), ay = (ty - m.y) * k - m.vy * 2.2 * Math.sqrt(k), az = (tz - m.z) * k - m.vz * 2.2 * Math.sqrt(k);
+function swim(m, tx, ty, tz, dt, maxV, k, face, pitchTo, sol, L, inside) {
+  let ax = (tx - m.x) * k - m.vx * 2.2 * Math.sqrt(k), ay = (ty - m.y) * k - m.vy * 2.2 * Math.sqrt(k), az = (tz - m.z) * k - m.vz * 2.2 * Math.sqrt(k);
+  /* feel ahead: anything solid within a short look-ahead turns the fish along its surface before it touches */
+  if (sol && !inside) { const v = Math.hypot(m.vx, m.vy, m.vz), look = L * 1.5 + v * .45;
+    for (const c of sol) { const dx = m.x - c[0], dy = m.y - c[1], dz = m.z - c[2], d = Math.hypot(dx, dy, dz) || 1, rr = c[3] + L * .6 + 4; if (d > rr + look) continue;
+      const nx = dx / d, ny = dy / d, nz = dz / d, push = (rr + look - d) / look, vn = m.vx * nx + m.vy * ny + m.vz * nz;
+      ax += nx * push * maxV * 6; ay += ny * push * maxV * 3; az += nz * push * maxV * 6;
+      if (vn < 0) { const sk = Math.min(1, push) * 4; ax -= vn * nx * sk; ay -= vn * ny * sk; az -= vn * nz * sk; } } }
   m.vx += ax * dt; m.vy += ay * dt; m.vz += az * dt;
   const v = Math.hypot(m.vx, m.vy, m.vz); if (v > maxV) { const s = maxV / v; m.vx *= s; m.vy *= s; m.vz *= s; }
   m.x += m.vx * dt; m.y += m.vy * dt; m.z += m.vz * dt;
+  /* never through a solid or the seabed unless it means to be inside */
+  if (sol && !inside) for (const c of sol) { const dx = m.x - c[0], dy = m.y - c[1], dz = m.z - c[2], d = Math.hypot(dx, dy, dz), rr = c[3] + L * .5; if (d < rr && d > .01) { const q = (rr - d) / d; m.x += dx * q; m.y += dy * q; m.z += dz * q; } }
+  if (!inside && L) { const f = floorY(m.x, m.z) + L * .25 + 1; if (m.y < f) { m.y = f; if (m.vy < 0) m.vy = 0; } }
   const hv = Math.hypot(m.vx, m.vz), want = hv > 6 ? Math.atan2(m.vz, m.vx) : face ?? m.yaw, dy = angDiff(want, m.yaw) * Math.min(1, dt * (hv > 6 ? 7 : 2.5));
   m.yaw += dy; m.roll += (clamp(-dy / Math.max(dt, 1e-3) * .1, -.6, .6) - m.roll) * Math.min(1, dt * 5);
   const pw = pitchTo ?? (hv > 6 ? Math.atan2(m.vy, hv) * .6 : 0); m.pitch += (pw - m.pitch) * Math.min(1, dt * 4);
@@ -129,66 +138,79 @@ function swim(m, tx, ty, tz, dt, maxV, k, face, pitchTo) {
 }
 /* the swell surges the water back and forth; little fish hang in it facing into the flow */
 const surgeYaw = () => Math.atan2(.6, .8) + Math.PI;
+/* who comes out at night, and who tucks in to sleep */
+const NOCT = new Set(['squirrel', 'cardinal', 'spinylob', 'paintedlob', 'gmoray', 'octopus', 'bandshrimp', 'goatfish', 'frgrunt', 'stingray', 'bluespot', 'flounder', 'conch', 'lionfish']);
 function updateGroup(g, p, dt) {
   const H = g.home, sp = g.sp, L = sp.L, t = OCN.t || 0, d = Math.hypot(H.x - p.x, H.y - p.y, H.z - p.z);
+  if ((g.solT = (g.solT || 0) - dt) <= 0) { g.solT = 1; g.sol = solidsNear(H.x, H.z, H.r * 3 + 300); }
+  const sol = g.sol, night = OCN.night || 0, noct = NOCT.has(sp.id);
+  /* at night the day fish sleep inside the reef and the night shift comes out to hunt; at dawn they swap back */
+  const beh = night > .5 ? (noct ? (g.beh === 'rest' || g.beh === 'crawl' ? g.beh : 'roam') : (g.beh === 'hang' || g.beh === 'cling' || g.beh === 'burrow' ? g.beh : 'sleep')) : g.beh;
+  if (beh !== g.lastBeh) { g.lastBeh = beh; for (const m of g.mem) m.ot = 0; }
   const scare = 110 + p.size * 3 + H.r * .6, near = d < scare;
   if (near) { g.hide = Math.min(1, g.hide + dt * 3); g.calm = 0; } else { g.calm += dt; if (g.calm > 2.5) g.hide = Math.max(0, g.hide - dt * .5); }
   const fl = (x, z) => floorY(x, z), sw = Math.sin(t * .82 - (H.x * .0021 + H.z * .0013) * TAU), surge = sw * 6;
   const face = surgeYaw(), spd = Math.max(40, L * 4);
   g.mem.forEach((m, i) => {
     m.ot -= dt;
-    switch (g.beh) {
+    switch (beh) {
       case 'hover': { /* a loose cloud above the coral picking plankton; drops into the branches when the turtle comes close */
         if (m.ot <= 0) { m.ot = R2(1.2, 3.5); const a = Math.random() * TAU, r = H.r * R2(.2, .85); m.ox = Math.cos(a) * r; m.oz = Math.sin(a) * r; m.oy = H.r * R2(.25, .9) + L; }
         const hide = g.hide > .3, tx = hide ? H.x + Math.cos(m.a) * H.r * .25 : H.x + m.ox + surge, ty = hide ? H.y - H.r * .1 : H.y + m.oy, tz = hide ? H.z + Math.sin(m.a) * H.r * .25 : H.z + m.oz + surge * .75;
-        swim(m, tx, ty, tz, dt, hide ? spd * 2.2 : spd * .6, hide ? 9 : 2.5, face + Math.sin(m.a * 5) * .3); break; }
+        swim(m, tx, ty, tz, dt, hide ? spd * 2.2 : spd * .6, hide ? 9 : 2.5, face + Math.sin(m.a * 5) * .3, undefined, sol, L, hide); break; }
       case 'under': { /* basslets and cardinalfish in the shade under the colony */
         if (m.ot <= 0) { m.ot = R2(2, 5); const a = Math.random() * TAU; m.ox = Math.cos(a) * H.r * .55; m.oz = Math.sin(a) * H.r * .55; }
         const k = g.hide > .3 ? .35 : 1;
-        swim(m, H.x + m.ox * k, Math.max(fl(H.x + m.ox, H.z + m.oz) + L, H.y - H.r * .45), H.z + m.oz * k, dt, spd * .5, 2, Math.atan2(m.oz, m.ox), sp.id === 'basslet' ? 0 : undefined);
+        swim(m, H.x + m.ox * k, Math.max(fl(H.x + m.ox, H.z + m.oz) + L, H.y - H.r * .45), H.z + m.oz * k, dt, spd * .5, 2, Math.atan2(m.oz, m.ox), sp.id === 'basslet' ? 0 : undefined, sol, L, true);
         if (sp.id === 'basslet') m.roll = Math.PI * .9; break; }
       case 'terr': { /* damselfish: guards its patch and charges anything that comes too close, then returns */
         const pd = Math.hypot(p.x - m.x, p.y - m.y, p.z - m.z);
         if (pd < 240 && g.att <= 0 && !p.hidden) { g.att = 1.6; ocTip('damsel' + sp.id, `A ${sp.n.toLowerCase()} is chasing you off its patch! Damselfish defend their algae gardens against anything, even turtles.`, 4); }
         if (g.att > 0) { g.att -= dt; if (g.att < -3) g.att = 0; const hx = p.x + Math.cos(p.yaw) * p.size * .5, hz = p.z + Math.sin(p.yaw) * p.size * .5;
-          swim(m, hx, p.y, hz, dt, spd * 3, 14); if (g.att <= 0) g.att = -4; }
+          swim(m, hx, p.y, hz, dt, spd * 3, 14, undefined, undefined, sol, L, false); if (g.att <= 0) g.att = -4; }
         else { if (g.att < 0) g.att = Math.min(0, g.att + dt);
           if (m.ot <= 0) { m.ot = R2(.8, 2); const a = Math.random() * TAU; m.ox = Math.cos(a) * H.r * .7; m.oz = Math.sin(a) * H.r * .7; m.oy = H.r * R2(.1, .5) + L * .6; }
-          swim(m, H.x + m.ox, H.y + m.oy, H.z + m.oz, dt, spd * .8, 3); }
+          swim(m, H.x + m.ox, H.y + m.oy, H.z + m.oz, dt, spd * .8, 3, undefined, undefined, sol, L, false); }
         break; }
       case 'den': { /* head out of a hole at the foot of the rock, facing out; slides back in when the turtle comes close */
         const a = m.a, out = g.hide > .3 ? .45 : .9, bx = H.x + Math.cos(a) * H.r * out, bz = H.z + Math.sin(a) * H.r * out, by = fl(bx, bz) + (sp.t === 'eel' ? 14 : 6);
-        swim(m, bx, by, bz, dt, 60, 6, a, sp.t === 'eel' ? .15 : 0); m.yaw = a + Math.sin(t * .4 + i) * .15;
+        swim(m, bx, by, bz, dt, 60, 6, a, sp.t === 'eel' ? .15 : 0, sol, L, true); m.yaw = a + Math.sin(t * .4 + i) * .15;
         if (sp.t === 'eel') m.ph = t * 1.4 + i; break; }
       case 'mill': { /* grunts and squirrelfish milling slowly beside the rock, facing out */
         if (m.ot <= 0) { m.ot = R2(2, 5); m.a += R2(-.5, .5); }
         const r = H.r * (g.hide > .3 ? .95 : 1.25), mx = H.x + Math.cos(m.a) * r, mz = H.z + Math.sin(m.a) * r;
-        swim(m, mx, fl(mx, mz) + L * (1 + (i % 3) * .5), mz, dt, spd * .35, 1.5, m.a + Math.PI * .5 * Math.sin(t * .2 + i)); break; }
+        swim(m, mx, fl(mx, mz) + L * (1 + (i % 3) * .5), mz, dt, spd * .35, 1.5, m.a + Math.PI * .5 * Math.sin(t * .2 + i), undefined, sol, L, false); break; }
       case 'graze': { /* angelfish, butterflyfish, parrotfish and goatfish nosing over the reef or sand */
         if (m.ot <= 0) { m.ot = R2(1.5, 4); const a = Math.random() * TAU, r = H.r * R2(.4, 1.8); m.ox = Math.cos(a) * r; m.oz = Math.sin(a) * r; m.peck = Math.random() < .5; }
         const tx = H.x + m.ox + (i ? Math.cos(i) * L * 1.2 : 0), tz = H.z + m.oz + (i ? Math.sin(i) * L * 1.2 : 0), ty = Math.max(fl(tx, tz), H.y - H.r) + L * (m.peck ? .6 : 1.5);
-        swim(m, tx, ty, tz, dt, spd * (g.hide > .5 ? 1.2 : .45), 1.4, undefined, m.peck && Math.hypot(m.vx, m.vz) < 8 ? -.6 : undefined); break; }
+        swim(m, tx, ty, tz, dt, spd * (g.hide > .5 ? 1.2 : .45), 1.4, undefined, m.peck && Math.hypot(m.vx, m.vz) < 8 ? -.6 : undefined, sol, L, false); break; }
       case 'burrow': { /* hovers upright just over its burrow and drops in tail first */
         const by = H.y + (g.hide > .2 ? -L * 1.2 : L * (.7 + .25 * Math.sin(t * 1.3 + i)));
-        swim(m, H.x + i * 6, by, H.z, dt, g.hide > .2 ? 200 : 30, 8, m.yaw, sp.id === 'jawfish' ? 1.2 : 0); break; }
+        swim(m, H.x + i * 6, by, H.z, dt, g.hide > .2 ? 200 : 30, 8, m.yaw, sp.id === 'jawfish' ? 1.2 : 0, sol, L, true); break; }
       case 'rest': { /* flatfish and rays settled on the sand; they burst away when the turtle is almost on top of them */
         if (d < 70 + p.size * 2 && !m.flee) { const a = Math.atan2(m.z - p.z, m.x - p.x) + R2(-.5, .5); m.flee = 1.4; m.fx = Math.cos(a); m.fz = Math.sin(a); }
-        if (m.flee > 0) { m.flee -= dt; const tx = m.x + m.fx * 200, tz = m.z + m.fz * 200; swim(m, tx, fl(tx, tz) + 12, tz, dt, 260, 6); if (m.flee <= 0) { H.x = m.x; H.z = m.z; H.y = fl(m.x, m.z); m.flee = 0; } }
-        else { swim(m, H.x, fl(H.x, H.z) + (sp.t === 'flat' ? 1 : 4), H.z, dt, 40, 3, m.a, 0); m.vx *= .9; m.vz *= .9; m.ph += dt * .5; }
+        if (m.flee > 0) { m.flee -= dt; const tx = m.x + m.fx * 200, tz = m.z + m.fz * 200; swim(m, tx, fl(tx, tz) + 12, tz, dt, 260, 6, undefined, undefined, sol, L, false); if (m.flee <= 0) { H.x = m.x; H.z = m.z; H.y = fl(m.x, m.z); m.flee = 0; } }
+        else { swim(m, H.x, fl(H.x, H.z) + (sp.t === 'flat' ? 1 : 4), H.z, dt, 40, 3, m.a, 0, sol, L, true); m.vx *= .9; m.vz *= .9; m.ph += dt * .5; }
         break; }
       case 'crawl': { /* shrimp and conchs creeping over the rock or sand */
         if (m.ot <= 0) { m.ot = R2(3, 7); m.a += R2(-1, 1); }
         const r = H.r * (sp.t === 'conch' ? 1.4 : .75), cx = H.x + Math.cos(m.a) * r, cz = H.z + Math.sin(m.a) * r;
-        swim(m, cx, fl(cx, cz) + (sp.t === 'conch' ? 2 : H.r * .25), cz, dt, sp.t === 'conch' ? 2 : 6, .6, m.a + Math.PI / 2, 0); break; }
+        swim(m, cx, fl(cx, cz) + (sp.t === 'conch' ? 2 : H.r * .25), cz, dt, sp.t === 'conch' ? 2 : 6, .6, m.a + Math.PI / 2, 0, sol, L, true); break; }
       case 'anem': { /* clownfish dart in and out of the tentacles and never stray far */
         if (m.ot <= 0) { m.ot = R2(.4, 1.4); const a = Math.random() * TAU, r = R2(4, 20); m.ox = Math.cos(a) * r; m.oz = Math.sin(a) * r; m.oy = R2(-4, 14); }
-        const k = g.hide > .3 ? .2 : 1; swim(m, H.x + m.ox * k, H.y + m.oy * k, H.z + m.oz * k, dt, spd * 1.5, 7); break; }
+        const k = g.hide > .3 ? .2 : 1; swim(m, H.x + m.ox * k, H.y + m.oy * k, H.z + m.oz * k, dt, spd * 1.5, 7, undefined, undefined, sol, L, true); break; }
+      case 'sleep': { /* day fish wedged into the coral or rock for the night (parrotfish even wrap themselves in a mucus bubble) */
+        swim(m, H.x + Math.cos(m.a) * H.r * .3, H.y - H.r * .15, H.z + Math.sin(m.a) * H.r * .3, dt, 30, 3, m.a, 0, sol, L, true); m.ph -= dt * 2.5; break; }
+      case 'roam': { /* the night shift: out of the dens and away from shelter, nosing along the bottom */
+        if (m.ot <= 0) { m.ot = R2(2, 6); const a = Math.random() * TAU, r = H.r * R2(1.2, 3.2); m.ox = Math.cos(a) * r; m.oz = Math.sin(a) * r; }
+        const tx = H.x + m.ox, tz = H.z + m.oz, scared = g.hide > .5;
+        swim(m, scared ? H.x : tx, fl(tx, tz) + L * (sp.t === 'lobster' || sp.t === 'octopus' || sp.t === 'shrimp' ? .2 : .8), scared ? H.z : tz, dt, spd * (scared ? 1.4 : .35), 1.2, undefined, 0, sol, L, scared); break; }
       case 'cling': { /* seahorse holding a blade with its tail, rocking with the swell */
         m.x = H.x + sw * 4; m.z = H.z + sw * 3; m.y = H.y + 10 + Math.sin(t * .7) * .8; m.yaw = m.a + Math.sin(t * .3) * .3; m.pitch = 0; m.roll = sw * .1; m.ph += dt; break; }
       case 'hang': { /* rockfish and kelp bass hanging still in the kelp at their own level */
         if (m.oy === 0) m.oy = R2(.2, .8) * (H.h || 600);
         if (m.ot <= 0) { m.ot = R2(4, 9); m.ox = R2(-40, 40); m.oz = R2(-40, 40); }
-        swim(m, H.x + m.ox + surge * 2, H.y + m.oy, H.z + m.oz + surge * 1.5, dt, spd * (g.hide > .5 ? 1 : .25), .8, face, 0); break; }
+        swim(m, H.x + m.ox + surge * 2, H.y + m.oy, H.z + m.oz + surge * 1.5, dt, spd * (g.hide > .5 ? 1 : .25), .8, face, 0, sol, L, false); break; }
     }
   });
 }

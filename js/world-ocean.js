@@ -445,7 +445,7 @@ function bubbleLife(e,sp,dt){if(e.dist>2600||!AIRB[sp.t])return;const top=e.y>-s
     if(e.bubT>0){e.bubT-=dt;const b=e.mem&&e.mem.length?e.mem[(e.bubM??(e.bubM=Math.floor(Math.random()*99)))%e.mem.length]:e;if(b.st)return;if(Math.random()<dt*24){const L=sp.L,cp=Math.cos(b.pitch||0);ppEmit(0,b.x+Math.cos(b.yaw)*cp*L*.28,b.y+L*.08,b.z+Math.sin(b.yaw)*cp*L*.28,1,{r:3,s:rnd(.5,1.3),vx:b.vx*.15,vz:b.vz*.15})}}else e.bubM=undefined}}
 /* ---------- movement: feel ahead, steer around what is solid, turn and accelerate like a real body ---------- */
 /* solids near a point: rocks, coral heads, wreck hulls, platform legs, bridge piers (absolute [x,y,z,r]) */
-function solidsNear(x,z,R){const o=[];for(const ch of nearChunks(x,z))for(const c of ch.cols)if(Math.abs(c[0]-x)<R+c[3]&&Math.abs(c[2]-z)<R+c[3])o.push(c);return o}
+export function solidsNear(x,z,R){const o=[];for(const ch of nearChunks(x,z))for(const c of ch.cols)if(Math.abs(c[0]-x)<R+c[3]&&Math.abs(c[2]-z)<R+c[3])o.push(c);return o}
 /* adjust a desired direction so the animal goes around the seabed, the shore and solid objects; returns [ux,uy,uz,speedFactor] */
 function avoid(e,ux,uy,uz,s,L){
   const look=Math.max(L*1.6,Math.abs(s)*1.15+60),clr=30+L*.3,yaw=Math.atan2(uz,ux);let slow=1;

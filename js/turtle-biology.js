@@ -199,6 +199,12 @@ export function ocUpdate(dt){
     if(!atSurf&&Math.abs(iy)<.15){const b=(p.air/100/(1+dRealP/10)-.42)*55;p.vy+=b*dt;OCN.buoy=b}
     p.rest=!steering&&!dash;
   }
+  /* a turtle watches where it is going: if it is about to swim into coral, rock, a sea fan or a kelp stalk, it eases its heading around it
+     (you can still push into things on purpose, slowly) */
+  if(!$s.ODRIFT&&!p.sleep&&OCN.lunge<=0){const v=Math.hypot(p.vx,p.vy,p.vz);if(v>30){const ux=p.vx/v,uy=p.vy/v,uz=p.vz/v,look=p.size*2+v*.55;let best=null,bt=1e9;
+    for(const ch of nearChunks(p.x,p.z))for(const c of ch.cols){const cx=c[0]-p.x,cy=c[1]-p.y,cz=c[2]-p.z,t=cx*ux+cy*uy+cz*uz,rr=c[3]+p.size*.7;if(t<-rr*.3||t>look+rr)continue;const qx=cx-ux*t,qy=cy-uy*t,qz=cz-uz*t,dd=Math.hypot(qx,qy,qz);if(dd<rr&&t<bt){bt=t;best=[qx,qy,qz,dd,rr]}}
+    if(best){const [qx,qy,qz,dd,rr]=best,k=clamp(1-bt/(look+rr),0,1)*Math.min(1,v/150)*dt*2.4,side=(-Math.sin(p.yaw))*qx+Math.cos(p.yaw)*qz;
+      p.yaw-=(side>=0?1:-1)*k;if(qy<-dd*.4)p.pitch=Math.min(1.2,p.pitch+k*.7);else if(qy>dd*.6)p.pitch=Math.max(-1.2,p.pitch-k*.5)}}}
   const ox=p.x,oz=p.z,mx=(p.vx+cu*curK)*dt*ts,mz=(p.vz-cv*curK)*dt*ts;
   p.x+=mx;p.z+=mz;p.y+=p.vy*dt;p.dist+=Math.hypot(mx,mz)/100;
   if(p.y>-45&&p.vy>0){const room=Math.max(0,-3-p.y);p.vy=Math.min(p.vy,room*5+8)}
@@ -241,6 +247,10 @@ export function ocUpdate(dt){
   OCN.saveT-=dt;if(OCN.saveT<=0){OCN.saveT=10;ocSave()}
   chunksUpdate();
   if(!$s.ODRIFT){OCN.spawnT-=dt;if(OCN.spawnT<=0){OCN.spawnT=.35;spawnLife()}}else OCN.ents=OCN.ents.filter(e=>e.dist<2500);
+  /* the ocean's own day: one game hour per real minute. Night falls, the day fish sleep and the night shift comes out */
+  {OCN.tod=((OCN.tod??9)+dt/60)%24;const sunH=Math.sin((OCN.tod-6)/12*Math.PI),k=Math.min(1,Math.max(0,(sunH+.12)/.27));OCN.dayK=k*k*(3-2*k);const nt=1-OCN.dayK;
+    if(nt>.5&&!(OCN.night>.5))ocTip('nightfall','Night is falling. On the reef the day fish tuck into the coral to sleep, and squirrelfish, lobsters, morays and octopuses come out to hunt.',5);
+    if(nt<.5&&OCN.night>.5)ocTip('dawn','Dawn. The night hunters slip back into their dens, and the reef fish come out to feed.',4.5);OCN.night=nt}
   updateLife(dt);residentsTick(dt);fxUpdate(dt);ppUpdate(dt);shipsTick(dt);humanTimers(dt);stationsTick(dt);pingsTick(dt);journalTick(dt);
   if(OCN.vents.length&&Math.random()<dt*20){for(const v of OCN.vents)if(Math.hypot(v[0]-p.x,v[2]-p.z)<3000){OCN.bub=OCN.bub||[];OCN.bub.push([v[0]+(Math.random()-.5)*60,v[1],v[2]+(Math.random()-.5)*60,2+Math.random()*4])}}
   if(OCN.bub){for(const b of OCN.bub)b[1]+=(40+b[3]*8)*dt;OCN.bub=OCN.bub.filter(b=>b[1]<-2).slice(-300)}
