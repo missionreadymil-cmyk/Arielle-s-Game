@@ -185,7 +185,7 @@ const VOICE_BY={dolphin:DOLV,ipdolphin:DOLV,spotdolphin:DOLV,spinner:DOLV,orca:[
  sealion:[['bark',6,14]],galsealion:[['bark',6,14]],dugong:[['dugong',6,15]],
  frgrunt:[['grunt',3,9]],grouper:[['boom',8,20]],stoplight:[['crunch',4,10]],bumphead:[['crunch',3,8]],napoleon:[['crunch',9,18]],
  sgtmajor:[['pops',5,12],['whoop',10,22]],chromis:[['pops',5,12]],anthias:[['pops',8,16]],clown:[['pops',6,12]],redclown:[['pops',6,12]],
- goliath:[['boom',6,16]],gag:[['boom',14,30]],reddrum:[['drum',4,10]],damsel:[['pops',5,12]],garibaldi:[['knock',6,14]],humu:[['knock',6,14]],trigger:[['knock',8,16]],cod:[['grunt',8,18]],herring:[['frt',6,14]]};
+ goliath:[['boom',6,16]],gag:[['boom',14,30]],reddrum:[['drum',4,10]],damsel:[['pops',5,12]],garibaldi:[['knock',6,14]],humu:[['knock',6,14]],trigger:[['knock',8,16]],titantrig:[['knock',6,14]],bicolor:[['pops',4,10]],ytdamsel:[['pops',5,12]],humbug:[['pops',5,12]],squirrel:[['grunt',6,14],['knock',9,20]],kelprock:[['grunt',12,26]],cod:[['grunt',8,18]],herring:[['frt',6,14]]};
 export function voiceTick(e,dt){
   const sp=e.sp,id=e.id;if(e.dist>6500||!AC)return;
   if(sp.t==='whale'){if(e.sing===undefined)e.sing=Math.random()<.45;e.vT=(e.vT===undefined?rnd(0,4):e.vT)-dt;

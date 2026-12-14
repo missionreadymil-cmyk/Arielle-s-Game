@@ -1,6 +1,7 @@
 /* First Tide - render-ocean.js
    Ocean rendering: cameras, the frame (light absorption, fog, Snell's window, particles, FX), creature/player drawing, ocean HUD and world map. */
 import { $s } from './state.js';
+import { nestsToDraw } from './residents.js';
 import { $, BEACHES, BEACH_GEO, NAMED, REEF_BOX, REGIONS, TAU, UPD, angDiff, clamp, esc, ihash, inBox, wrapLon } from './config.js';
 import { G3, bindMesh, child, ctx, gl, glc, lin, lookAt, mat4mul, mixc, node, part, persp, postBegin, postEnd, turtleVision, useProg } from './engine-webgl.js';
 import { speciesMesh } from './meshes.js';
@@ -91,6 +92,7 @@ export function ocRender(){
   for(const e of OCN.ents){if(!vis(e.cx??e.x,e.cz??e.z,e.sp.L*4))continue;if(e.sp.t==='jelly'||e.sp.t==='plastic'){jel.push(e);continue}
     if(e.mem)for(const m of e.mem)drawEnt(e,m.x,m.y,m.z,m.ph,R,m.yaw,m.pitch,m.roll);else drawEnt(e,e.x,e.y,e.z,e.ph,R,undefined,undefined,e.roll)}
   /* reef residents: drawn only near enough to be seen (small fish vanish in the blue within a few metres) */
+  for(const [ms,x,y,z,a] of nestsToDraw())part(ms,node(...R(x,y,z),-a,0,0),0,0,0,0,0,0,1,1,1);
   if(OCN.res)for(const g of OCN.res){const lim=Math.min(2600,g.sp.L*110+400);for(const m of g.mem){const dx=m.x-E[0],dz=m.z-E[2],d=Math.hypot(dx,dz);if(d>lim||(dx*fn[0]+dz*fn[2])<-g.sp.L-d*.55)continue;g.sc=m.sc;drawEnt(g,m.x,m.y,m.z,m.ph,R,m.yaw,m.pitch,m.roll)}}
   drawShips(R,E,under);if(OCN.cutDraw)OCN.cutDraw(R,E,under);
   if(!eyeCam)drawPlayerTurtle(R);

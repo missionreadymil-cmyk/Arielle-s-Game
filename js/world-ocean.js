@@ -481,6 +481,20 @@ function keepOut(o,L,ox,oz,sol,dt){
   for(const c of sol||[]){const dx=o.x-c[0],dy=o.y-c[1],dz=o.z-c[2],d=Math.hypot(dx,dy,dz),m=c[3]+L*.3;if(d<m&&d>.01){hit=1;const want=(m-d)*(d<m*.8?1:.5);px+=dx/d*want;py+=dy/d*want;pz+=dz/d*want;
     const vn=(o.vx*dx+o.vy*dy+o.vz*dz)/d;if(vn<0){o.vx-=vn*dx/d;o.vy-=vn*dy/d;o.vz-=vn*dz/d}}}
   o.ins=hit?(o.ins||0)+1:0;if(hit){const pl=Math.hypot(px,py,pz),cap=o.ins>6?pl:Math.max(4,L*.06,mv*1.6,pl*.25);if(pl>cap){const k=cap/pl;px*=k;py*=k;pz*=k}o.x+=px;o.y+=py;o.z+=pz}}
+/* animals that rest: nurse, whitetip and leopard sharks and stingrays lie on the bottom by day and hunt at night;
+   sea turtles sleep wedged under a ledge at night. Swim right up to one and it wakes and moves off */
+const REST={nurse:'day',wtreef:'day',leopardsh:'day',stingray:'day',bluespot:'day',adultgreen:'night',hawksbill:'night',blackturtle:'night',juvgreen:'night',kempA:'night',flatback:'night'};
+const REST_TIP={nurse:'A nurse shark is resting on the bottom. Nurse sharks lie still by day and hunt crabs and octopus at night.',wtreef:'A whitetip reef shark is resting on the sand. Unlike most sharks it can lie still and pump water over its gills, then it hunts at night.',
+  leopardsh:'A leopard (zebra) shark is resting on the sand, facing into the current. It forages at night.',stingray:'A stingray lies half buried in the sand. Rays rest by day and dig for clams and worms at night.',bluespot:'A blue-spotted stingray is resting on the sand.',
+  adultgreen:'A green turtle is asleep, wedged under a ledge. Turtles can sleep underwater for hours without breathing.',hawksbill:'A hawksbill is asleep under the reef, safe from sharks.',blackturtle:'A sea turtle is sleeping under a ledge.',juvgreen:'A young green turtle has tucked in under the reef to sleep.',kempA:"A Kemp's ridley is resting on the bottom.",flatback:'A flatback turtle is resting on the bottom.'};
+function restingNow(e,dist){const w=REST[e.id];if(!w||e.mem||e.chasing||(e.wake>0))return false;const n=OCN.night||0;if(!(w==='night'?n>.5:n<.35))return false;if(floorY(e.x,e.z)>-120)return false;return true}
+function restStep(e,dt,dist){const sp=e.sp,L=sp.L,p=$s.OP;
+  if(dist<L*1.2+120&&Math.hypot(p.vx,p.vz)>60){e.wake=25;e.st=undefined;e.rs=null;return}
+  if(!e.rs){let tx=e.x,tz=e.z;if(sp.t==='turtle'){let best=null,bd=1200;for(const c of solidsNear(e.x,e.z,1200))if(c[3]>35){const d=Math.hypot(c[0]-e.x,c[2]-e.z);if(d<bd){bd=d;best=c}}if(best){const a=Math.atan2(e.z-best[2],e.x-best[0]);tx=best[0]+Math.cos(a)*(best[3]+L*.45);tz=best[2]+Math.sin(a)*(best[3]+L*.45)}}e.rs=[tx,tz]}
+  const [tx,tz]=e.rs,f=floorY(tx,tz),ty=f+L*(sp.t==='ray'?.04:sp.t==='turtle'?.18:.1),dx=tx-e.x,dz=tz-e.z,dh=Math.hypot(dx,dz);
+  if(dh>40){const d=Math.hypot(dx,ty-e.y,dz)||1,a=avoid(e,dx/d,(ty-e.y)/d,dz/d,spSpeed(sp)*.5,L);steerTo(e,a[0],a[1],a[2],spSpeed(sp)*.5*a[3],dt,false);return}
+  e.st='rest';e.vx*=Math.exp(-dt*2);e.vz*=Math.exp(-dt*2);e.vy=(ty-e.y)*1.5;e.pitch*=Math.exp(-dt*2);e.ph-=dt*(sp.t==='turtle'?4.8:4.3);
+  if(dist<1300&&REST_TIP[e.id])ocTip('rest'+e.id,REST_TIP[e.id],5)}
 export function updateLife(dt){
   OCN.fr=(OCN.fr||0)+1;
   const p=$s.OP,head=[p.x+Math.cos(p.pitch)*Math.cos(p.yaw)*p.size*.6,p.y+Math.sin(p.pitch)*p.size*.6,p.z+Math.cos(p.pitch)*Math.sin(p.yaw)*p.size*.6];
@@ -491,17 +505,19 @@ export function updateLife(dt){
     const hdx=e.hx-e.x,hdy=e.hy-e.y,hdz=e.hz-e.z,fromHome=Math.hypot(hdx,hdy,hdz),pFromHome=Math.hypot(p.x-e.hx,p.y-e.hy,p.z-e.hz);
     const dx=p.x-e.x,dy=p.y-e.y,dz=p.z-e.z,dist=Math.hypot(dx,dy,dz);e.dist=dist;
     let tv=null;
-    if(sp.d&&e.cool<=0&&e.bored<=0&&!p.hidden&&p.hp>0&&dist<(sp.t==='eel'?280:1500)&&pFromHome<e.range+reachOf(sp)&&p.size<sp.L*.6){tv=[dx/dist,dy/dist,dz/dist];if(!e.chasing){e.chasing=1;ocTip('chase'+e.id,`A ${sp.n.toLowerCase()} is hunting you! Dash away, or hide in seaweed or the reef.`,3)}
+    if(e.wake>0)e.wake-=dt;const resting=restingNow(e,dist);if(!resting&&e.st==='rest'){e.st=undefined;e.rs=null}
+    if(sp.d&&!resting&&e.cool<=0&&e.bored<=0&&!p.hidden&&p.hp>0&&dist<(sp.t==='eel'?280:1500)&&pFromHome<e.range+reachOf(sp)&&p.size<sp.L*.6){tv=[dx/dist,dy/dist,dz/dist];if(!e.chasing){e.chasing=1;ocTip('chase'+e.id,`A ${sp.n.toLowerCase()} is hunting you! Dash away, or hide in seaweed or the reef.`,3)}
       if(dist<sp.L*.32+p.size){ocHurt(clamp(sp.L/10,12,35),`A ${sp.n.toLowerCase()} bit you!`,e);e.cool=6;e.chasing=0;if(++e.nCh>=2)e.bored=30}}
     else e.chasing=0;
     if(sp.t==='jelly'||sp.t==='plastic'||sp.t==='conch'){e.vx*=.98;e.vz*=.98;e.vy=Math.sin(e.ph*.5)*3;const [cu,cv]=currentAt(-e.z/UPD,e.x/UPD);e.x+=cu*10*dt;e.z-=cv*10*dt}
+    else if(resting&&!tv)restStep(e,dt,dist);
     else if(AERIAL[e.id]&&!e.mem&&!tv&&aerialStep(e,AERIAL[e.id],dt)){}
     else{e.pitchO=undefined;
       if(e.wy===undefined)e.wy=e.yaw;if(e.tt<=0){e.tt=2+Math.random()*4;e.wy=e.yaw+(Math.random()-.5)*1.8;e.ty=e.sp.h==='surf'?-6:e.sp.h==='surfz'?-50-Math.random()*70:clamp(e.ty+(Math.random()-.5)*120,-2500,-30)}
       let ux=Math.cos(e.wy),uz=Math.sin(e.wy),uy=clamp((e.ty-e.y)*(e.upT?.02:.01),-.6,e.upT?1.2:.6),s=e.upT?spd*1.3:spd;
-      if(isHunter(e)&&!tv){e.hT=(e.hT||0)-dt;if(e.hT<=0){e.hT=2;e.prey=null;let bd=3500;for(const o of OCN.ents)if(o.mem&&o.mem.length&&o.cx!==undefined&&o.sp.L<sp.L*.33&&o.sp.t!=='jelly'){const d=Math.hypot(o.cx-e.x,o.cy-e.y,o.cz-e.z);if(d<bd){bd=d;e.prey=o}}}
+      if(isHunter(e)&&!tv){e.hT=(e.hT||0)-dt;if(e.hT<=0){e.hT=2;e.prey=null;let bd=3500;for(const o of OCN.ents.concat(OCN.res||[]))if(o.mem&&o.mem.length&&o.cx!==undefined&&o.sp.L<sp.L*.33&&o.sp.t!=='jelly'&&!(o.hide>.3)){const d=Math.hypot(o.cx-e.x,o.cy-e.y,o.cz-e.z);if(d<bd){bd=d;e.prey=o}}}
         const pr=e.prey;if(pr&&!pr.dead&&pr.mem.length&&fromHome<=e.range){const dx=pr.cx-e.x,dy=pr.cy-e.y,dz=pr.cz-e.z,d=Math.hypot(dx,dy,dz)||1;ux=dx/d;uy=dy/d;uz=dz/d;s=Math.min(spd*1.5,300);
-          e.eatT=(e.eatT||0)-dt;if(e.eatT<=0)for(let i=0;i<pr.mem.length;i++){const m=pr.mem[i];if(Math.hypot(m.x-e.x,m.y-e.y,m.z-e.z)<sp.L*.45+pr.sp.L){pr.mem.splice(i,1);e.eatT=1.6;break}}}}
+          e.eatT=(e.eatT||0)-dt;if(e.eatT<=0&&!(pr.hide>.3))for(let i=0;i<pr.mem.length;i++){const m=pr.mem[i];if(Math.hypot(m.x-e.x,m.y-e.y,m.z-e.z)<sp.L*.45+pr.sp.L){pr.mem.splice(i,1);e.eatT=1.6;break}}}}
       if(tv){ux=tv[0];uy=tv[1];uz=tv[2];s=sp.t==='eel'?260:clamp(sp.L*1.6,170,420);e.chT=(e.chT||0)+dt;if(e.chT>chaseMax(sp)){e.cool=4;e.chT=0;e.chasing=0;if(++e.nCh>=2)e.bored=30}}
       else{e.chT=0;if(fromHome>e.range){ux=hdx/fromHome;uy=hdy/fromHome;uz=hdz/fromHome;s=Math.max(spd,60)*1.3;if(sp.t==='eel'&&fromHome<e.range*3)s=120}else if(sp.t==='eel'){s=0;uy=0}else if(e.cool>0){ux=-dx/dist;uz=-dz/dist}}
       if(e.y>-sp.L*.3-8&&sp.h!=='surf')uy=Math.min(uy,-.3);
