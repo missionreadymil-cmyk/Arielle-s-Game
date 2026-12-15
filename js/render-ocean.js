@@ -83,7 +83,8 @@ export function ocRender(){
   const off=[((E[0]%10000)+10000)%10000,((E[2]%10000)+10000)%10000];
   const setO=P=>{const u=P.u;gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uL,L);gl.uniform3fv(u.uLC,LC);gl.uniform3fv(u.uSky,sky);gl.uniform3fv(u.uGnd,gnd);gl.uniform3fv(u.uFog,fogC);gl.uniform1f(u.uFogD,fd);gl.uniform3fv(u.uEye,[0,0,0]);
     gl.uniform1i(u.uShadow,1);gl.uniform1f(u.uShOn,0);gl.uniform1f(u.uExp,under?1.3*adapt*adaptX:1.05*(1+NT*1.5));gl.uniform1f(u.uNight,0);gl.uniform1f(u.uSpecies,$s.B.big?1:0);gl.uniform1f(u.uUnder,under?1:0);gl.uniform1f(u.uTurb,turb);gl.uniform1f(u.uSurf,-E[1]);gl.uniform2fv(u.uOff,off);gl.uniform2fv(u.uOffv,off);gl.uniform1f(u.uTf,t);gl.uniform1f(u.uTv,t);
-    gl.uniform3fv(u.uAbs,ABS);gl.uniform1f(u.uFog2,fog2);gl.uniform1f(u.uCamD,camD);gl.uniform1f(u.uBarn,0);gl.uniform1f(u.uAlg,0);gl.uniform4fv(u.uTV,TV)};
+    gl.uniform3fv(u.uAbs,ABS);gl.uniform1f(u.uFog2,fog2);gl.uniform1f(u.uCamD,camD);gl.uniform1f(u.uCost,{'Loggerhead':5,'Green turtle':4,"Kemp's ridley":5,'Olive ridley':6}[$s.B.species]||5);
+    gl.uniform1f(u.uBarn,0);gl.uniform1f(u.uAlg,0);gl.uniform4fv(u.uTV,TV)};
   useProg(G3.obj);setO(G3.obj);
   const R=(x,y,z)=>[x-E[0],y-E[1],z-E[2]];
   const vis=(x,z,r)=>{const dx=x-E[0],dz=z-E[2],d=Math.hypot(dx,dz);return d<(under?5200:9000)+r&&(dx*fn[0]+dz*fn[2])>-r-d*.55};

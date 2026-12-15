@@ -2,40 +2,53 @@
    Procedural models: hatchlings, crabs, beach mammals, birds, surf fish, logs, sargassum; ocean species (fish patterns, sharks, rays, jellies, eels, marine mammals, small life) and seafloor features (rock, wrecks, arches, vents; reefs and plants are in seafloor.js). */
 import { $s } from './state.js';
 import { CRABS, FSHAPE, HATCH, SPECIES, TAU, clamp, ihash, rnd, sstep, vnoise } from './config.js';
-import { BOXR, G3, SPH0, SPHL, SPHQ, addTo, bake, batch, deform, lin, loft, mixc, node, normals, ring, rot3, smooth } from './engine-webgl.js';
+import { BOXR, G3, turtleDome, turtleHead, turtleEyeMesh, SPH0, SPHL, SPHQ, addTo, bake, batch, deform, lin, loft, mixc, node, normals, ring, rot3, smooth } from './engine-webgl.js';
 import { OCN, floorY } from './world-ocean.js';
 import { terrH } from './beach.js';
 import { shade } from './beach-render.js';
 
 export function mTurtle(H){H=H||HATCH[$s.B.species]||HATCH['Green turtle'];
   const bt=batch(),big=!!H.big,shell=lin(H.shell),rimc=lin(H.rim),plast=lin(H.plast),skin=lin(H.skin),pale=lin(H.pale),beak=lin(H.beak||'#7d766a'),sun=H.sun?lin(H.sun):null,blk=lin('#101214');
-  addTo(bt,deform(SPH0,(x,y,z)=>{
+  addTo(bt,deform(turtleDome,(x,y,z)=>{
     const ang=Math.atan2(z,x);
     let sx=(big?10:9)*x,sz=(big?6.8:7.4)*z*(1-(big?.5:.22)*Math.max(0,-x)**2)*(1-.12*Math.max(0,x)**3);
     let sy=y>0?3.3*y*(1-.18*x*x):1.2*y;
     if(y>0)sy+=big?.55*Math.pow(Math.max(0,Math.cos(z*Math.PI*3.2)),8)*y:(.5*Math.exp(-z*z*45)+(H.ridged?.22:0)*Math.exp(-((Math.abs(z)-.45)**2)*70))*y;
-    if(!big&&Math.abs(y)<.3){const saw=1+.07*Math.pow(Math.max(0,Math.sin(ang*11)),2)*Math.max(0,-Math.cos(ang)+.2);sx*=saw;sz*=saw}
+    if(!big&&Math.abs(y)<.3){const saw=1+.032*Math.pow(Math.max(0,Math.sin(ang*11)),2)*Math.max(0,-Math.cos(ang)+.2);sx*=saw;sz*=saw}
     if(Math.abs(y)<.18){sx*=1.02;sz*=1.06}
     return [sx,sy,sz]}),{col:(x,y,z)=>{if(y<-.3)return H.mottle&&ihash(Math.floor(x*1.3+20),Math.floor(z*1.3+20))>.55?pale:plast;const r=Math.hypot(x/(big?10:9),z/7.4);
       if(big&&y>.2&&ihash(Math.floor(x*2.2+40),Math.floor(z*2.2+40))>.94)return mixc(shell,rimc,.6);
       if(sun){const a=Math.atan2(z,x),w=Math.sin(a*26+Math.sin(r*9)*2)*.5+.5;return r>.93?mixc(shell,sun,.4):mixc(shell,sun,w*w*.55*(.4+.6*r))}
       return r>.93&&!big?mixc(shell,rimc,.75):shell},mat:1});
   addTo(bt,loft([ring(6,-.4,0,2.1,2.7),ring(8.2,0,0,2.2,2.5),ring(9.3,.2,0,2.4,2.5)],12,false),{col:(x,y)=>y<-.6?pale:skin,mat:2});
-  if(sun)for(let i=0;i<14;i++){const a=rnd(-1.2,1.2);addTo(bt,SPHL,{t:[11.5+rnd(-1.5,2),1.6+rnd(-.4,.6),Math.sin(a)*2.4],s:[.6,.15,.5],col:mixc(skin,lin('#e8d890'),.6),mat:0})}
-  addTo(bt,deform(SPH0,(x,y,z)=>{const f=Math.max(0,x),b=Math.max(0,x-.55);return [3.9*x+b*.6,(2.7-.75*f)*y-(y<0?.2*f:0)-b*b*.8,(3.2-1.3*f*f)*z]}),{t:[10.6,.55,0],col:(x,y)=>x>3.2?beak:y<-1.1?pale:skin,mat:2});
+  // Paint freckles directly on the head. Keep the original random draw count
+  // so building a turtle does not change subsequent world generation.
+  const freckles=[],ochre=lin('#cda867');
+  if(sun)for(let i=0;i<14;i++)freckles.push([Math.sin(rnd(-1.2,1.2))*2.4,.9+rnd(-1.5,2),1.05+rnd(-.4,.6)]);
+  const headTone=(x,y,z)=>{
+    if(x>3.2)return beak;
+    if(y<-1.1)return pale;
+    let fleck=0;
+    for(const [fz,fx,fy] of freckles)fleck=Math.max(fleck,1-((x-fx)**2+(y-fy)**2+(z-fz)**2)*.74);
+    return mixc(skin,ochre,fleck*.47);
+  };
+  addTo(bt,deform(turtleHead,(x,y,z)=>{const f=Math.max(0,x),b=Math.max(0,x-.55);return [3.9*x+b*.6,(2.7-.75*f)*y-(y<0?.2*f:0)-b*b*.8,(3.2-1.3*f*f)*z]}),{t:[10.6,.55,0],col:headTone,mat:sun?2.1:2.4});
   for(const s of [-1,1]){
-    addTo(bt,SPHL,{t:[11.9,1.4,s*1.95],s:[1.05,1.15,.85],col:[.004,.004,.005],mat:8});
-    addTo(bt,SPHL,{t:[12.35,1.75,s*2.15],s:[.22,.22,.22],col:[2.5,2.5,2.5],mat:8});
-    addTo(bt,SPHL,{t:[14.4,.95,s*.45],s:[.12,.12,.12],col:[.01,.01,.01],mat:0});
+    // Recess the iris in a raised lid and seat the nares on the beak.
+    const eye={...turtleEyeMesh,N:normals(turtleEyeMesh.P,turtleEyeMesh.I)},R=rot3(s*.39,-s*.28,0);
+    addTo(bt,eye,{t:[11.96,1.34,s*2.5],R,s:[1.03,1.01,.48],col:mixc(skin,pale,.26),mat:0});
+    addTo(bt,eye,{t:[12.04,1.4,s*2.62],R,s:[.86,.82,.47],col:lin('#392717'),mat:8});
+    addTo(bt,eye,{t:[12.12,1.45,s*2.75],R,s:[.66,.64,.41],col:blk,mat:8});
+    addTo(bt,SPHL,{t:[14.48,1.01,s*.42],s:[.145,.105,.095],col:blk,mat:0});
   }
   addTo(bt,loft([ring(-8.8,-.3,0,.9),ring(-10.8,-.6,0,.08)],8,false),{col:skin,mat:2});
   return bake(bt);
 }
 export function mFlipper(L,W,H){H=H||HATCH[$s.B.species]||HATCH['Green turtle'];
   const bt=batch(),skin=lin(H.skin),edge=lin(H.edge),big=!!H.big;
-  const wAt=t=>W*Math.sin(Math.PI*Math.min(1,.2+t*.85))*(1-.35*t);
-  addTo(bt,deform(SPH0,(x,y,z)=>{const t=(x+1)/2;return [t*L,y*.6*(1-.6*t)-t*t*.7,z*wAt(t)+t*t*W*.55]}),{col:(x,y,z)=>{const t=x/L,e=(z-t*t*W*.55)/(wAt(t)||1);return e<-.6?mixc(skin,edge,.85):H.sun&&ihash(Math.floor(x*1.5),Math.floor(z*1.5))>.6?mixc(skin,lin(H.sun),.5):skin},mat:2});
-  if(!big)for(const tt of [.32,.5]){const zz=wAt(tt)+tt*tt*W*.55;addTo(bt,loft([ring(tt*L,-tt*tt*.7,zz-.15,.22),ring(tt*L+.5,-tt*tt*.7-.05,zz+.55,.03)],5,false),{col:lin('#d9d2bd'),mat:0})}
+  const wAt=t=>W*(.69+.31*Math.sin(Math.PI*t))*(1-.34*t);
+  addTo(bt,deform(SPH0,(x,y,z)=>{const t=(x+1)/2;return [t*L,y*.6*(1-.6*t)-t*t*.7,z*wAt(t)+t*t*W*.55]}),{col:(x,y,z)=>{const t=x/L,e=(z-t*t*W*.55)/(wAt(t)||1);return e<-.6?mixc(skin,edge,.85):H.sun&&ihash(Math.floor(x*1.5),Math.floor(z*1.5))>.6?mixc(skin,lin(H.sun),.5):skin},mat:H.sun?2.2:2.3});
+  if(!big)for(const tt of [.32,.5]){const zz=wAt(tt)*Math.sqrt(4*tt*(1-tt))+tt*tt*W*.55;addTo(bt,loft([ring(tt*L,-tt*tt*.7,zz-.15,.22),ring(tt*L+.5,-tt*tt*.7-.05,zz+.27,.03)],5,false),{col:lin('#d9d2bd'),mat:0})}
   return bake(bt);
 }
 /* ---- ghost crab: carapace, eye stalks with horns, mouthparts; legs/claws drawn as jointed parts ---- */

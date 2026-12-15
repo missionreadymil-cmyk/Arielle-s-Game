@@ -22,6 +22,7 @@ export function normals(P,I,weld){
     for(let i=0;i<n;i++){const e=map.get(key(i));N[i*3]=e[0];N[i*3+1]=e[1];N[i*3+2]=e[2]}}
   const out=new Array(P.length);for(let i=0;i<n;i++){const l=Math.hypot(N[i*3],N[i*3+1],N[i*3+2])||1;out[i*3]=N[i*3]/l;out[i*3+1]=N[i*3+1]/l;out[i*3+2]=N[i*3+2]/l}return out;
 }
+export const turtleDome=sphRaw(20,40),turtleHead=sphRaw(16,28),turtleEyeMesh=sphRaw(8,12);
 export const SPH0=sphRaw(12,20),SPHL0=sphRaw(5,8);
 export function deform(src,fn,weld){const P=[];for(let i=0;i<src.P.length;i+=3)P.push(...fn(src.P[i],src.P[i+1],src.P[i+2]));return {P,N:normals(P,src.I,weld),I:src.I}}
 export const ring=(x,y,z,ry,rz)=>({c:[x,y,z],ry,rz:rz===undefined?ry:rz});
@@ -122,19 +123,45 @@ export function glInit(){
       return clamp(m,0.,1.);}
     /* local ocean depth (cm units, compressed below 3.2 m) -> real metres */
     float realD(float l){l=max(l,0.)/100.;return l<3.2?l:3.2+12.*(exp((l-3.2)/6.6)-1.);}
-    float scute(vec3 o,out float cid){float ax=o.x/9.,az=o.z/7.4,r=length(vec2(ax,az*1.04)),d;
-      if(r>.83){float a=atan(az,ax)/6.2832*24.,fa=fract(a);d=min(r-.83,min(fa,1.-fa)*6.2832*r/24.);cid=floor(a)+40.;}
-      else{float vb=.24+.05*cos(ax*7.);if(abs(az)<vb){float t=(ax+.68)/.34,ft=fract(t);d=min(vb-abs(az),(t>0.&&t<4.)?min(ft,1.-ft)*.34:1.);cid=floor(t);}
-      else{float w=1.62/uCost,t=(ax-.16*abs(az)+.81)/w,ft=fract(t);d=min(abs(az)-vb,min(.83-r,(t>0.&&t<uCost)?min(ft,1.-ft)*w:1.));cid=floor(t)+10.+step(0.,az)*10.;}}
-      return d;}
+    // Five central plates, staggered costals and a continuous marginal band.
+    // Return the local growth origin so the keratin grain follows each plate.
+    float scute(vec3 o,out float cid,out vec2 grain){
+      vec2 p=o.xz/vec2(9.,7.4);
+      p.y/=1.-.22*pow(max(-p.x,0.),2.)-.12*pow(max(p.x,0.),3.);
+      float r=length(p),z=abs(p.y),x=p.x;
+      if(r>.84){
+        float a=atan(p.y,p.x)*3.819719, t=fract(a);
+        cid=floor(a)+40.;grain=vec2((t-.5)*.24,r-.84);
+        return min(r-.84,min(t,1.-t)*r*.2618);
+      }
+      float t=(x+.84)/.336,cell=min(4.,floor(t)),local=t-cell;
+      float width=(.29-.11*x*x)*(.68+.32*(1.-abs(local*2.-1.)));
+      float d=min(.84-r,abs(z-width));
+      if(z<width){
+        cid=cell;grain=vec2((local-.24)*.336,p.y);
+        return min(d,min(local,1.-local)*.336);
+      }
+      float count=max(4.,uCost),w=1.68/count;
+      float k=(x+.84-.19*(z-.22))/w,idx=clamp(floor(k),0.,count-1.);
+      cid=10.+idx+step(0.,p.y)*10.;grain=vec2((k-idx-.24)*w,z-.29);
+      if(idx>0.)d=min(d,(k-idx)*w);
+      if(idx<count-1.)d=min(d,(idx+1.-k)*w);
+      return d;
+    }
     void main(){vec3 v=normalize(uEye-vW),n=length(vN)>1e-4?normalize(vN):vec3(0.,1.,0.);if(dot(n,v)<0.)n=-n;
       vec3 col=vC*uTint;float spec=.12,rough=20.,sss=0.,em=uEm,m=vM;vec3 o=vO;
       if(uUseTex>.5){vec4 tx=texture2D(uTex,vUV);if(tx.a<.4)discard;col*=pow(tx.rgb,vec3(2.2));}
-      if(m>.5&&m<1.5){float cid;float d=scute(o,cid);
-        if(o.y>-.4){float seam=smoothstep(0.,.022,d);col*=mix(.28,1.,seam)*(.9+.1*sin(d*260.))*(.8+.4*hash(vec2(cid,7.)))*(.9+.2*noise(o.xz*2.));
-          /* scute micro-texture: growth rings and fine pitting bend the normal */
-          float b0=noise(o.xz*5.),bx=noise(o.xz*5.+vec2(.07,0.))-b0,bz=noise(o.xz*5.+vec2(0.,.07))-b0;n=normalize(n+vec3(bx,0.,bz)*2.2);
-          n=normalize(n+vec3(cos(d*260.),0.,sin(d*260.))*.035*seam);
+      if(m>.5&&m<1.5){float cid;vec2 grain;float d=scute(o,cid,grain);
+        if(o.y>-.4){
+          float seam=smoothstep(.002,.015,d),id=hash(vec2(cid,7.));
+          float cloud=noise(o.xz*1.4+id),rad=length(grain);
+          vec2 ray=grain/sqrt(.007+rad*rad);
+          float amber=noise(ray*5.+rad*3.+cloud*1.42+id*13.);
+          float rings=sin(d*185.+cloud*3.);
+          col*=(.72+.45*id+.24*cloud)*(.94+.06*rings)*mix(.34,1.,seam);
+          col*=mix(vec3(.68,.71,.73),vec3(1.72,1.42,1.07),smoothstep(.23,.84,amber));
+          float lip=smoothstep(.005,.016,d)*(1.-smoothstep(.016,.033,d));
+          col+=lip*(col*.42+vec3(.018,.014,.008));
           if(uPat.x>.5||abs(uPat.z-1.)>.01){col*=uPat.z>0.?uPat.z:1.;float pm=shellPat(o)*uPat.y;col=mix(col,uPatC*(.82+.36*noise(o.xz*4.)),pm);}
           /* filamentous algae: soft green-brown tufts that thicken as uAlg grows */
           if(uAlg>.01){float fil=noise(vec2(o.x*1.1+noise(o.xz*.7)*2.,o.z*9.)),pat=fbm(o.xz*.32+5.3);float ag=smoothstep(1.02-uAlg*1.05,1.12-uAlg*1.05,pat+fil*.18);
@@ -147,7 +174,25 @@ export function glInit(){
         }
         else{float ax=o.x/9.,az=o.z/7.4;float d2=min(abs(az),min(fract((ax+.8)/.3),1.-fract((ax+.8)/.3))*.3);col*=mix(.7,1.,smoothstep(0.,.02,d2));}
         if(uSpecies>.5){float rz=abs(fract(o.z*.47+.5)-.5),ridge=smoothstep(.1,0.,rz)*step(-.2,o.y),dt=smoothstep(.28,.1,abs(fract(o.x*.75)-.5));col=mix(vC*uTint*(.85+.3*noise(o.xz*3.)),vec3(.8,.79,.75),ridge*(.45+.55*dt));}
-        spec=.8*(1.-uAlg*.7);rough=50.;}
+        spec=.135*(1.-uAlg*.7);rough=32.;}
+      else if(m>2.05&&m<2.45){
+        // Dedicated turtle skin. Coordinates stay attached to each moving part.
+        bool head=m<2.15||m>2.35;
+        vec2 uv=head?vec2(o.x*.91,atan(abs(o.z),o.y-.55)*2.65):o.xz*vec2(1.18,1.48);
+        vec3 scale=voronoi(uv);
+        float net=1.-smoothstep(.012,.087,scale.y);
+        float mask=head?(1.-smoothstep(12.76,13.89,o.x))*smoothstep(-1.1,.1,o.y):1.;
+        float strength=m>2.25?.13:1.;
+        col*=mix(1.,.56+.71*scale.z+.21*scale.x,mask);
+        col=mix(col,vec3(.73,.64,.45)*uTint,net*mask*strength*(.41+.32*scale.z));
+        if(head){
+          float bill=smoothstep(12.52,13.75,o.x);
+          float jaw=.02+.23*smoothstep(12.4,13.82,o.x)-.31*smoothstep(13.82,14.84,o.x);
+          col*=1.-.84*(1.-smoothstep(.024,.079,abs(o.y-jaw)))*smoothstep(12.21,12.95,o.x);
+          col*=mix(vec3(1.),vec3(1.14,1.,.77),bill);
+        }
+        spec=.075+.06*scale.z;rough=32.;
+      }
       else if(m<2.5){vec3 vr=voronoi(o.xz*1.7+o.y*.9);col*=mix(.6,1.,smoothstep(0.,.14,vr.y))*(.86+.28*vr.z);spec=.22;rough=26.;}
       else if(m<3.5){float s=noise(o.xz*2.2)*.5+noise(o.xz*7.)*.3+noise(o.xy*11.)*.2;col*=.74+.45*s;spec=.4;rough=30.;sss=.7;}
       else if(m<4.5){float f=noise(vec2(o.x*1.5,(o.y+o.z)*16.))*.55+noise(vec2(o.x*6.,(o.y-o.z)*40.))*.45;col*=.62+.65*f;spec=.07;rough=8.;sss=.3;}
@@ -159,7 +204,11 @@ export function glInit(){
         col=mix(col,vec3(.01),w);col=mix(col,vec3(1.,.55,.2)*5.,w*lit);em=max(em,w*lit);}
       else if(m<10.5){col*=.6+.65*noise(o.xz*2.5+o.y*1.5);spec=1.;rough=60.;sss=.35;}
       else if(m<11.5){float r=fract(o.y*.3+noise(o.xz*.3)*.2);col*=.66+.4*smoothstep(0.,.25,r)*smoothstep(1.,.6,r)+.12*noise(vec2(atan(o.z,o.x)*8.,o.y*2.));}
-      else if(m<12.5){vec3 vr=voronoi(vec2(o.x*1.3,o.y*2.2+o.z*1.1));col*=.82+.2*smoothstep(0.,.12,vr.y);spec=1.6;rough=80.;}
+      else if(m<12.5){vec3 vr=voronoi(vec2(o.x*1.3,o.y*2.2+o.z*1.1));float edge=1.-smoothstep(.01,.11,vr.y);
+        float sheen=pow(1.-clamp(dot(n,v),0.,1.),2.);
+        col*=1.-.22*edge+.15*(vr.z-.5);
+        col+=vec3(.035,.085,.11)*sheen*(.45+vr.z)*(1.-edge);
+        spec=.52+.65*vr.z;rough=62.;}
       else if(m>15.5&&m<16.5){col*=.86+.26*noise(o.xz*.05)+.07*sin(o.x*.12+noise(o.xz*.01)*6.);spec=.05;}
       else if(m>16.5&&m<17.5){float g=sin((o.x+o.z)*.25+noise(o.xz*.05+o.y*.05)*7.);col*=.62+.5*smoothstep(-.3,.3,g);col=mix(col,col.brg,smoothstep(.6,.9,noise(o.xz*.03))*.3);spec=.15;}
       else if(m>17.5&&m<18.5){if(step(.6,fract((o.x+o.z)*.42+noise(o.xy*.1)*.6))+step(.6,fract(o.y*.42))<.5)discard;sss=.6;}
@@ -191,9 +240,20 @@ export function glInit(){
       else if(m>41.5&&m<42.5){spec=.45;rough=40.;}
       else if(m>42.5&&m<43.5){spec=.18;rough=24.;}
       /* 44-53: reef and seabed life (a fraction above the code = how far it sways) */
-      else if(m>43.5&&m<44.5){vec3 an=abs(n);vec2 p=an.y>max(an.x,an.z)?o.xz:an.x>an.z?vec2(o.z,o.y):vec2(o.x,o.y);vec3 v=voronoi(p*.7);col*=(.74+.34*smoothstep(.04,.3,v.x))*(.86+.24*noise(o.xz*.08+o.y*.06));spec=.22;rough=26.;sss=.25;}
-      else if(m>44.5&&m<45.5){vec3 an=abs(n);vec2 p=an.y>max(an.x,an.z)?o.xz:an.x>an.z?vec2(o.z,o.y):vec2(o.x,o.y);float w=fbm(p*.09)*9.+fbm(p*.03+3.1)*6.,g=sin((p.x*.6+p.y*.8)*2.4+w);float ridge=smoothstep(-.25,.55,g);
-        col*=.66+.44*ridge;col=mix(col,col*vec3(1.08,1.04,.9)+.02,smoothstep(.85,1.,g)*.6);spec=.16;rough=20.;}
+      else if(m>43.5&&m<44.5){
+        vec2 p=vec2(o.x+.48*o.y,o.z-.73*o.y);
+        vec3 cup=voronoi(p*.7);
+        float rim=smoothstep(.08,.21,cup.x)*(1.-smoothstep(.21,.33,cup.x));
+        col*=(.56+.48*smoothstep(.04,.23,cup.x)+.27*rim)*(.82+.33*noise(p*.08));
+        col+=vec3(.035,.029,.019)*rim;spec=.18;rough=26.;sss=.25;}
+      else if(m>44.5&&m<45.5){
+        vec2 p=vec2(o.x+.62*o.y,o.z-.72*o.y);
+        float w=fbm(p*.09)*9.+fbm(p*.03+3.1)*6.;
+        float g=sin((p.x*.6+p.y*.8)*2.4+w);
+        float ridge=smoothstep(-.53,.64,g),groove=smoothstep(.82,1.,g);
+        float septa=sin(dot(p,vec2(-6.4,4.8))+w);
+        col*=.49+.78*ridge-.22*groove+.1*septa*ridge;
+        col+=vec3(.053,.043,.022)*ridge*(1.-groove);spec=.16;rough=20.;}
       else if(m>45.5&&m<46.5){vec3 an=abs(n);vec2 p=an.y>max(an.x,an.z)?o.xz:an.x>an.z?vec2(o.z,o.y):vec2(o.x,o.y);vec3 v=voronoi(p*.55);col*=mix(.56,1.06,smoothstep(.06,.33,v.x))*(.85+.25*noise(o.xz*.06+o.y*.05));spec=.12;}
       else if(m>46.5&&m<47.5){float a=noise(o.xz*1.7+o.y*1.4),b=noise(o.xy*4.3+o.z*3.1);col*=.72+.42*a;col=mix(col,col*1.45+.03,step(.7,b)*.6);sss=.85;spec=.1;rough=10.;}
       else if(m>47.5&&m<48.5){vec2 u=abs(n.x)>abs(n.z)?vec2(o.z,o.y):vec2(o.x,o.y);vec3 v=voronoi(u*.42);if(v.y>.075)discard;col*=.8+.3*noise(u*.3);sss=.8;spec=.1;}
@@ -211,6 +271,9 @@ export function glInit(){
       float sh=shadowAt(vW);vec3 c=shade(col,n,spec,rough,sss,sh);
       if(uUnder>.5){float dpL=max(uSurf-vW.y,0.),dR=realD(dpL);
         if(dR<40.){vec2 sp=(vW.xz+uOff)+uL.xz/max(uL.y,.25)*dpL;
+          // Bend the two light fields together to break up straight cell edges.
+          sp+=vec2(sin(sp.y*.046+uTf*.72)+sin(sp.x*.065-uTf*.51),
+                   sin(sp.x*.053+uTf*.61)+cos(sp.y*.039-uTf*.73))*6.5;
           vec2 q1=sp*.0105+vec2(uTf*.055,uTf*.034),q2=sp*.0152+vec2(-uTf*.047,uTf*.061);
           float c1=1.-smoothstep(0.,.17,voronoi(q1).y),c2=1.-smoothstep(0.,.13,voronoi(q2).y);
           float ca=(c1*c1+c2*c2)*.55+c1*c2*1.9;
