@@ -97,6 +97,8 @@ export function ocRender(){
   if(OCN.res)for(const g of OCN.res){const lim=Math.min(2600,g.sp.L*110+400);for(const m of g.mem){const dx=m.x-E[0],dz=m.z-E[2],d=Math.hypot(dx,dz);if(d>lim||(dx*fn[0]+dz*fn[2])<-g.sp.L-d*.55)continue;g.sc=m.sc;drawEnt(g,m.x,m.y,m.z,m.ph,R,m.yaw,m.pitch,m.roll)}}
   drawShips(R,E,under);if(OCN.cutDraw)OCN.cutDraw(R,E,under);
   if(!eyeCam)drawPlayerTurtle(R);
+  if(OCN.cutWater)OCN.cutWater();
+  if(OCN.cutCam)setO(G3.obj);
   if(OCN.bub)for(const b of OCN.bub)part(G3.bubM,node(...R(b[0],b[1],b[2])),0,0,0,0,0,0,b[3],b[3],b[3],[.8,.95,1],.7,1);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
   for(const e of jel){if(e.mem){for(const m of e.mem)drawJelly(e,m.x,m.y,m.z,m.ph,R)}else drawJelly(e,e.x,e.y,e.z,e.ph,R)}
@@ -178,11 +180,12 @@ function drawEnt(e,x,y,z,ph,R,yw,pt,rl){
 }
 function drawJelly(e,x,y,z,ph,R){const m=speciesMesh(e.id),s=e.sc,pu=1+Math.sin(ph*1.6)*.12;part(m.body,node(...R(x,y,z),e.yaw*.2,0,e.sp.t==='plastic'?Math.sin(ph*.4)*.6:0),0,0,0,0,0,0,s*pu,s/pu,s*pu,null,e.sp.t==='plastic'?.15:.35,e.sp.t==='plastic'?.75:.6)}
 function drawPlayerTurtle(R,eye){const p=$s.OP,k=p.size/18,ph=$s.ODRIFT?OCN.t*2:p.sleep?OCN.t*.3:(p.stroke||0),f=Math.sin(ph),n=child(node(...R(p.x,p.y,p.z),-p.yaw,0,p.pitch),0,0,0,0,(p.roll||0)*(eye?.35:1),0),ws=eye&&ch>cw?.5:1,fx=eye?5:3,sweep=eye?1.25:.95;
-  const U=G3.obj.u;gl.uniform1f(U.uBarn,p.barn||0);gl.uniform1f(U.uAlg,p.alg||0);lookUniforms(U,p.look,stageOf(p));if(!eye)part(G3.turtle,n,0,0,0,0,0,0,k,k,k);lookReset(U);gl.uniform1f(U.uBarn,0);gl.uniform1f(U.uAlg,0);
+  const U=G3.obj.u,rest=OCN.cutRest||0;
+  gl.uniform1f(U.uBarn,p.barn||0);gl.uniform1f(U.uAlg,OCN.cutClean||p.alg||0);lookUniforms(U,p.look,stageOf(p));if(!eye)part(G3.turtle,n,0,0,0,0,0,0,k,k,k);lookReset(U);gl.uniform1f(U.uBarn,0);gl.uniform1f(U.uAlg,0);
   /* figure-eight front flipper stroke: flap (sin), fore-aft sweep (sin 2φ), and feathering (cos) so the blade cuts edge-on on the recovery */
   const tuck=p.sleep?.7:1,sw2=Math.sin(ph*2)*.22*tuck,fea=Math.cos(ph)*.45*tuck,yawR=(p.roll||0);
-  for(const s of [-1,1]){const a=s*(1.5-f*sweep*tuck);part(G3.flipF,n,fx*k,(eye?-1.1:-.3)*k,s*(eye?5.6:4.6)*k*ws,-a+sw2*s,s*f*.85*tuck,-.1+fea*.4,k,k,k*ws);
-    if(!eye)part(G3.flipR,n,-6.3*k,-.5*k,s*3.4*k,-s*(2.5+f*.25)+yawR*.6,s*Math.sin(ph+1)*.12,0,k,k,k)}}
+  for(const s of [-1,1]){const a=s*(1.5-f*sweep*tuck*(1-rest)+rest*.48);part(G3.flipF,n,fx*k,(eye?-1.1:-.3)*k,s*(eye?5.6:4.6)*k*ws,-a+sw2*s*(1-rest),s*f*.85*tuck*(1-rest),(-.1+fea*.4)*(1-rest)+.064*rest,k,k,k*ws);
+    if(!eye)part(G3.flipR,n,-6.3*k,-.5*k,s*3.4*k,-s*(2.5+f*.25*(1-rest))+yawR*.6,s*Math.sin(ph+1)*.12*(1-rest),rest*.1,k,k,k)}}
 
 /* ---------- HUD ---------- */
 export function ocHud(){

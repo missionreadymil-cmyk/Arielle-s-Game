@@ -843,7 +843,7 @@ function glInit(){
         vec3 grow=mix(vec3(.07,.08,.11),vec3(.86,.78,.66),step(.72,v.z))*(.55+.7*smoothstep(0.,.35,v.x));grow=mix(grow,vec3(.92,.46,.24),step(.9,v.z)*.85);grow=mix(grow,vec3(.55,.3,.6),step(.82,v.z)*step(v.z,.86));
         col=mix(col*(.85+.2*noise(o.xz*.05)),grow,g);n=normalize(n+vec3(.0,.25,.0)*g*smoothstep(.3,0.,v.x));spec=mix(.6,.15,g);rough=mix(40.,10.,g);}
       /* people and facilities: 30 skin, 31 woven fabric, 32 brushed stainless, 33 rubber / inflatable, 34 non-skid deck, 35 glazed tile, 36 wet epoxy floor, 37 hair, 38 glass, 39 light panel */
-      else if(m>29.5&&m<30.5){col*=.93+.12*noise(o.xz*.9+o.y*.7)+.04*noise(o.xy*4.);sss=.9;spec=.28;rough=16.;}
+      else if(m>29.5&&m<30.5){col*=.93+.12*noise(o.xz*.9+o.y*.7)+.04*noise(o.xy*4.);sss=.65;spec=.11;rough=21.;}
       else if(m>30.5&&m<31.5){float wv=.5+.5*sin(o.x*9.+o.z*9.)*sin(o.y*9.);col*=(.88+.1*wv)*(.9+.16*noise(o.xz*.35+o.y*.35));spec=.05;rough=5.;sss=.25;}
       else if(m>31.5&&m<32.5){col*=.88+.14*noise(vec2((o.x+o.z)*.08,o.y*3.));spec=2.4;rough=95.;}
       else if(m>32.5&&m<33.5){col*=.92+.1*noise(o.xz*.25+o.y*.25);spec=.7;rough=38.;}
@@ -879,8 +879,8 @@ function glInit(){
       else if(m>51.5&&m<52.5){col*=(.74+.36*noise(o.xz*.12+o.y*.1))*(.9+.14*sin(o.y*.9+o.x*.4));sss=.95;spec=.7;rough=50.;}
       else if(m>52.5&&m<53.5){col*=.82+.25*noise(o.xz*.6+o.y*.6);float gl=noise(o.xz*2.2+o.y*1.7);col=mix(col,col*1.6+.05,smoothstep(.7,.85,gl)*.5);spec=.9;rough=60.;}
       else if(m>39.5&&m<40.5){float a=atan(o.z,o.y);float s1=noise(vec2(a*6.+o.x*.7,o.x*1.2)),s2=noise(vec2(a*38.+s1*3.,o.x*2.2)),s3=noise(vec2(a*90.,o.x*4.));
-        col*=(.58+.5*s1)*(.8+.3*s2)*(.9+.14*s3);spec=.55+.9*s2*s2;rough=55.;}
-      else if(m>36.5&&m<37.5){float c1=noise(vec2(o.z*2.4+o.y*1.4,o.x*.3)),c2=noise(vec2(o.z*13.+o.y*8.+c1*2.,o.x*.55)),c3=noise(vec2(o.z*34.+o.y*21.,o.x*1.4));col*=(.66+.44*c1)*(.8+.28*c2)*(.9+.14*c3);spec=.35+.7*c2*c2;rough=48.;}
+        col*=(.58+.5*s1)*(.8+.3*s2)*(.9+.14*s3);spec=.09+.27*s2*s2;rough=34.;}
+      else if(m>36.5&&m<37.5){float c1=noise(vec2(o.z*2.4+o.y*1.4,o.x*.3)),c2=noise(vec2(o.z*13.+o.y*8.+c1*2.,o.x*.55)),c3=noise(vec2(o.z*34.+o.y*21.,o.x*1.4));col*=(.66+.44*c1)*(.8+.28*c2)*(.9+.14*c3);spec=.065+.2*c2*c2;rough=31.;}
       else if(m>37.5&&m<38.5){spec=3.2;rough=220.;}
       else if(m>38.5&&m<39.5){em=1.;}
       else{em=uNight*.9;col=mix(col,vec3(.8,1.,.45)*3.,uNight);spec=2.;rough=120.;}
@@ -5070,7 +5070,7 @@ function updateLife(dt){
 /* ===== rescue.js ===== */
 /* First Tide - rescue.js
    The rescue cut scene, shown when the turtle runs out of health and still has rescues left:
-     1. at sea: a rescue boat finds the weak turtle floating at the surface and two volunteers lift it aboard
+     1. at sea: a rescue boat finds the weak turtle floating at the surface and a volunteer lifts it in a sling
      2. the sea turtle hospital: vets examine and clean it on the treatment table, then it recovers in a rehab tank
      3. back where it was found: a volunteer lowers it over the side and it swims away
    Real stranding networks work this way: injured, sick or cold-stunned turtles are collected, treated and released. */
@@ -5087,7 +5087,7 @@ const PEOPLE = {};
 let PEOPLE_TINT; /* indoor light on people (the hospital is lit by its ceiling panels, not the open sun) */
 const bp = (m, n, lx, ly, lz, ry, rx, rz) => part(m, n, lx || 0, ly || 0, lz || 0, ry || 0, rx || 0, rz || 0, 1, 1, 1, PEOPLE_TINT);
 const SKIN = 30, CLOTH = 31, STEEL = 32, RUBBER = 33, HAIR = 37, GLASS = 38;
-function sphere(b, t, sc, c, mat, R) { addTo(b, SPHL, { t, s: sc, col: c, mat, R }); }
+function sphere(b, t, sc, c, mat, R) { addTo(b, SPHQ(), { t, s: sc, col: c, mat, R }); }
 function tube(b, pts, c, mat, seg = 10, caps = true) { addTo(b, loft(pts.map(p => ring(p[0], p[1], p[2], p[4] ?? p[3], p[3])), seg, caps), { col: c, mat }); }
 /* a 5 x 7 pixel font, enough for name badges */
 const FONT = { D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'], R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'], A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
@@ -5101,65 +5101,52 @@ function badgeText(b, text, x, y, z, px, col) {
 }
 /* the head, facing +x, sculpted as one smooth surface: a head-shaped ellipsoid displaced by the forehead and brow, eye sockets,
    cheekbones, nose, lips, a jaw that narrows to the chin. Hair is a second shell that covers only the scalp. */
-const gss = (v, c, s) => Math.exp(-((v[0] - c[0]) ** 2 / (s[0] * s[0]) + (v[1] - c[1]) ** 2 / (s[1] * s[1]) + (v[2] - c[2]) ** 2 / (s[2] * s[2])));
 function unitSphere(nLat = 30, nLon = 32) { const rs = []; for (let i = 0; i <= nLat; i++) { const a = -Math.PI / 2 + i / nLat * Math.PI, r = Math.max(.001, Math.cos(a)); rs.push(ring(0, Math.sin(a), 0, r, r)); } return loft(rs, nLon, false); }
-function headShape(f) {
-  return (x, y, z) => {
-    const l = Math.hypot(x, y, z) || 1, d = [x / l, y / l, z / l];
-    let rx = 9.5, ry = 11.4, rz = 7.6;
-    if (d[1] < 0) { const k = Math.min(1, -d[1] * 1.25); rz *= 1 - .2 * k * k; rx *= 1 - .05 * k; } /* jaw narrows toward the chin */
-    if (d[1] > .55) ry *= 1.02;
-    let P = [d[0] * rx, d[1] * ry, d[2] * rz];
-    const fr = Math.max(0, d[0]);
-    let push = 0;
-    push += 1.0 * gss(d, [.78, .26, 0], [.22, .1, .5]) * fr;            /* brow ridge */
-    push -= 1.0 * gss(d, [.86, .06, .36], [.12, .09, .14]);                /* eye sockets */
-    push -= 1.0 * gss(d, [.86, .06, -.36], [.12, .09, .14]);
-    push += .8 * gss(d, [.64, -.12, .6], [.2, .15, .2]);                 /* cheekbones */
-    push += .8 * gss(d, [.64, -.12, -.6], [.2, .15, .2]);
-    push += 1.35 * gss(d, [.97, -.18, 0], [.11, .15, .075]) * Math.max(0, 1 - Math.max(0, d[1] - .02) * 4); /* nose */
-    push += .7 * gss(d, [.95, -.3, 0], [.1, .06, .16]);                  /* nose tip and nostrils */
-    push += .2 * gss(d, [.94, -.585, 0], [.1, .045, .24]) - .2 * gss(d, [.96, -.47, 0], [.08, .06, .045]);  /* lip base, philtrum groove */
-    push += .25 * gss(d, [.92, -.68, 0], [.1, .045, .2]) - .25 * gss(d, [.9, -.75, 0], [.1, .03, .2]);  /* lip base, groove under the lower lip */
-    push -= .2 * gss(d, [.94, -.625, 0], [.08, .02, .25]);                /* mouth line */
-    push += .9 * gss(d, [.82, -.86, 0], [.2, .11, .3]);                /* chin */
-    push -= .8 * gss(d, [.55, -.35, .7], [.2, .2, .2]) + .8 * gss(d, [.55, -.35, -.7], [.2, .2, .2]); /* soft cheeks under the cheekbones */
-    push -= 1.2 * gss(d, [-.1, -.85, 0], [.5, .2, .6]);                   /* under the jaw toward the neck */
-    return [(P[0] + d[0] * push) * f, (P[1] + d[1] * push) * f, (P[2] + d[2] * push) * f];
-  };
-}
+/* A continuous face with cheeks, a tapered jaw and a soft bridge. Features use
+   the same surface function as the skin, including across different head sizes. */
 function buildHead(b, L, C, skin, hair) {
-  const f = L.female ? .95 : 1, hs = headShape(f), lip = C(L.lips || (L.female ? '#b9786a' : '#a86a5a')), cheek = C(L.blush || L.skin), iris = C(L.eyes || '#4a3424');
-  /* skin: a touch of colour on the cheeks and lips */
-  addTo(b, deform(unitSphere(), hs), { col: (px, py, pz) => { const d = [px / 9.5, py / 11.4, pz / 7.6]; const lp = 0 * gss(d, [.94, -.625, 0], [.12, .08, .26]), ck = gss(d, [.7, -.18, .55], [.22, .2, .25]) + gss(d, [.7, -.18, -.55], [.22, .2, .25]);
-    const s0 = skin, c1 = cheek, l1 = lip, ml = 1; return [ml * (s0[0] + (c1[0] - s0[0]) * Math.min(1, ck) * .6 + (l1[0] - s0[0]) * Math.min(1, lp * 1.3)), ml * (s0[1] + (c1[1] - s0[1]) * Math.min(1, ck) * .6 + (l1[1] - s0[1]) * Math.min(1, lp * 1.3)), ml * (s0[2] + (c1[2] - s0[2]) * Math.min(1, ck) * .6 + (l1[2] - s0[2]) * Math.min(1, lp * 1.3))]; }, mat: SKIN });
-  for (const sd of [-1, 1]) {
-    addTo(b, deform(unitSphere(10, 12), (x, y, z) => [x * 1.55 - Math.max(0, x) * .5, y * 2.9, z * .7 + (x < 0 ? Math.abs(x) * .3 : 0)]), { t: [-1.2 * f, -.4 * f, sd * 7.45 * f], col: skin, mat: SKIN }); /* ears */
-    const ez = sd * 2.95 * f, ex = 7.3 * f, ey = .75 * f;
-    sphere(b, [ex, ey, ez], [1.25, 1.22, 1.28], C('#f1eee8'), GLASS); /* eyeball */
-    sphere(b, [ex + 1.08, ey - .02, ez], [.2, .6, .6], iris, GLASS); sphere(b, [ex + 1.2, ey - .02, ez], [.1, .27, .27], C('#0c0806'), GLASS); /* iris and pupil */
-    sphere(b, [ex + .12, ey + .7, ez], [1.26, .52, 1.34], skin, SKIN); sphere(b, [ex + .08, ey - .84, ez], [1.12, .28, 1.22], skin, SKIN); /* upper and lower lids */
-    addTo(b, loft([0, 1, 2, 3, 4].map(k => { const u = k / 4 * 2 - 1; return ring(ex + 1.05 - u * u * .45, ey + .58 + (1 - u * u) * .12 + (u * sd > .5 ? .1 : 0), ez + u * 1.25, .1, .14); }), 5, true), { col: C('#140e0a'), mat: HAIR }); /* upper lash line */
-    addTo(b, deform(loft([0, 1, 2, 3, 4].map(k => ring((9.1 - k * .42) * f, (3 + Math.sin(k / 4 * Math.PI) * .42 - k * .05) * f, sd * (1.3 + k * 1.05) * f, .22, .5 - k * .05)), 6, true), (x, y, z) => [x, y, z]), { col: hair, mat: HAIR }); /* brows */
+  const f = L.female ? 1 : 1.045;
+  const sculpt = (x,y,z) => {
+    const jaw = sm(.2,1,-y), front = sm(0,.7,x);
+    const bell = (a,w) => Math.exp(-a*a/(w*w));
+    const nose = bell(z,.105)*(.83*bell(y,.32)+1.14*bell(y+.195,.105));
+    const cheek = .52*bell(Math.abs(z)-.49,.24)*bell(y+.19,.22);
+    const chin = .95*bell(y+.76,.24)*bell(z,.47);
+    return [f*(9.15*x+front*(nose+cheek+chin+.5*bell(y+.49,.2))),
+            y*11.75*f,z*8.25*f*(1-.22*jaw)];
+  };
+  const at = (y,z) => {
+    const v=y/(11.75*f), w=z/(8.25*f*(1-.22*sm(.2,1,-v)));
+    return sculpt(Math.sqrt(Math.max(0,1-v*v-w*w)),v,w)[0];
+  };
+  const blush=C(L.blush||L.skin), lip=C(L.lips||'#995947');
+  addTo(b,deform(unitSphere(48,64),sculpt),{mat:SKIN,col:(x,y,z)=>{
+    const pink=.78*sm(4,7,x)*Math.exp(-((y+2.2)**2+(Math.abs(z)-4.3)**2)/5);
+    return skin.map((v,i)=>lerp(v,blush[i],pink)*(.82+.18*sm(-8,-1,y)));
+  }});
+  const line=(fn,col,mat=SKIN)=>tube(b,Array.from({length:17},(_,k)=>{
+    const [y,z,r,depth]=fn(k/8-1);
+    return [at(y,z)+depth,y,z,r];
+  }),col,mat,8);
+  for(const sd of [-1,1]){
+    sphere(b,[-.9,-.8,sd*7.91*f],[1.62,2.38,.91],skin,SKIN);
+    sphere(b,[-.6,-.86,sd*8.39*f],[1,1.53,.49],blush,SKIN);
+    line(u=>[2.56+.48*(1-u*u)-.19*u,sd*(3.4+u*2.03),.045+.19*(1-u*u)*(.9-.36*u),.08],hair,HAIR);
+    sphere(b,[at(-2.84,.66),-2.84,sd*.66],[.115,.09,.22],skin.map(v=>v*.31),SKIN);
   }
-  /* lips: a cupid's-bow upper lip and a fuller lower lip, built along the curve of the face, with a dark seam and soft corners */
-  const surf = (dy, z) => { const l = Math.hypot(.94, dy, z / 7.6), dd = [.94 / l, dy / l, (z / 7.6) / l]; return hs(dd[0] * 9.5, dd[1] * 9.5, dd[2] * 9.5); };
-  const W = (L.female ? 2.35 : 2.6) * f, up = [], lo = [], seam = [];
-  for (let k = 0; k <= 12; k++) { const u = k / 12 * 2 - 1, z = u * W, e = 1 - u * u, bow = .16 * Math.exp(-Math.pow((Math.abs(u) - .28) / .16, 2)) - .1 * Math.exp(-u * u / .01);
-    const pU = surf(-.585, z), pL = surf(-.68, z), pS = surf(-.625, z);
-    up.push(ring(pU[0] + .02 + .2 * e, pU[1] + .02 + bow * .8, z, .08 + .27 * Math.pow(e, .7), .14 + .26 * Math.pow(e, .7)));
-    lo.push(ring(pL[0] + .02 + .26 * e, pL[1] + .1, z, .09 + .36 * Math.pow(e, .6), .16 + .32 * Math.pow(e, .6)));
-    seam.push(ring(pS[0] + .1 + .14 * e, pS[1], z, .055, .1)); }
-  addTo(b, loft(up, 10, true), { col: [lip[0] * .92, lip[1] * .86, lip[2] * .86], mat: CLOTH }); addTo(b, loft(lo, 10, true), { col: lip, mat: CLOTH });
-  addTo(b, loft(seam, 6, true), { col: [lip[0] * .32, lip[1] * .2, lip[2] * .2], mat: CLOTH });
-  /* nostrils and the soft wings of the nose */
-  for (const sd of [-1, 1]) { const pn = surf(-.33, sd * .95); sphere(b, [pn[0] - .05, pn[1] - .22, sd * .62], [.26, .12, .24], [skin[0] * .4, skin[1] * .32, skin[2] * .3], SKIN); }
-  const st = L.hairStyle || 'short';
-  if (st === 'long' || st === 'bun' || st === 'short' || st === 'pony') {
-    /* the hair shell follows the head 0.7-1.2 cm out, only over the scalp: a hairline across the forehead, above the ears, down to the nape */
-    const hairline = d => { const th = d[0] >= 0 ? .16 + (.66 - .16) * Math.pow(Math.min(1, d[0] / .92), 1.6) : .16 + (-.6 - .16) * Math.min(1, -d[0] / .55); return d[1] > th; };
-    addTo(b, deform(unitSphere(), (x, y, z) => { const l = Math.hypot(x, y, z) || 1, d = [x / l, y / l, z / l], p = hs(x, y, z); const on = hairline(d), off = on ? (st === 'short' ? .7 : 1.05) + Math.max(0, d[1]) * (st === 'short' ? .3 : .6) : -3;
-      return [p[0] + d[0] * off, p[1] + d[1] * off, p[2] + d[2] * off]; }), { col: (px, py, pz) => { const pt = Math.abs(pz) < .35 && px > -2 && py > 7 ? .78 : 1; return [hair[0] * pt, hair[1] * pt, hair[2] * pt]; }, mat: HAIR });
+  line(u=>[-5.08+.54*u*u,2.42*u,.04+.3*(1-u*u),.06],lip, CLOTH);
+  line(u=>[-4.94+.43*u*u,2.43*u,.038+.065*(1-u*u),.32*(1-u*u)+.08],lip.map(v=>v*.34),CLOTH);
+  // Sweep rings from the hairline to the crown, avoiding a jagged cut across the forehead.
+  const st=L.hairStyle||'short';
+  addTo(b,deform(unitSphere(20,56),(x,y,z)=>{
+    const a=Math.atan2(z,x), u=Math.asin(clamp(y,-1,1))/Math.PI+.5;
+    const edge=-.65+1.31*sm(-.65,.85,Math.cos(a))-.12*Math.sin(3*a+.35)*sm(.35,1,Math.cos(a));
+    const v=lerp(edge,Math.PI/2,u), r=Math.cos(v);
+    const h=.88-1.68*(1-sm(.005,.06,u))+.15*Math.sin(11*a+v*3)*r+.38*Math.sin(v);
+    return [(9.15*f+h)*r*Math.cos(a), (11.75*f+1.25)*Math.sin(v),(8.25*f+h)*r*Math.sin(a)];
+  }),{col:hair,mat:HAIR});
+  for(const sd of [-1,1]){
+    tube(b,[[4.5,7,sd*5.5,1.04],[3.6,4.8,sd*7.05,1.06],[2.6,2.6,sd*7.7,.8],[2,.08,sd*7.9,.22]],hair,HAIR,12);
   }
   if (st === 'long') {
     addTo(b, deform(loft([ring(0, 0, 0, 1), ring(0, 1, 0, 1)], 12, false), (x, y, z) => { const a = Math.atan2(z, x); return [Math.cos(a) * 2.3 + Math.cos(a) * .7 * Math.cos(y * TAU), Math.sin(y * TAU) * .7, Math.sin(a) * 2.3 + Math.sin(a) * .7 * Math.cos(y * TAU)]; }), { t: [-9.6 * f, -4.6, 0], R: rot3(0, 0, Math.PI / 2 - .5), col: C('#1c1a1a'), mat: RUBBER }); /* hair tie */
@@ -5172,6 +5159,17 @@ function buildHead(b, L, C, skin, hair) {
   if (L.sunhat) { const c = C(L.sunhat); sphere(b, [-1, 6.6, 0], [10.6, 8.6, 8.9], c, CLOTH); addTo(b, deform(SPHQ(), (x, y, z) => [x, y * .05, z]), { t: [-.5, 6.6, 0], s: [19, 19, 19], col: c, mat: CLOTH }); }
   if (L.glasses) { for (const sd of [-1, 1]) sphere(b, [9.3, 2.2, sd * 3], [.7, 2, 2.6], C('#0e1216'), GLASS); addTo(b, BOXR, { t: [10, 2.6, 0], s: [.6, .6, 2.2], col: C('#0e1216'), mat: STEEL }); for (const sd of [-1, 1]) addTo(b, BOXR, { t: [3.5, 2.9, sd * 7.4], s: [12, .7, .5], col: C('#0e1216'), mat: STEEL }); }
 }
+/* The eyelid rim, iris and catchlight compress together around the lash line. */
+function rescueEyes(b,L,sd) {
+  const iris=RC(L.eyes||'#553422');
+  const oval=(x,y,z,s,c)=>addTo(b,SPHQ(),{t:[x,y,z],s,col:c,mat:CLOTH});
+  oval(0,.055,0,[.45,1.13,1.82],RC('#372320'));
+  oval(.045,-.046,0,[.47,1.01,1.77],RC('#f7eee3'));
+  oval(.31,-.05,-sd*.08,[.29,.96,.95],iris);
+  oval(.515,.02,-sd*.08,[.15,.73,.69],RC('#21171a'));
+  oval(.65,.35,-.33,[.074,.205,.205],[1.6,1.62,1.6]);
+  oval(.645,-.3,.22,[.062,.09,.09],[.66,.61,.53]);
+}
 function personMeshes(L) {
   const key = JSON.stringify(L); if (PEOPLE[key]) return PEOPLE[key];
   if (!BOXR) prims();
@@ -5181,9 +5179,9 @@ function personMeshes(L) {
   /* torso from hips (y 0) to the base of the neck (y 63): [x, y, z, half-width, half-depth] */
   const TOR = F ? [[0, -2, 0, 16.2, 10.6], [0, 6, 0, 17.4, 11.4], [.5, 16, 0, 13.8, 9.6], [1, 25, 0, 13.6, 9.8], [1.6, 34, 0, 15.2, 11.2], [2.2, 42, 0, 16.2, 12.6], [1.5, 50, 0, 17, 11.2], [0, 56, 0, 16.4, 9.2], [0, 60.5, 0, 9, 7], [0, 62.5, 0, 5.4, 5]]
     : [[0, -2, 0, 16.5, 11], [0, 6, 0, 17.5, 11.8], [0, 16, 0, 15.5, 10.5], [.5, 24, 0, 14.8, 10.2], [1, 34, 0, 16.2, 11], [1.5, 44, 0, 18, 12], [1, 52, 0, 19.5, 11], [0, 58, 0, 18.5, 9.5], [0, 62, 0, 10, 7.5], [0, 64, 0, 6.5, 6]];
-  M.sw = F ? 17.3 : 19.2; /* shoulder joint offset */
+  M.sw = F ? 15.8 : 18.1; /* shoulder joint offset */
   M.torso = mk(b => {
-    tube(b, TOR, shirt, CLOTH, 16);
+    tube(b, TOR, shirt, CLOTH, 28);
     tube(b, [[0, -4, 0, TOR[0][3] + .3, TOR[0][4] + .2], [0, 4, 0, TOR[1][3] + .1, TOR[1][4] + .1]], pants, CLOTH, 16, false); /* waistband */
     if (L.vneck) tube(b, [[F ? 11.6 : 11.4, 50.5, 0, .25, .2], [F ? 10.9 : 10.8, 56, 0, 3.4, .2], [F ? 9.4 : 9.6, 60.6, 0, 5.6, .2]], skin, SKIN, 10);
     if (L.pocket) { addTo(b, BOXR, { t: [F ? 12.9 : 12.4, 39, -7], s: [.6, 9.5, 9], R: rot3(0, 0, -.14), col: C(L.shirt), mat: CLOTH }); addTo(b, BOXR, { t: [F ? 13.4 : 12.9, 43.6, -7], s: [.3, .4, 9], R: rot3(0, 0, -.14), col: C('#1f4f4c'), mat: CLOTH }); }
@@ -5211,6 +5209,7 @@ function personMeshes(L) {
   M.shin = mk(b => {
     tube(b, [[0, 0, 0, 5.6 * thR], [-.8, -14, 0, 5.3 * thR, 5.5 * thR], [0, -38, 0, 4 * thR]], pants, CLOTH, 12);
     if (L.boots) tube(b, [[0, -16, 0, 6.2], [0, -40, 0, 5.6]], shoe, RUBBER, 12);
+    sphere(b, [1, -40, 0], [4.6, 5.1, 4.4], shoe, RUBBER);
     sphere(b, [5, -44.5, 0], [12.2 * thR, 4.4, 5 * thR], shoe, RUBBER); addTo(b, BOXR, { t: [5, -48, 0], s: [24.5 * thR, 1.8, 9.2 * thR], col: C('#ecebe6'), mat: RUBBER });
   });
   const aR = F ? .85 : 1;
@@ -5219,12 +5218,30 @@ function personMeshes(L) {
   M.fore = mk(b => {
     tube(b, [[0, 0, 0, 4.2 * aR], [.6, -10, 0, 4.1 * aR, 3.8 * aR], [0, -24, 0, 2.9 * aR, 2.5 * aR]], L.long ? shirt : skin, L.long ? CLOTH : SKIN, 10);
     if (L.long) tube(b, [[0, -22, 0, 3.1, 2.6], [0, -25, 0, 2.8, 2.4]], skin, SKIN, 10);
-    if (L.gloves) tube(b, [[0, -18, 0, 3.4 * aR, 2.9 * aR], [0, -25, 0, 3 * aR, 2.5 * aR]], hand, RUBBER, 10);
+    if (L.gloves) tube(b, [[0,-17,0,3.95*aR,3.8*aR],[0,-18,0,4*aR,3.86*aR],[0,-23,0,3.24*aR,3.1*aR],[0,-25,0,3*aR,2.83*aR]],hand,CLOTH,16);
     if (L.watch) tube(b, [[0, -21, 0, 3.3, 2.8], [0, -23.2, 0, 3.3, 2.8]], C('#1c1e22'), RUBBER, 10);
-    const hm = L.gloves ? RUBBER : SKIN, hs = F ? .84 : 1;
-    sphere(b, [.6, -29.5, 0], [3.8 * hs, 5.2 * hs, 1.9 * hs], hand, hm);
-    for (let f = 0; f < 4; f++) tube(b, [[(1.6 - f * 1.1 + .4) * hs, -33.5, -.2, .85 * hs], [(1.6 - f * 1.1 + .6) * hs, -38.5 + Math.abs(f - 1.5) * .8, -.6, .7 * hs]], hand, hm, 6);
-    tube(b, [[2.6 * hs, -27.5, .8, 1.05 * hs], [4.8 * hs, -31.5, 1.8, .85 * hs]], hand, hm, 6);
+    sphere(b,[0,-24,0],[3.3*aR,3.5*aR,3.1*aR],hand,L.gloves?CLOTH:SKIN);
+  });
+  if(L.gloves)M.pad=mk(b=>{
+    sphere(b,[1.45,0,0],[5.7,1.27,4.8],C('#fff2d1'),CLOTH);
+    sphere(b,[1.45,.72,0],[5.2,.9,4.4],C('#52b9bc'),CLOTH);
+  });
+  if(L.gloves)M.swab=mk(b=>{
+    tube(b,[[0,0,0,.24],[13,-5.7,-6,.22]],C('#c7e6dc'),CLOTH,10);
+    sphere(b,[13,-5.7,-6],[1.02,.73,.86],C('#fff3d9'),CLOTH);
+  });
+  M.hand = mk(b=>{
+    const hm=L.gloves?CLOTH:SKIN,hs=F?.89:1;
+    tube(b,[[0,-24,0,2.2*hs,2.88*hs],[0,-28,0,2*hs,3.6*hs],
+      [0,-31,0,1.77*hs,3.93*hs],[0,-33,0,1.18*hs,3.52*hs]],hand,hm,14);
+    for(let j=0;j<4;j++){
+      const x=(j-1.5)*1.71*hs,tip=-38+[1.42,.38,0,.86][j];
+      tube(b,[[x,-31.6,0,.94*hs],[x,-34,-.08,.89*hs],
+        [x*1.04,tip+.64,-.58,.77*hs],[x*1.04,tip,-.78,.47*hs],
+        [x*1.04,tip-.14,-.84,.18*hs]],hand,hm,10);
+    }
+    tube(b,[[2*hs,-26.4,0,1.22*hs],[3.66*hs,-29,-.34,1.12*hs],
+      [4.45*hs,-31.3,-1.07,.85*hs],[4.47*hs,-32,-1.32,.28*hs]],hand,hm,10);
   });
   if (L.hold) M.item = mk(b => {
     if (L.hold === 'clip') { addTo(b, BOXR, { t: [4.5, -33, 3.5], s: [23, 31, .8], R: rot3(0, .25, .35), col: C('#7a5a3a'), mat: CLOTH }); addTo(b, BOXR, { t: [4.6, -34, 4.1], s: [21, 27, .3], R: rot3(0, .25, .35), col: C('#f6f4ee'), mat: CLOTH });
@@ -5234,13 +5251,14 @@ function personMeshes(L) {
   });
   if (L.pen) M.pen = mk(b => tube(b, [[2.4, -31, .8, .45], [5.5, -41, 2.2, .4]], C('#1c2a4a'), RUBBER, 6));
   M.neck = mk(b => tube(b, [[0, 0, 0, 5.4 * (F ? .86 : 1), 5 * (F ? .88 : 1)], [.6, 9, 0, 4.9 * (F ? .86 : 1), 4.6 * (F ? .88 : 1)]], skin, SKIN, 10, false));
+  M.eyes = [-1,1].map(sd=>mk(b=>rescueEyes(b,L,sd)));
   M.head = mk(b => buildHead(b, L, C, skin, hair));
   if (L.hairStyle === 'long') { M.ponySeg = mk(b => addTo(b, loft([ring(-.5, 0, 0, .7), ring(-.3, 0, 0, .95), ring(0, 0, 0, 1), ring(.3, 0, 0, .95), ring(.5, 0, 0, .7)], 12, true), { col: hair, mat: 40 }));
     M.ponySegL = mk(b => addTo(b, loft([ring(-.5, 0, 0, .7), ring(-.3, 0, 0, .95), ring(0, 0, 0, 1), ring(.3, 0, 0, .95), ring(.5, 0, 0, .7)], 12, true), { col: [hair[0] * 1.35, hair[1] * 1.3, hair[2] * 1.22], mat: 40 })); }
   return PEOPLE[key] = M;
 }
 /* ---------- the ponytail: a chain of hair segments simulated with gravity and inertia, so it trails after head turns and steps ---------- */
-const PONY_CLUMPS = (() => { const r = rngS(77), C = []; for (let k = 0; k < 13; k++) C.push({ a: r() * TAU, rho: k === 0 ? 0 : .3 + r() * .45, w: k === 0 ? .62 : .3 + r() * .2, ph: r() * 6, len: 11 - (k > 8 ? 2 + Math.floor(r() * 3) : k > 4 ? Math.floor(r() * 2) : 0), light: r() < .35 }); for (let k = 0; k < 5; k++) C.push({ a: r() * TAU, rho: .75 + r() * .3, w: .08, ph: r() * 6, len: 4 + Math.floor(r() * 7), light: r() < .5 }); return C; })();
+const PONY_CLUMPS = (() => { const r = rngS(77), C = []; for (let k = 0; k < 6; k++) C.push({ a: r() * TAU, rho: k === 0 ? 0 : .3 + r() * .45, w: k === 0 ? .62 : .3 + r() * .2, ph: r() * 6, len: 11 - (k > 4 ? 2 + Math.floor(r() * 3) : k > 4 ? Math.floor(r() * 2) : 0), light: r() < .35 }); for (let k = 0; k < 5; k++) C.push({ a: r() * TAU, rho: .75 + r() * .3, w: .08, ph: r() * 6, len: 4 + Math.floor(r() * 7), light: r() < .5 }); return C; })();
 const PONY_N = 11, PONY_SEG = 3.9, PONY_R = [2.9, 2.95, 2.85, 2.7, 2.5, 2.3, 2.05, 1.8, 1.5, 1.2, .85];
 let CAM_E = [0, 0, 0];
 function ponytail(M, look, head, tor) {
@@ -5279,6 +5297,62 @@ function ponytail(M, look, head, tor) {
       part(c.light ? M.ponySegL : M.ponySeg, root, (a0[0] + a1[0]) / 2 - E[0], (a0[1] + a1[1]) / 2 - E[1], (a0[2] + a1[2]) / 2 - E[2], -Math.atan2(dz, dx), 0, Math.atan2(dy, Math.hypot(dx, dz)), L + rr * 1.6, rr, rr * .8, PEOPLE_TINT); } }
 }
 
+/* Solve in the person's local space. The elbow pole keeps left and right
+   elbows outside the ribs while both hands follow a moving contact point. */
+function rescueReach(M,base,tor,sd,goal) {
+  const sub=(a,b)=>a.map((v,i)=>v-b[i]), add=(a,b,k)=>a.map((v,i)=>v+k*b[i]);
+  const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+  const unit=a=>a.map(v=>v/(Math.hypot(...a)||1));
+  const cross3=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x];
+  const shoulder=child(tor,0,53,sd*M.sw).t;
+  const target=child(base,...goal.point).t;
+  const forward=sub(child(base,1,0,0).t,base.t);
+  const side=sub(child(base,0,0,1).t,base.t);
+  const fingers=unit(add(forward,[0,1,0],goal.tilt??-.22));
+  const wrist=add(target,fingers,-5.5),delta=sub(wrist,shoulder),axis=unit(delta);
+  const d=clamp(Math.hypot(...delta),5.1,52.98),along=(29*29-24*24+d*d)/(2*d);
+  const pole=add(add([0,-1,0],side,sd*.88),forward,-.61);
+  const out=unit(add(pole,axis,-dot(pole,axis)));
+  const elbow=add(add(shoulder,axis,along),out,Math.sqrt(Math.max(0,29*29-along*along)));
+  const end=add(shoulder,axis,d);
+  function frame(t,dir,hint){
+    const y=dir.map(v=>-v),x=unit(cross3(y,hint)),z=cross3(x,y);
+    return {t,R:[x[0],y[0],z[0],x[1],y[1],z[1],x[2],y[2],z[2]]};
+  }
+  const upper=frame(shoulder,unit(sub(elbow,shoulder)),side);
+  bp(M.shoulder,upper);bp(M.upper,upper);
+  bp(M.fore,frame(elbow,unit(sub(end,elbow)),side));
+  const palm=frame(end,fingers,[0,1,0]);
+  part(M.hand,palm,0,24,0,0,0,0,sd,1,1,PEOPLE_TINT);
+  if(goal.swab)bp(M.swab,base,...goal.point);
+  if(goal.pad)bp(M.pad,base,...add(goal.point,[0,1,0],-2.35));
+}
+
+/* A shallow rescue sling with a pair of webbing handles. Both the volunteer
+   and the turtle use the same eased hoist position, including boat heave. */
+function slingPose(t,size){
+  const rescue=t<T1, lift=rescue?sm(5.12,6.98,t):1-sm(T2+.48,18.72,t);
+  const carry=sm(.77,1,lift),span=clamp(size*.42,13,27);
+  const z=lerp(144+Math.min(size*.1,7),118,carry);
+  const y=lerp(-6-size*.067,73,lift);
+  return {lift,z,y,span,grip:y+36,near:z-13};
+}
+let SLING;
+function drawSling(parent,s){
+  if(!SLING){
+    const b=batch();
+    const panel=(t,sc,c)=>addTo(b,BOXR,{t,s:sc,col:RC(c),mat:CLOTH});
+    panel([0,0,0],[2.48,2.4,37],'#276677');
+    panel([0,1.4,0],[2.34,.86,35],'#96cbd0');
+    for(const sd of [-1,1]){
+      panel([sd,1,0],[.16,2.8,37.3],'#f6ad42');
+      for(const z of [-16,-10])panel([sd,18,z],[.11,36,1.25],'#ed9436');
+      panel([sd,36,-13],[.16,2.8,9],'#344458');
+    }
+    SLING=bake(b);G3.perm.push(...SLING);
+  }
+  part(SLING,parent,66,s.y,s.z,0,0,0,s.span,1,1);
+}
 /* pose: bend (forward lean), turn, look, nod, arms [shoulder swing forward, elbow bend, spread], legs 'stand' | 'kneel' | 'sit', step, bob */
 function drawPerson(R, base, look, pose, t) {
   const M = personMeshes(look), P = pose || {}, legs = P.legs || 'stand', br = Math.sin((t || OCN.t) * 1.7 + (look.ph || 0)) * .012;
@@ -5293,14 +5367,23 @@ function drawPerson(R, base, look, pose, t) {
   const tor = child(hip, 0, 0, 0, P.turn || 0, 0, -(P.bend || 0) + br);
   bp(M.torso, tor, 0, 0, 0);
   const nk = child(tor, .5, look.female ? 60.5 : 62, 0, P.look || 0, 0, (P.bend || 0) * .45 + (P.nod || 0) - br);
-  bp(M.neck, nk, 0, 0, 0); const head = child(nk, 1.6, look.female ? 16.5 : 17.5, 0);
+  bp(M.neck, nk, 0, 0, 0); const head = child(nk, 1.6, look.female ? 14.1 : 15.1, 0);
   /* a sculpted head from models/ (see docs/character-models.md) replaces the built-in one when it has loaded */
   const HM = look.id && modelFor(look.id, 'head');
-  if (HM) bp(HM.meshes, head, 0, 0, 0); else bp(M.head, head, 0, 0, 0);
+  if (HM) bp(HM.meshes, head, 0, 0, 0);
+  else {
+    bp(M.head,head);
+    const phase=((t||OCN.t)+look.ph*1.9+1.68)%3.74;
+    const open=1-.94*sm(0,.085,phase)*(1-sm(.085,.215,phase));
+    const f=look.female?1:1.045;
+    for(const sd of [-1,1])part(M.eyes[sd>0?1:0],head,8.46*f,.37*f,sd*3.32*f,-sd*.43,0,0,1,open,1,PEOPLE_TINT);
+  }
   for (const sd of [-1, 1]) {
+    if(P.hands){rescueReach(M,base,tor,sd,P.hands(sd));continue;}
     const A = (sd < 0 ? P.armL : P.armR) || [.04, .18, 0], sh = child(tor, 0, look.female ? 53 : 54.5, sd * M.sw, 0, -sd * ((A[2] || 0) + .06), A[0]);
     bp(M.shoulder, sh, 0, 0, 0); bp(M.upper, sh, 0, -1, 0);
     const el = child(sh, 0, -29, 0, 0, 0, A[1]); bp(M.fore, el, 0, 0, 0);
+    bp(M.hand,el);
     if (sd < 0 && M.item && look.itemLeft) bp(M.item, el, 0, 0, 0); else if (sd > 0 && M.item && !look.itemLeft) bp(M.item, el, 0, 0, 0);
     if (sd > 0 && M.pen) bp(M.pen, el, 0, 0, 0);
   }
@@ -5310,8 +5393,8 @@ const CREW = { /* volunteer rescue crew and hospital staff */
   driver: { skin: '#c8946a', shirt: '#eceae2', pants: '#2e3a4a', hair: '#3a2a1e', cap: '#24507a', pfd: '#e2521c', glasses: 1, long: 1, ph: 1.1 },
   rescuer: { skin: '#8a5a3c', shirt: '#2a8792', pants: '#3a3e46', hair: '#1e1a18', hairStyle: 'pony', sunhat: '#d8cfb4', pfd: '#d8441a', long: 1, ph: 2.3, lips: '#7a4a3a', female: 1 },
   /* Dr. Arielle, the hospital vet: fair skin, brown eyes, long brown hair in a low ponytail, teal scrubs and a name badge */
-  arielle: { id: 'arielle', female: 1, skin: '#bf8d70', blush: '#bb7663', eyes: '#5a3820', hair: '#4a2d1c', hairStyle: 'long', shirt: '#2c7a76', pants: '#2c7a76', vneck: 1, pocket: 1, cargo: 1,
-    badge: 'DR. ARIELLE', gloves: '#5b8fe2', shoes: '#5a5e64', lips: '#a0443e', ph: .4 },
+  arielle: { id: 'arielle', female: 1, skin: '#bf8d70', blush: '#bb7663', eyes: '#5a3820', hair: '#4a2d1c', hairStyle: 'long', shirt: '#2c7a76', pants: '#2c7a76', vneck: 1, pocket: 1, cargo: 1, 
+    badge: 'DR. ARIELLE', gloves: '#5b8fe2', shoes: '#5a5e64', lips: '#a95b54', ph: .4 },
   /* her colleague: navy scrubs, dark hair in a bun, clipboard and pen, a watch */
   get techClip() { return { ...CREW.tech, hold: 'clip', itemLeft: 1, pen: 1 }; }, get techFish() { return { ...CREW.tech, hold: 'fish' }; },
   tech: { id: 'tech', female: 1, skin: '#b48262', blush: '#ac7058', eyes: '#3a2818', hair: '#2a1c14', hairStyle: 'bun', shirt: '#242e52', pants: '#242e52', vneck: 1, pocket: 1, cargo: 1, watch: 1, gloves: null, shoes: '#3a3c40', ph: 3.1 },
@@ -5431,8 +5514,10 @@ function hospitalMeshes() {
   box(b, 520, 0, -60, 46, 34, 40, '#e8ebe6', 28); box(b, 520, 34, -60, 50, 4, 44, '#4a5a62', 34);
   addTo(tb, deform(SPHQ(), (x, y, z) => [x, y * .01, z]), { t: [tank[0], th - 14, tank[2]], s: [tr - 5, 1, tr - 5], col: C('#1f8eaa'), mat: RUBBER });
   addTo(tb, deform(SPHQ(), (x, y, z) => [x, y * .01, z]), { t: [450, 86, -330], s: [105, 1, 105], col: C('#1f8eaa'), mat: RUBBER });
-  HOSP = { room: bake(b), lights: bake(w), water: bake(tb), tank, tr, th };
-  G3.perm.push(...HOSP.room, ...HOSP.lights, ...HOSP.water);
+  const shadow=batch();
+  sphere(shadow,[0,0,0],[1,1,1],C('#617c8b'),CLOTH);
+  HOSP = { shadow:bake(shadow),room: bake(b), lights: bake(w), water: bake(tb), tank, tr, th };
+  G3.perm.push(...HOSP.shadow,...HOSP.room, ...HOSP.lights, ...HOSP.water);
   return HOSP;
 }
 /* ---------- overlay: letterbox, captions, fades, skip ---------- */
@@ -5441,7 +5526,7 @@ function overlay() {
   o = document.createElement('div'); o.id = 'cut'; o.className = 'hidden';
   o.innerHTML = '<div class="cbar top"></div><div class="cbar bot"></div><div id="cutFade"></div><div id="cutCap" aria-live="polite"></div><button class="hb" id="cutSkip">Skip</button>';
   document.body.appendChild(o);
-  o.querySelector('#cutSkip').onclick = () => { if (CUT && CUT.t < TEND - 1) { CUT.t = TEND - .9; CUT.skipped = 1; } };
+  o.querySelector('#cutSkip').onclick = () => { if (CUT && CUT.t < TEND - 1) { CUT.skipped = 1; rescueEnd(); } };
   return o;
 }
 function caption(html) { const c = document.getElementById('cutCap'); if (c && c.dataset.h !== html) { c.dataset.h = html; c.innerHTML = html; c.classList.remove('show'); void c.offsetWidth; if (html) c.classList.add('show'); } }
@@ -5454,7 +5539,10 @@ function rescueStart(info) {
     hosp: { x: P.x, y: HOSP_Y, z: P.z } };
   /* the boat stops broadside to the turtle, which floats beside its rescue side (boat-local +z) */
   const B = CUT.boat = { yaw: side, x: P.x, z: P.z, fx: Math.cos(side), fz: Math.sin(side) }, w = boatLocal(B, 0, 0, 158), ox = w[0] - P.x, oz = w[2] - P.z, ol = Math.hypot(ox, oz) || 1;
-  B.x = P.x - ox; B.z = P.z - oz; CUT.toT = [ox / ol, oz / ol];
+  const start=slingPose(0,P.size);
+  B.x=P.x-B.fx*66+Math.sin(side)*start.z;
+  B.z=P.z-B.fz*66-Math.cos(side)*start.z;
+  CUT.bx0=B.x;CUT.bz0=B.z; CUT.toT = [ox / ol, oz / ol];
   $s.eyes = 'human'; $s.OCAM = 'chase'; $s.phase = 'orescue'; document.body.classList.add('cutting');
   const o = document.getElementById('cut'); o.classList.remove('hidden'); document.getElementById('cutFade').style.opacity = 1;
   OCN.cutCam = rescueCam; OCN.cutDraw = rescueDraw;
@@ -5471,48 +5559,57 @@ function rescueUpdate(dt) {
   const fo = Math.max(1 - sm(0, .9, t), sm(T1 - .6, T1, t) * (1 - sm(T1, T1 + .6, t)), sm(11.6, 12.0, t) * (1 - sm(12.0, 12.5, t)), sm(T2 - .6, T2, t) * (1 - sm(T2, T2 + .6, t)), sm(TEND - .8, TEND, t));
   fade.style.opacity = fo.toFixed(3);
   const left = C.info.left;
+  // Presentation only. Do not change saved health, fouling or movement stats.
+  OCN.cutRest=sm(4.55,5.18,t)*(1-sm(11.78,12,t))+sm(T2-.25,T2,t)*(1-sm(18.28,18.93,t));
+  OCN.cutClean=.54*(1-sm(9.67,11.68,t));
   if (t < T1) {
     /* shot 1: the boat motors in, slows, and the volunteer lifts the turtle aboard */
     const a = sm(0, 4.4, t), dist = (1 - a) * 2400;
-    B.x = C.boatEnd ? B.x : B.x; if (!C.bx0) { C.bx0 = B.x; C.bz0 = B.z; } B.x = C.bx0 - B.fx * dist; B.z = C.bz0 - B.fz * dist; B.pitch = (1 - a) * .06;
+    B.x = C.bx0 - B.fx * dist; B.z = C.bz0 - B.fz * dist; B.pitch = (1 - a) * .06;
     C.sndT -= dt; if (C.sndT <= 0 && t < 4.6) { C.sndT = 1.1; snd('outboard', [B.x, 20, B.z], { vol: -4 }); }
     if (t > 4.2 && t < 4.4 && !C.w1) { C.w1 = 1; fxSplash(B.x + B.fx * 300, B.z + B.fz * 300, 60, B.fx * 100, B.fz * 100); }
-    const lift = sm(5.2, 6.6, t), w = boatLocal(B, 10, 0, 158), inb = boatLocal(B, 115, 0, 0);
-    if (lift > 0 && !C.liftS) { C.liftS = 1; fxSplash(w[0], w[2], 50, 0, 0); ppEmit(0, w[0], -10, w[2], 18, { r: 30, s: 1 }); }
-    P.x = lerp(w[0], inb[0], lift); P.z = lerp(w[2], inb[2], lift); P.y = lift > 0 ? lerp(-4, DECK + 6 + P.size * .2, lift) + Math.sin(lift * Math.PI) * 78 : -4 + Math.sin(t * 1.4) * 2;
-    P.yaw = lift > 0 ? B.yaw : C.yaw0; P.roll = .35 * (1 - lift); P.pitch = 0; P.stroke = (P.stroke || 0) + dt * (lift > 0 ? 3 : .6);
-    caption(t < 4.4 ? `A rescue team patrolling <b>${esc(/^the /i.test(C.info.place) ? C.info.place : 'the ' + C.info.place)}</b> spots your turtle floating weakly at the surface.` : 'Volunteers lift it gently aboard. Weak, sick and injured sea turtles are often found this way.');
+    const s=slingPose(t,P.size),grip=sm(4.48,5.13,t);
+    const w=boatLocal(B,66,s.y+1.9+P.size*.067,s.z);
+    if(s.lift>0&&!C.liftS){C.liftS=1;fxSplash(w[0],w[2],32,0,0);}
+    P.x=lerp(C.x0,w[0],grip);P.z=lerp(C.z0,w[2],grip);
+    P.y=lerp(-4+Math.sin(t*1.4)*1.5,w[1],grip);
+    P.yaw=C.yaw0+Math.PI*.5*sm(4.32,5.36,t);P.roll=.35*(1-grip);P.pitch=0;
+    P.stroke=(P.stroke||0)+dt*.55*(1-grip);
+    caption(t < 4.4 ? `A rescue crew in <b>${esc(/^the /i.test(C.info.place) ? C.info.place : 'the ' + C.info.place)}</b> spots you drifting.` : 'A volunteer steadies the sling and lifts you clear of the waves.');
   } else if (t < T2) {
     /* shot 2: the sea turtle hospital */
     const H = hospitalMeshes(), O = C.hosp, onTable = t < 12.0;
-    if (onTable) { P.x = O.x - 250; P.y = O.y + 94 + P.size * .08; P.z = O.z; P.yaw = 0; P.pitch = 0; P.roll = 0; }
-    else { const a = (t - 12) * .55, r = 95; P.x = O.x + H.tank[0] + Math.cos(a) * r; P.z = O.z + H.tank[2] + Math.sin(a) * r; P.y = O.y + H.th - 14 - P.size * .12; P.yaw = a + Math.PI / 2; P.pitch = 0; P.roll = -.15; P.stroke = (P.stroke || 0) + dt * 4; }
+    if (onTable) { P.x = O.x - 250; P.y = O.y + 93.6 + P.size * .067; P.z = O.z; P.yaw = 0; P.pitch = 0; P.roll = 0; }
+    else { const a = .31+(t - 12) * .53, r = 109-54*sm(75,160,P.size); P.x = O.x + H.tank[0] + Math.cos(a) * r; P.z = O.z + H.tank[2] + Math.sin(a) * r; P.y = O.y + H.th - 14 - P.size * .12; P.yaw = a + Math.PI / 2; P.pitch = 0; P.roll = -.12+.05*Math.sin(t*3.7); P.stroke = (P.stroke || 0) + dt * (2.8+1.4*sm(12,15,t)); }
     const hp = Math.round(lerp(15, 100, sm(T1 + .5, T2 - .8, t)));
-    caption(t < 9.3 ? `<b>Dr. Arielle</b>, the sea turtle hospital's veterinarian, takes your turtle's case.<span class="hbar"><i style="width:${hp}%"></i></span>` : onTable ? `She checks for injuries, treats wounds and cleans the algae and barnacles off its shell.<span class="hbar"><i style="width:${hp}%"></i></span>`
-      : `It recovers in a rehab tank, eating well until it is strong enough to go home.<span class="hbar"><i style="width:${hp}%"></i></span>`);
+    caption(t < 9.3 ? `<b>Dr. Arielle</b> checks you over.<span class="hbar"><i style="width:${hp}%"></i></span>` : onTable ? `She gently cleans your shell.<span class="hbar"><i style="width:${hp}%"></i></span>`
+      : `Each lap feels a little easier.<span class="hbar"><i style="width:${hp}%"></i></span>`);
   } else {
     /* shot 3: release where it was found */
     if (!C.rel) { C.rel = 1; B.x = C.bx0; B.z = C.bz0; B.pitch = 0; Object.assign(P, { hp: 100 }); }
-    const low = sm(T2 + .8, 18.6, t), hold = boatLocal(B, 10, 0, 122), water = boatLocal(B, 10, 0, 162);
-    if (t < 18.8) { P.x = lerp(hold[0], water[0], low); P.z = lerp(hold[2], water[2], low); P.y = lerp(100, -6, low); P.yaw = B.yaw + Math.PI / 2; P.pitch = -.25 * low; P.roll = 0; P.stroke = (P.stroke || 0) + dt * 2.5; }
+    if(t<18.8){
+      const s=slingPose(t,P.size),w=boatLocal(B,66,s.y+1.9+P.size*.067,s.z);
+      P.x=w[0];P.z=w[2];P.y=lerp(w[1],-6,sm(18.43,18.8,t));
+      P.yaw=B.yaw+Math.PI/2;P.pitch=-.25*sm(18.45,18.8,t);P.roll=0;
+      P.stroke=(P.stroke||0)+dt*3.6*sm(18.05,18.85,t);
+    }
     else {
       if (!C.splash) { C.splash = 1; fxSplash(P.x, P.z, 70, Math.cos(P.yaw) * 80, Math.sin(P.yaw) * 80); ppEmit(0, P.x, -14, P.z, 40, { r: 35, s: 1.2, vy: -40 }); C.vs = 80; }
       C.vs = Math.min(260, C.vs + dt * 110); const ty = Math.max(floorY(P.x, P.z) + P.size * 2, -420);
       P.pitch += ((P.y > ty + 40 ? -.38 : 0) - P.pitch) * Math.min(1, dt * 2); P.x += Math.cos(P.yaw) * Math.cos(P.pitch) * C.vs * dt; P.z += Math.sin(P.yaw) * Math.cos(P.pitch) * C.vs * dt; P.y = Math.min(-6, P.y + Math.sin(P.pitch) * C.vs * dt);
       P.stroke = (P.stroke || 0) + dt * 5; if (Math.random() < dt * 6) ppEmit(0, P.x, P.y + P.size * .2, P.z, 1, { r: 6, s: .7 });
     }
-    caption(left > 0 ? `Healthy again, it is released right where it was found. <b>${left} rescue${left === 1 ? '' : 's'} left</b>: each turtle can only be rescued a few times, so take care!`
-      : 'Healthy again, it is released right where it was found. <b>That was the last rescue</b>: from now on, look after your turtle carefully.');
+    caption(t<19.3?'Time to go home.':left>0?`Back in the open ocean. <b>${left} rescue${left===1?'':'s'} left.</b>`:'Swim safely. That was your last rescue.');
   }
   if (t >= TEND) rescueEnd();
 }
 function rescueEnd() {
   const C = CUT, P = $s.OP; if (!C) return;
-  if (C.skipped || P.y > -6) { /* skipped: put the turtle in the water beside the release spot, swimming */ if (!C.rel) { C.boat.x = C.bx0 || C.boat.x; C.boat.z = C.bz0 || C.boat.z; } const w = boatLocal(C.boat, 0, 0, 100 + 260); P.x = w[0]; P.z = w[2]; P.y = Math.max(-90, Math.min(-30, floorY(P.x, P.z) + P.size * 2)); P.yaw = C.boat.yaw + Math.PI / 2; P.pitch = -.2; }
+  if (C.skipped || P.y > -6) { /* skipped: put the turtle in the water beside the release spot, swimming */ if (!C.rel) { C.boat.x = C.bx0 ?? C.boat.x; C.boat.z = C.bz0 ?? C.boat.z; } const w = boatLocal(C.boat, 0, 0, 100 + 260); P.x = w[0]; P.z = w[2]; P.y = Math.max(-90, Math.min(-30, floorY(P.x, P.z) + P.size * 2)); P.yaw = C.boat.yaw + Math.PI / 2; P.pitch = -.2; }
   Object.assign(P, { hp: 100, roll: 0, vx: Math.cos(P.yaw) * 150, vz: Math.sin(P.yaw) * 150, vy: -20, u: 150, inv: 4 });
   /* the boat heads home for a while after the cut */
   OCN.cutBoat = { x: C.boat.x, z: C.boat.z, yaw: C.boat.yaw, fx: C.boat.fx, fz: C.boat.fz, life: 18, v: 0 };
-  $s.eyes = C.eyes; $s.OCAM = C.cam; OCN.cutCam = null; document.body.classList.remove('cutting');
+  $s.eyes = C.eyes; $s.OCAM = C.cam; OCN.cutCam = null; OCN.cutRest=OCN.cutClean=0; OCN.cutWater=null; document.body.classList.remove('cutting');
   document.getElementById('cut').classList.add('hidden'); caption('');
   CUT = null; $s.phase = 'ocean'; $s.last = performance.now();
   if (C.info.onDone) C.info.onDone();
@@ -5533,46 +5630,80 @@ function rescueCam() {
   const sx = C.toT[0], sz = C.toT[1];
   if (t < T1) {
     if (t < 4.4) { const d = lerp(720, 600, sm(0, 4.4, t)); return look([C.x0 + sx * d - B.fx * 260, 80, C.z0 + sz * d - B.fz * 260], [lerp(B.x, C.x0, sm(.5, 3.8, t)), 40, lerp(B.z, C.z0, sm(.5, 3.8, t))]); }
-    const k = sm(4.4, T1, t), h = boatLocal(B, 0, 70, 140);
-    return look([C.x0 + sx * (340 - 40 * k) + B.fx * (220 - 30 * k), 150 + 30 * sm(5.4, 6.8, t), C.z0 + sz * (340 - 40 * k) + B.fz * (220 - 30 * k)], [lerp(C.x0, h[0], .5), 25 + 45 * sm(5.2, 6.6, t), lerp(C.z0, h[2], .5)]);
+    const k=sm(4.4,T1,t),s=slingPose(t,P.size);
+    return look(boatLocal(B,188-25*k,103+48*k,254-24*k),boatLocal(B,66,17+s.lift*64,s.z-12));
   }
-  if (t < T2) {
-    const O = C.hosp;
-    if (t < 9.3) { const k = sm(T1, 9.3, t); return look([O.x - 236 - 6 * k, O.y + 152 - 4 * k, O.z - 96 + lerp(96, 78, k)], [O.x - 250, O.y + 141 - 3 * k, O.z - 96]); }
-    if (t < 12.0) { const k = sm(9.3, 12, t); return look([O.x - 470 + 60 * k, O.y + 215 - 15 * k, O.z + 300 - 40 * k], [O.x - 255, O.y + 100, O.z - 20]); }
-    const k = sm(12, T2, t); return look([O.x - 180 + 40 * k, O.y + 230 - 10 * k, O.z + 420 - 20 * k], [O.x + lerp(60, 230, k), O.y + lerp(120, 100, k), O.z + lerp(240, 110, k)]);
+  if(t<T2){
+    const O=C.hosp, at=(x,y,z)=>[O.x+x,O.y+y,O.z+z];
+    if(t<9.32){
+      const k=sm(T1,9.32,t),wide=sm(42,145,P.size);
+      return look(at(-198-13*k+wide*60,166+19*k+wide*87,98-6*k+wide*92),at(-250,115-7*k,-22+7*k));
+    }
+    if(t<12){
+      const k=sm(9.32,12,t),d=19+P.size*1.32;
+      return look(at(-250+d*(.74-.24*k),94+d*.81,d*(.62+.13*k)),at(-250,92+P.size*.12,0));
+    }
+    const k=sm(12,T2,t),d=20+P.size*1.33;
+    return look([P.x+d*(.54-k*.85),P.y+d*.81,P.z-d*.73],[P.x,P.y-3,P.z]);
   }
   const k = sm(18.6, 21.5, t);
-  const E0 = [B.x + sx * 480 + B.fx * 260, 165, B.z + sz * 480 + B.fz * 260];
-  const E1 = [P.x - Math.cos(P.yaw) * 320 + Math.cos(P.yaw + Math.PI / 2) * 160, P.y + 30, P.z - Math.sin(P.yaw) * 320 + Math.sin(P.yaw + Math.PI / 2) * 160];
-  const E = [lerp(E0[0], E1[0], k), lerp(E0[1], E1[1], k), lerp(E0[2], E1[2], k)];
-  return look(E, [lerp(B.x + sx * 150, P.x, Math.max(k, .3)), lerp(55, P.y, k), lerp(B.z + sz * 150, P.z, Math.max(k, .3))]);
+  const cameraHeight=136+Math.sin(OCN.t)*1.5;
+  // Orbit around the departing turtle without crossing through its shell.
+  const a=B.yaw+lerp(.87,-1.12,k),radius=lerp(202,Math.max(68,P.size*3.3),k);
+  const E=[P.x+Math.cos(a)*radius,lerp(cameraHeight,P.y+radius*.24,k),P.z+Math.sin(a)*radius];
+  return look(E,[P.x,P.y+(1-k)*14,P.z]);
 }
 function rescueDraw(R, E, under) {
-  CAM_E = E;
+  CAM_E = E; OCN.cutWater=null;
   const C = CUT, t = C ? C.t : 0;
   if (!C) { const b = OCN.cutBoat; if (b) { const n = node(...R(b.x, 0, b.z), -b.yaw, Math.sin(OCN.t * 3) * .03, .06); part(rib(), n, 0, 0, 0, 0, 0, 0, 1, 1, 1); drawCrew(R, b, 1, 0); } return; }
   if (t >= T1 && t < T2) { /* hospital */
+    // Keep exam lighting consistent even when the rescue began at night.
+    const U=G3.obj.u;
+    gl.uniform3fv(U.uL,[.31,.78,.54]);gl.uniform3fv(U.uLC,[.82,.79,.71]);
+    gl.uniform3fv(U.uSky,[.43,.51,.56]);gl.uniform3fv(U.uGnd,[.2,.24,.26]);
+    gl.uniform1f(U.uExp,1.08);
     const H = hospitalMeshes(), O = C.hosp, n = node(...R(O.x, O.y, O.z));
     part(H.room, n, 0, 0, 0, 0, 0, 0, 1, 1, 1); part(H.lights, n, 0, 0, 0, 0, 0, 0, 1, 1, 1, [1, 1, 1], 1);
-    PEOPLE_TINT = [.72, .7, .69];
-    const onTable = t < 12.0, scrub = Math.sin(t * 6) * .12, intro = 1 - sm(8.9, 9.7, t);
-    if (onTable) {
-      /* Dr. Arielle: introduced face-on, then bends over the turtle with gloved hands on the shell */
-      drawPerson(R, child(n, -250, 0, -96, -Math.PI / 2), CREW.arielle, { bend: lerp(.62, .04, intro), armL: [lerp(1.15 + scrub, .3, intro), lerp(.55, 1.15, intro), lerp(.1, -.32, intro)], armR: [lerp(1.05 - scrub, .3, intro), lerp(.65, 1.15, intro), lerp(.1, -.32, intro)], nod: lerp(.3, -.02, intro), look: lerp(0, .08, intro) }, t);
-      const wr = Math.sin(t * 9) * .06;
-      drawPerson(R, child(n, -420, 0, -40, -.55), CREW.techClip, { bend: .12, armL: [.95, 1.5, .1], armR: [.75 + wr, 1.65, -.05], nod: .38, look: -.1 }, t);
+    PEOPLE_TINT = [.92, .89, .87];
+    if (t < 12) {
+      // Soft contact under the belly, scaled independently of the table.
+      const radius=Math.min(54,$s.OP.size*.51);
+      part(H.shadow,n,-250,93.43,0,0,0,0,radius,.23,radius*.74);
+      const reach=sm(8.05,9.57,t),settle=sm(8.76,9.73,t),ease=sm(11.43,12,t);
+      const size=$s.OP.size,small=size<19,arc=sm(9.65,11.46,t)*Math.PI*3;
+      const center=70+sm(87,160,size)*12,spread=clamp(size*.26,11,19);
+      const hands=sd=>{
+        const wiping=sd===1,offset=wiping?size*.115*Math.sin(arc):0;
+        const x=wiping?size*.09+offset:-spread;
+        const z=wiping?Math.min(size,62)*(.025+.12*Math.cos(arc))-sm(72,160,size)*25:-size*.12;
+        const top=93.6+size*(.067+.182*Math.sqrt(Math.max(.05,1-(x/(size*.5))**2-(z/(size*.41))**2)));
+        if(small&&wiping)return {point:[lerp(29,center+z-13,reach),lerp(124,top+6.4+ease*7,settle),lerp(14,x+6,reach)],tilt:-.44,swab:true};
+        return {point:[lerp(31,center+z,reach),lerp(126,Math.max(96,top+(wiping?3.7:2))+ease*7,settle),lerp(sd*14,x,reach)],tilt:-.14,pad:wiping};
+      };
+      drawPerson(R,child(n,-250,0,-center,-Math.PI/2),CREW.arielle,{
+        bend:.17+(.49-.18*sm(78,155,size))*reach-.12*ease,turn:.04*Math.sin(arc),hands,
+        nod:-.26-.11*reach+.06*Math.sin(arc),look:.13*(1-reach)+.055*Math.sin(arc)
+      },t);
+      drawPerson(R,child(n,-370,0,-18,-.08),CREW.tech,{
+        bend:.21,nod:-.31-.10*reach,look:.03+.10*reach,
+        hands:sd=>({point:[27,91,sd*17],tilt:-.22})
+      },t);
     } else {
-      /* Dr. Arielle walks over to the rehab tank and turns to watch the turtle: her ponytail swings after each step and turn */
-      const wk = sm(12.2, 14.4, t), px = lerp(-40, 120, wk), pz = lerp(300, 175, wk), walking = wk > 0 && wk < 1, ph = t * 7.2, stp = walking ? Math.sin(ph) * .42 * Math.min(1, Math.sin(wk * Math.PI) * 3) : 0;
-      const face = lerp(-.66, -Math.atan2(60 - 175, 300 - 120) , sm(14.2, 14.9, t));
-      drawPerson(R, child(n, px, 0, pz, face), CREW.arielle, { step: stp, bob: -Math.abs(stp) * 2.2, armL: [-stp * .55 + .04, .25, .05], armR: [stp * .55 + .04, .25, .05], look: lerp(0, .35, sm(14.6, 15.2, t)), nod: lerp(.05, .32, sm(14.6, 15.2, t)), bend: lerp(0, .1, sm(14.6, 15.2, t)) }, t);
-      drawPerson(R, child(n, 300 + 60, 0, 60 - 240, 1.85), CREW.techFish, { bend: .3, armR: [1.25 + Math.max(0, Math.sin(t * 2.2)) * .45, .45, .05], armL: [.2, .3, 0], look: -.1 }, t);
+      // The cut to the tank finds Arielle already at its rim, watching the swim.
+      const follow=sm(12.2,15.9,t);
+      drawPerson(R,child(n,300,0,284,Math.PI/2),CREW.arielle,{
+        bend:.22+.11*follow,nod:-.36-.13*follow,look:lerp(.45,-.38,follow),
+        hands:sd=>({point:[28,124,sd*20],tilt:-.25})
+      },t);
     }
     PEOPLE_TINT = undefined;
-    /* see-through tank water, drawn last */
-    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-    part(H.water, n, 0, 0, 0, 0, 0, 0, 1, 1, 1, [1, 1, 1], 0, .38); gl.depthMask(true); gl.disable(gl.BLEND);
+    // Draw the water after the swimmer so submerged flippers are tinted.
+    if(t<12)return;
+    OCN.cutWater=()=>{
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      part(H.water, n, 0, 0, 0, 0, 0, 0, 1, 1, 1, [1, 1, 1], 0, .38); gl.depthMask(true); gl.disable(gl.BLEND);
+    };
     return;
   }
   const B = C.boat, bn = boatNode(B), rn = node(...R(...bn.t)); rn.R = bn.R;
@@ -5584,12 +5715,23 @@ function drawCrew(R, B, leaving, t) {
   /* the driver stands at the console with both hands on the wheel */
   drawPerson(R, child(rn, -92, DECK, -4), CREW.driver, { bend: .12, armL: [.95, .75, .05], armR: [.85, .9, .05], look: leaving ? 0 : .45, nod: .05 }, t);
   if (leaving) { drawPerson(R, child(rn, 70, DECK, 10, -Math.PI / 2), CREW.rescuer, { armR: [2.7 + Math.sin(OCN.t * 6) * .25, .3, .3], armL: [.1, .2, 0], look: -.4 }, t); return; } /* waving goodbye */
-  let pose;
-  if (t < T1) { const reach = sm(4.3, 5.3, t), lift = sm(5.3, 6.6, t);
-    pose = { legs: reach > .15 ? 'kneel' : 'stand', bend: lerp(.05, 1.15, reach) - lift * .75, armL: [lerp(.1, 1.35, reach) + lift * .25, lerp(.2, .15, reach) + lift * .95, .1], armR: [lerp(.1, 1.35, reach) + lift * .25, lerp(.2, .15, reach) + lift * .95, .1], nod: .35 * reach }; }
-  else { const low = sm(T2 + .8, 18.6, t), after = sm(18.8, 20, t);
-    pose = { legs: 'kneel', bend: lerp(.55, 1.1, low) - after * .7, armL: [lerp(1.35, 1.2, low) - after * .8, lerp(.75, .15, low), .1], armR: after > .5 ? [2.7, .3, .3] : [lerp(1.35, 1.2, low), lerp(.75, .15, low), .1], nod: .3 }; }
-  drawPerson(R, child(rn, 10, DECK, 38, -Math.PI / 2), CREW.rescuer, pose, t);
+  const s=slingPose(t,$s.OP.size);
+  const reach=sm(3.22,4.39,t),after=sm(18.74,20.45,t),release=t>=T2;
+  const active=release?1-after:reach;
+  // The rescuer is braced at the rail before the camera moves in.
+  const bend=lerp(.24,1.36-1.1*s.lift,active);
+  const hands=sd=>{
+    const wave=sd>0?sm(19.6,20.8,t):0;
+    return {point:[lerp(35,s.near-52,active),lerp(75+57*wave,s.grip-DECK,active),
+      sd*lerp(19+wave*(9+6*Math.sin(t*5)),s.span,active)],tilt:lerp(-.65+wave*2,-.52,active)};
+  };
+  drawPerson(R,child(rn,66,DECK,52,-Math.PI/2),CREW.rescuer,{
+    legs:'kneel',bend,hands,nod:-.28+.19*bend,look:.09*Math.sin(t*1.3)
+  },t);
+  if(t>=4.4&&t<21.4){
+    const drop=sm(18.66,19.35,t);
+    drawSling(rn,{...s,y:s.y-drop*44});
+  }
 }
 const rescuing = () => !!CUT;
 
@@ -5728,6 +5870,8 @@ function ocRender(){
   if(OCN.res)for(const g of OCN.res){const lim=Math.min(2600,g.sp.L*110+400);for(const m of g.mem){const dx=m.x-E[0],dz=m.z-E[2],d=Math.hypot(dx,dz);if(d>lim||(dx*fn[0]+dz*fn[2])<-g.sp.L-d*.55)continue;g.sc=m.sc;drawEnt(g,m.x,m.y,m.z,m.ph,R,m.yaw,m.pitch,m.roll)}}
   drawShips(R,E,under);if(OCN.cutDraw)OCN.cutDraw(R,E,under);
   if(!eyeCam)drawPlayerTurtle(R);
+  if(OCN.cutWater)OCN.cutWater();
+  if(OCN.cutCam)setO(G3.obj);
   if(OCN.bub)for(const b of OCN.bub)part(G3.bubM,node(...R(b[0],b[1],b[2])),0,0,0,0,0,0,b[3],b[3],b[3],[.8,.95,1],.7,1);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
   for(const e of jel){if(e.mem){for(const m of e.mem)drawJelly(e,m.x,m.y,m.z,m.ph,R)}else drawJelly(e,e.x,e.y,e.z,e.ph,R)}
@@ -5809,11 +5953,12 @@ function drawEnt(e,x,y,z,ph,R,yw,pt,rl){
 }
 function drawJelly(e,x,y,z,ph,R){const m=speciesMesh(e.id),s=e.sc,pu=1+Math.sin(ph*1.6)*.12;part(m.body,node(...R(x,y,z),e.yaw*.2,0,e.sp.t==='plastic'?Math.sin(ph*.4)*.6:0),0,0,0,0,0,0,s*pu,s/pu,s*pu,null,e.sp.t==='plastic'?.15:.35,e.sp.t==='plastic'?.75:.6)}
 function drawPlayerTurtle(R,eye){const p=$s.OP,k=p.size/18,ph=$s.ODRIFT?OCN.t*2:p.sleep?OCN.t*.3:(p.stroke||0),f=Math.sin(ph),n=child(node(...R(p.x,p.y,p.z),-p.yaw,0,p.pitch),0,0,0,0,(p.roll||0)*(eye?.35:1),0),ws=eye&&ch>cw?.5:1,fx=eye?5:3,sweep=eye?1.25:.95;
-  const U=G3.obj.u;gl.uniform1f(U.uBarn,p.barn||0);gl.uniform1f(U.uAlg,p.alg||0);lookUniforms(U,p.look,stageOf(p));if(!eye)part(G3.turtle,n,0,0,0,0,0,0,k,k,k);lookReset(U);gl.uniform1f(U.uBarn,0);gl.uniform1f(U.uAlg,0);
+  const U=G3.obj.u,rest=OCN.cutRest||0;
+  gl.uniform1f(U.uBarn,p.barn||0);gl.uniform1f(U.uAlg,OCN.cutClean||p.alg||0);lookUniforms(U,p.look,stageOf(p));if(!eye)part(G3.turtle,n,0,0,0,0,0,0,k,k,k);lookReset(U);gl.uniform1f(U.uBarn,0);gl.uniform1f(U.uAlg,0);
   /* figure-eight front flipper stroke: flap (sin), fore-aft sweep (sin 2φ), and feathering (cos) so the blade cuts edge-on on the recovery */
   const tuck=p.sleep?.7:1,sw2=Math.sin(ph*2)*.22*tuck,fea=Math.cos(ph)*.45*tuck,yawR=(p.roll||0);
-  for(const s of [-1,1]){const a=s*(1.5-f*sweep*tuck);part(G3.flipF,n,fx*k,(eye?-1.1:-.3)*k,s*(eye?5.6:4.6)*k*ws,-a+sw2*s,s*f*.85*tuck,-.1+fea*.4,k,k,k*ws);
-    if(!eye)part(G3.flipR,n,-6.3*k,-.5*k,s*3.4*k,-s*(2.5+f*.25)+yawR*.6,s*Math.sin(ph+1)*.12,0,k,k,k)}}
+  for(const s of [-1,1]){const a=s*(1.5-f*sweep*tuck*(1-rest)+rest*.48);part(G3.flipF,n,fx*k,(eye?-1.1:-.3)*k,s*(eye?5.6:4.6)*k*ws,-a+sw2*s*(1-rest),s*f*.85*tuck*(1-rest),(-.1+fea*.4)*(1-rest)+.064*rest,k,k,k*ws);
+    if(!eye)part(G3.flipR,n,-6.3*k,-.5*k,s*3.4*k,-s*(2.5+f*.25*(1-rest))+yawR*.6,s*Math.sin(ph+1)*.12*(1-rest),rest*.1,k,k,k)}}
 
 /* ---------- HUD ---------- */
 function ocHud(){

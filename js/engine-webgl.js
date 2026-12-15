@@ -227,7 +227,7 @@ export function glInit(){
         vec3 grow=mix(vec3(.07,.08,.11),vec3(.86,.78,.66),step(.72,v.z))*(.55+.7*smoothstep(0.,.35,v.x));grow=mix(grow,vec3(.92,.46,.24),step(.9,v.z)*.85);grow=mix(grow,vec3(.55,.3,.6),step(.82,v.z)*step(v.z,.86));
         col=mix(col*(.85+.2*noise(o.xz*.05)),grow,g);n=normalize(n+vec3(.0,.25,.0)*g*smoothstep(.3,0.,v.x));spec=mix(.6,.15,g);rough=mix(40.,10.,g);}
       /* people and facilities: 30 skin, 31 woven fabric, 32 brushed stainless, 33 rubber / inflatable, 34 non-skid deck, 35 glazed tile, 36 wet epoxy floor, 37 hair, 38 glass, 39 light panel */
-      else if(m>29.5&&m<30.5){col*=.93+.12*noise(o.xz*.9+o.y*.7)+.04*noise(o.xy*4.);sss=.9;spec=.28;rough=16.;}
+      else if(m>29.5&&m<30.5){col*=.93+.12*noise(o.xz*.9+o.y*.7)+.04*noise(o.xy*4.);sss=.65;spec=.11;rough=21.;}
       else if(m>30.5&&m<31.5){float wv=.5+.5*sin(o.x*9.+o.z*9.)*sin(o.y*9.);col*=(.88+.1*wv)*(.9+.16*noise(o.xz*.35+o.y*.35));spec=.05;rough=5.;sss=.25;}
       else if(m>31.5&&m<32.5){col*=.88+.14*noise(vec2((o.x+o.z)*.08,o.y*3.));spec=2.4;rough=95.;}
       else if(m>32.5&&m<33.5){col*=.92+.1*noise(o.xz*.25+o.y*.25);spec=.7;rough=38.;}
@@ -263,8 +263,8 @@ export function glInit(){
       else if(m>51.5&&m<52.5){col*=(.74+.36*noise(o.xz*.12+o.y*.1))*(.9+.14*sin(o.y*.9+o.x*.4));sss=.95;spec=.7;rough=50.;}
       else if(m>52.5&&m<53.5){col*=.82+.25*noise(o.xz*.6+o.y*.6);float gl=noise(o.xz*2.2+o.y*1.7);col=mix(col,col*1.6+.05,smoothstep(.7,.85,gl)*.5);spec=.9;rough=60.;}
       else if(m>39.5&&m<40.5){float a=atan(o.z,o.y);float s1=noise(vec2(a*6.+o.x*.7,o.x*1.2)),s2=noise(vec2(a*38.+s1*3.,o.x*2.2)),s3=noise(vec2(a*90.,o.x*4.));
-        col*=(.58+.5*s1)*(.8+.3*s2)*(.9+.14*s3);spec=.55+.9*s2*s2;rough=55.;}
-      else if(m>36.5&&m<37.5){float c1=noise(vec2(o.z*2.4+o.y*1.4,o.x*.3)),c2=noise(vec2(o.z*13.+o.y*8.+c1*2.,o.x*.55)),c3=noise(vec2(o.z*34.+o.y*21.,o.x*1.4));col*=(.66+.44*c1)*(.8+.28*c2)*(.9+.14*c3);spec=.35+.7*c2*c2;rough=48.;}
+        col*=(.58+.5*s1)*(.8+.3*s2)*(.9+.14*s3);spec=.09+.27*s2*s2;rough=34.;}
+      else if(m>36.5&&m<37.5){float c1=noise(vec2(o.z*2.4+o.y*1.4,o.x*.3)),c2=noise(vec2(o.z*13.+o.y*8.+c1*2.,o.x*.55)),c3=noise(vec2(o.z*34.+o.y*21.,o.x*1.4));col*=(.66+.44*c1)*(.8+.28*c2)*(.9+.14*c3);spec=.065+.2*c2*c2;rough=31.;}
       else if(m>37.5&&m<38.5){spec=3.2;rough=220.;}
       else if(m>38.5&&m<39.5){em=1.;}
       else{em=uNight*.9;col=mix(col,vec3(.8,1.,.45)*3.,uNight);spec=2.;rough=120.;}
