@@ -30,7 +30,7 @@ export const BEACHES=[
 /* Hatchling colours by species: greens black above, white below with white margins; loggerheads brown;
    Kemp's ridleys jet black; olive ridleys dark grey; leatherbacks black with white ridges and mottled plastron. */
 export const HATCH={
- 'Green turtle':{shell:'#1d2226',rim:'#e6e4da',plast:'#f2f0e8',skin:'#1f2428',pale:'#ecebe2',edge:'#eeece2'},
+ 'Green turtle':{shell:'#221d1b',rim:'#eeede6',plast:'#f4f3ee',skin:'#26211f',pale:'#f0efe9',edge:'#f3f2ec',mosaic:1},
  'Loggerhead':{shell:'#5a3d2a',rim:'#7a5a40',plast:'#b49872',skin:'#4a382b',pale:'#a88c68',edge:'#9a8064',ridged:1},
  'Olive ridley':{shell:'#2b2c2a',rim:'#4e4f4a',plast:'#55564f',skin:'#2c2d2b',pale:'#5e5f58',edge:'#74756c',ridged:1},
  "Kemp's ridley":{shell:'#1a1b1c',rim:'#3a3b3c',plast:'#2f3031',skin:'#1c1d1e',pale:'#3c3d3e',edge:'#5a5b5c',ridged:1},

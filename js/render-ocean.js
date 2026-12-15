@@ -50,7 +50,7 @@ export function ocRender(){
   const fwd=XE||OCN.cutCam||($s.OCAM==='eye'&&$s.phase!=='ostyle')?f:[p.x-E[0],p.y-E[1]+p.size-($s.phase==='ostyle'?Math.hypot(p.x-E[0],p.z-E[2])*.62:0),p.z-E[2]],fl=Math.hypot(...fwd),fn=fwd.map(v=>v/fl);
   const eyeCam=!!XE||($s.OCAM==='eye'&&$s.phase!=='ostyle'),fov=eyeCam?1.35:1.15,as=W/Hh,V=XE?axesView(XE.x,XE.y,XE.z,[0,0,0]):lookAt([0,0,0],fn,[0,1,0]),PM=XT?xrProj(XT.P,E[1]<0?.4:2.5,E[1]<0?14000:40000):persp(fov,as,E[1]<0?.4:2.5,E[1]<0?14000:40000),VP=mat4mul(PM,V.m);
   const SF=XT?skyFrame(V,XT.P):{F:V.z.map(v=>-v),tx:Math.tan(fov/2)*as,ty:Math.tan(fov/2)};
-  const warm=al<25?1:al<40?.55:.15,surfC=mixc(lin('#1d7a90'),lin('#2a9fb2'),warm),deepC=lin('#05233a'),depthE=Math.max(0,-E[1]);
+  const warm=al<25?1:al<40?.55:.15,surfC=mixc(lin('#2a7480'),lin('#3f9c98'),warm),deepC=lin('#05233a'),depthE=Math.max(0,-E[1]);
   SND.lis={x:E[0],y:E[1],z:E[2],yaw:Math.atan2(fn[2],fn[0]),under,upm:100,map:false};
   if(AC&&(OCN.bedT=(OCN.bedT||0)-1)<=0){OCN.bedT=12;const dm=depthE/100,dR=depthAt(lat,lon),bio=biomeAt(lat,lon,dR),hf=Math.max(1,(E[1]-floorY(E[0],E[2]))/100);
     /* open-ocean ambient ~ wind and wave noise; snapping shrimp crackle dominates warm shallow reefs */
@@ -64,20 +64,21 @@ export function ocRender(){
   const DK=OCN.dayK??1,NT=1-DK,NC=[.42,.55,.95],dimC=c=>c.map((v,i)=>v*(DK+NT*.13*NC[i]));
   const waterC=dimC(mixc(surfC,lin('#2e6a58'),murk*.55)),fogC=under?waterC:dimC(lin('#b8d6e6')),L=[.3,.85,.4].map(v=>v/Math.hypot(.3,.85,.4));
   const LC=dimC(under?[1.35,1.35,1.28]:[2.3,2.15,1.9]);
-  const sky=under?mixc(waterC,dimC([.45,.62,.66]),.45):dimC([.3,.38,.52]),gnd=under?waterC.map(v=>v*.3):dimC([.12,.1,.08]),fd=under?.00026+murk*.0009:.00005;
+  const sky=under?mixc(waterC,dimC([.45,.62,.66]),.45):dimC([.3,.38,.52]),gnd=under?waterC.map(v=>v*.3):dimC([.12,.1,.08]),fd=under?.00036+murk*.0008:.00005;
   /* Beer-Lambert absorption coefficients per metre (red goes first), exp2 haze from suspended particles, and how deep the eye is in real metres */
   const ABS=[.45,.12,.05],fog2=under?.00034+murk*.0005:0,camD=under?localToReal(E[1]):0;
   /* through the turtle's eyes: its colour vision, switching to dim-light vision as sunlight fades with depth; short-sighted above water */
-  const eyeV=eyeCam,TV=turtleVision(true,smoothstep2(35,220,camD)),post=eyeV&&!under&&!XT&&postBegin(W,Hh);
+  /* with human eyes, under water gets the soft, slightly desaturated teal of real underwater footage */
+  const eyeV=eyeCam,TV0=turtleVision(true,smoothstep2(35,220,camD)),TV=TV0[0]===0&&under?[-.3,0,0,0]:TV0,post=eyeV&&!under&&!XT&&postBegin(W,Hh);
   /* daylight fades with depth: about 1% is left at 100 m in clear ocean, little beyond 200 m and none below 1,000 m.
      Murky coastal water dims faster. Eyes adapt (cube-root response), and turtle eyes work in dimmer light than ours */
   /* perceived brightness after the eye adapts: clear and blue through the top few tens of metres, dusky by ~200 m, near black past ~600 m */
   const adapt=under?Math.max(.005,Math.exp(-camD*(1+murk*1.8)/($s.eyes==='human'?115:135))):1,adaptX=(window.__xb||1)*(1+NT*1.5),bio=under?Math.max(smoothstep2(250,700,camD),NT*.5):0;
   gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
   gl.clearColor(...fogC.map(v=>Math.pow(Math.min(1,v*1.2*adapt),1/2.2)),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);$s.curProg=null;$s.curMesh=null;
-  {useProg(G3.sky);const su=G3.sky.u;gl.uniform4fv(su.uTV,TV);gl.uniform1f(su.uUnderS,under?1:0);gl.uniform1f(su.uDim,under?adapt:1);gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
+  {useProg(G3.sky);const su=G3.sky.u;gl.uniform4fv(su.uTV,TV);gl.uniform1f(su.uUnderS,under?1:0);gl.uniform1f(su.uDim,1);gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
     gl.uniform3fv(su.uR,V.x);gl.uniform3fv(su.uU,V.y);gl.uniform3fv(su.uF,SF.F);gl.uniform2f(su.uTan,SF.tx,SF.ty);
-    gl.uniform3fv(su.uTop,dimC(lin('#3a7cc8')));gl.uniform3fv(su.uHor,fogC);gl.uniform3fv(su.uMoon,L);gl.uniform3fv(su.uLC,LC);gl.uniform1f(su.uNight,NT>.5?1:0);gl.uniform1f(su.uGlowAmt,0);gl.uniform1f(su.uExp,.8);gl.uniform1f(su.uTf,t);
+    gl.uniform3fv(su.uTop,dimC(lin('#3a7cc8')));gl.uniform3fv(su.uHor,fogC);gl.uniform3fv(su.uMoon,L);gl.uniform3fv(su.uLC,LC);gl.uniform1f(su.uNight,NT>.5?1:0);gl.uniform1f(su.uGlowAmt,0);gl.uniform1f(su.uExp,under?1.3*adapt*adaptX:.8);gl.uniform1f(su.uTf,t);
     gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true)}
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,G3.stex);gl.activeTexture(gl.TEXTURE0);
   const off=[((E[0]%10000)+10000)%10000,((E[2]%10000)+10000)%10000];
@@ -126,7 +127,7 @@ export function ocRender(){
         gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(aD);gl.vertexAttribPointer(aD,4,gl.FLOAT,false,28,12);$s.curMesh=null;
         gl.drawArrays(gl.POINTS,0,n);gl.disableVertexAttribArray(aD)}}
     /* volumetric light shafts: sunlight refracted at the surface (Snell, n=1.33) scattering in the water; strongest looking towards the sun, fading with depth */
-    {const amt=1.05*Math.exp(-camD/12)*(1-murk*.5)*adapt;if(amt>.01){const sn=[-L[0]/1.33,-L[1],-L[2]/1.33],sl=Math.hypot(...sn);
+    {const amt=.8*Math.exp(-camD/12)*(1-murk*.5)*adapt;if(amt>.01){const sn=[-L[0]/1.33,-L[1],-L[2]/1.33],sl=Math.hypot(...sn);
       useProg(G3.rays);const ru=G3.rays.u;gl.uniform3fv(ru.uR,V.x);gl.uniform3fv(ru.uU,V.y);gl.uniform3fv(ru.uF,SF.F);gl.uniform2f(ru.uTan,SF.tx,SF.ty);
       gl.uniform3fv(ru.uS,sn.map(v=>v/sl));gl.uniform3fv(ru.uLC,LC);gl.uniform1f(ru.uTf,t);gl.uniform1f(ru.uAmt,amt);
       gl.disable(gl.DEPTH_TEST);gl.blendFunc(gl.ONE,gl.ONE);gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;

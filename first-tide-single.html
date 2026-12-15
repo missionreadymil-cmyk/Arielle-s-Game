@@ -297,7 +297,7 @@ const BEACHES=[
 /* Hatchling colours by species: greens black above, white below with white margins; loggerheads brown;
    Kemp's ridleys jet black; olive ridleys dark grey; leatherbacks black with white ridges and mottled plastron. */
 const HATCH={
- 'Green turtle':{shell:'#1d2226',rim:'#e6e4da',plast:'#f2f0e8',skin:'#1f2428',pale:'#ecebe2',edge:'#eeece2'},
+ 'Green turtle':{shell:'#221d1b',rim:'#eeede6',plast:'#f4f3ee',skin:'#26211f',pale:'#f0efe9',edge:'#f3f2ec',mosaic:1},
  'Loggerhead':{shell:'#5a3d2a',rim:'#7a5a40',plast:'#b49872',skin:'#4a382b',pale:'#a88c68',edge:'#9a8064',ridged:1},
  'Olive ridley':{shell:'#2b2c2a',rim:'#4e4f4a',plast:'#55564f',skin:'#2c2d2b',pale:'#5e5f58',edge:'#74756c',ridged:1},
  "Kemp's ridley":{shell:'#1a1b1c',rim:'#3a3b3c',plast:'#2f3031',skin:'#1c1d1e',pale:'#3c3d3e',edge:'#5a5b5c',ridged:1},
@@ -612,7 +612,7 @@ const $s = {
 };
 
 /* 'turtle' or 'human' eyes, remembered between visits */
-let eyes0='turtle';try{eyes0=localStorage.getItem('ft_eyes')||'turtle'}catch(e){}
+let eyes0='human';try{eyes0=localStorage.getItem('ft_eyes')||'human'}catch(e){}
 $s.eyes=eyes0;
 
 /* ===== engine-webgl.js ===== */
@@ -696,7 +696,7 @@ function glInit(){
      daylight: cones at ~440/502/562 nm behind coloured oil droplets, overall peak ~580 nm and weak below 500 nm,
      so yellow-greens read brighter, deep blues darker, and hues are more distinct;
      dim light: hatchlings are most sensitive at 360-480 nm and see light far dimmer than a moonless beach, with little colour */
-  vec3 turtleEye(vec3 c){if(uTV.x<.01)return c;vec3 o=c;o.r*=1.-uTV.z;o.b*=1.-uTV.w;
+  vec3 turtleEye(vec3 c){if(uTV.x<-.001){float l=dot(c,vec3(.2126,.7152,.0722));c=mix(c,vec3(l)*mix(vec3(.94,1.03,1.),vec3(1.),uTV.y),-uTV.x);return c*mix(vec3(1.),vec3(1.18,.98,.74),uTV.y);}if(uTV.x<.01)return c;vec3 o=c;o.r*=1.-uTV.z;o.b*=1.-uTV.w;
     const vec3 HL=vec3(.2126,.7152,.0722);float Lh=dot(o,HL),Lt=dot(o,vec3(.36,.56,.08));
     vec3 p=o*clamp(Lt/max(Lh,1e-5),.62,1.45);float Lp=dot(p,HL);p=max(mix(vec3(Lp),p,1.22),0.);
     float Ls=dot(o,vec3(.03,.42,.75));vec3 sc=mix(vec3(Ls)*vec3(.7,.93,1.22),p,.38)*(1.18-uTV.z*.9);
@@ -708,11 +708,12 @@ function glInit(){
     vec2 tc=p.xy*1024.-.5,f=fract(tc),b=(floor(tc)+.5)/1024.;float z=p.z-.0018;
     float s00=step(z,unpack(texture2D(uShadow,b))),s10=step(z,unpack(texture2D(uShadow,b+vec2(1.,0.)/1024.))),s01=step(z,unpack(texture2D(uShadow,b+vec2(0.,1.)/1024.))),s11=step(z,unpack(texture2D(uShadow,b+vec2(1.,1.)/1024.)));
     float s=mix(mix(s00,s10,f.x),mix(s01,s11,f.x),f.y);float e=smoothstep(0.,.08,min(min(p.x,1.-p.x),min(p.y,1.-p.y)));return mix(1.,s,e);}
+  float gFr=1.;
   vec3 shade(vec3 alb,vec3 n,float spec,float rough,float sss,float sh){vec3 v=normalize(uEye-vW);float nl=dot(n,uL),d=max(nl,0.)*sh;
     vec3 amb=mix(uGnd,uSky,n.y*.5+.5);float wrap=max((nl+.6)/1.6,0.)*sss*.6*(.35+.65*sh);
     vec3 h=normalize(uL+v);float sp=pow(max(dot(n,h),0.),rough)*spec*sh*(rough+8.)/40.;float fr=pow(1.-max(dot(n,v),0.),4.);
-    return alb*(amb+uLC*(d+wrap))+uLC*sp+fr*uSky*(.3+spec*.5);}
-  vec3 fogIt(vec3 c){vec3 v=normalize(vW-uEye);float f=1.-exp(-uFogD*length(uEye-vW));vec3 fc=uFog+uLC*pow(max(dot(v,uL),0.),16.)*.06;if(uUnder>.5)fc*=exp(-(max(uSurf-vW.y,0.)-max(uSurf,0.))*.00035);return mix(c,fc,f);}`;
+    return alb*(amb+uLC*(d+wrap))+uLC*sp+fr*uSky*(.3+spec*.5)*gFr;}
+  vec3 fogIt(vec3 c){vec3 v=normalize(vW-uEye);float f=1.-exp(-uFogD*length(uEye-vW));vec3 fc=uFog+uLC*pow(max(dot(v,uL),0.),16.)*.06;if(uUnder>.5)fc*=exp(-(max(uSurf-vW.y,0.)-max(uSurf,0.))*.00014);return mix(c,fc,f);}`;
   const TERR=`float terr(vec2 p){return (${SHORE}.-p.y)*${K}+smoothstep(150.,30.,p.y)*9.;}`;
   function sh(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
   function prog(vs,fs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,0,'aP');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
@@ -747,9 +748,9 @@ function glInit(){
       vec3 col=vC*uTint;float spec=.12,rough=20.,sss=0.,em=uEm,m=vM;vec3 o=vO;
       if(uUseTex>.5){vec4 tx=texture2D(uTex,vUV);if(tx.a<.4)discard;col*=pow(tx.rgb,vec3(2.2));}
       if(m>.5&&m<1.5){float cid;float d=scute(o,cid);
-        if(o.y>-.4){float seam=smoothstep(0.,.022,d);col*=mix(.28,1.,seam)*(.9+.1*sin(d*260.))*(.8+.4*hash(vec2(cid,7.)))*(.9+.2*noise(o.xz*2.));
+        if(o.y>-.4){float seam=smoothstep(0.,.022,d);col*=(uPat.w>.5?1.:mix(.28,1.,seam))*(.9+.1*sin(d*260.))*(.8+.4*hash(vec2(cid,7.)))*(.9+.2*noise(o.xz*2.));if(uPat.w>.5)col=mix(col,col*.5+vec3(.075,.07,.065),(1.-seam)*.8);
           /* scute micro-texture: growth rings and fine pitting bend the normal */
-          float b0=noise(o.xz*5.),bx=noise(o.xz*5.+vec2(.07,0.))-b0,bz=noise(o.xz*5.+vec2(0.,.07))-b0;n=normalize(n+vec3(bx,0.,bz)*2.2);
+          float b0=noise(o.xz*5.),bx=noise(o.xz*5.+vec2(.07,0.))-b0,bz=noise(o.xz*5.+vec2(0.,.07))-b0;n=normalize(n+vec3(bx,0.,bz)*(uPat.w>.5?.6:1.4));
           n=normalize(n+vec3(cos(d*260.),0.,sin(d*260.))*.035*seam);
           if(uPat.x>.5||abs(uPat.z-1.)>.01){col*=uPat.z>0.?uPat.z:1.;float pm=shellPat(o)*uPat.y;col=mix(col,uPatC*(.82+.36*noise(o.xz*4.)),pm);}
           /* filamentous algae: soft green-brown tufts that thicken as uAlg grows */
@@ -763,8 +764,8 @@ function glInit(){
         }
         else{float ax=o.x/9.,az=o.z/7.4;float d2=min(abs(az),min(fract((ax+.8)/.3),1.-fract((ax+.8)/.3))*.3);col*=mix(.7,1.,smoothstep(0.,.02,d2));}
         if(uSpecies>.5){float rz=abs(fract(o.z*.47+.5)-.5),ridge=smoothstep(.1,0.,rz)*step(-.2,o.y),dt=smoothstep(.28,.1,abs(fract(o.x*.75)-.5));col=mix(vC*uTint*(.85+.3*noise(o.xz*3.)),vec3(.8,.79,.75),ridge*(.45+.55*dt));}
-        spec=.8*(1.-uAlg*.7);rough=50.;}
-      else if(m<2.5){vec3 vr=voronoi(o.xz*1.7+o.y*.9);col*=mix(.6,1.,smoothstep(0.,.14,vr.y))*(.86+.28*vr.z);spec=.22;rough=26.;}
+        spec=(uPat.w>.5?.22:.55)*(1.-uAlg*.7);rough=uPat.w>.5?80.:40.;gFr=uPat.w>.5?.18:.3;}
+      else if(m<2.5){vec3 vr=voronoi(o.xz*1.7+o.y*.9);if(uPat.w>.5){col*=.86+.28*vr.z;col=mix(col,vec3(.36,.35,.33),(1.-smoothstep(.02,.13,vr.y))*.7);}else col*=mix(.6,1.,smoothstep(0.,.14,vr.y))*(.86+.28*vr.z);spec=.3;rough=30.;gFr=.4;}
       else if(m<3.5){float s=noise(o.xz*2.2)*.5+noise(o.xz*7.)*.3+noise(o.xy*11.)*.2;col*=.74+.45*s;spec=.4;rough=30.;sss=.7;}
       else if(m<4.5){float f=noise(vec2(o.x*1.5,(o.y+o.z)*16.))*.55+noise(vec2(o.x*6.,(o.y-o.z)*40.))*.45;col*=.62+.65*f;spec=.07;rough=8.;sss=.3;}
       else if(m<5.5){float g=noise(vec2(o.x*.35,(o.y+o.z)*7.))*.6+noise(o.xy*2.)*.4;float gr=noise(vec2(o.x*.08,atan(o.z,o.y)*9.));col*=(.7+.45*g)*(.85+.3*gr);spec=.1;rough=12.;}
@@ -836,7 +837,7 @@ function glInit(){
       if(uUnder>.5){float dp=max(uSurf-vW.y,0.),ds=length(vW-uEye),dR=realD(dp);vec3 k=uAbs*uTurb;
         /* Beer-Lambert: sunlight loses red, then green, on the way down; the reflected light loses more on its way to the eye.
            The eye (like a camera's white balance) adapts to the light at its own depth. */
-        vec3 wb=min(exp(k*uCamD*.7),vec3(3.2));
+        vec3 wb=min(exp(k*(uCamD*.7+.5*max(dR-uCamD,0.))),vec3(3.2));
         vec3 obj=c*exp(-k*dR)*wb;
         vec3 Tt=exp(-k*ds/100.)*exp(-pow(uFog2*ds,2.));
         vec3 vd=normalize(vW-uEye),F=uFog*exp(-dp*.00025)*mix(.1,1.2,smoothstep(-.85,.7,vd.y));oc=obj*Tt+F*(1.-Tt);}
@@ -879,7 +880,8 @@ function glInit(){
       float f=1.-exp(-uFogD*dd);c=mix(c,uFog,f);gl_FragColor=vec4(tonemap(c),mix(a,1.,f));}`);
   G3.sky=prog(`attribute vec3 aP;varying vec2 vP;void main(){vP=aP.xy;gl_Position=vec4(aP.xy,.9999,1.);}`,
     HP+`varying vec2 vP;uniform vec3 uR,uU,uF,uTop,uHor,uMoon,uGlow,uLC;uniform vec2 uTan;uniform float uNight,uGlowAmt,uTf,uUnderS,uDim;${COMMON}
-    void main(){vec3 d=normalize(uF+vP.x*uTan.x*uR+vP.y*uTan.y*uU);if(uUnderS>.5){vec3 cc=uHor*mix(.1,1.2,smoothstep(-.85,.7,d.y))*uDim*exp(-max(0.,-d.y)*6000.*.00025);gl_FragColor=vec4(tonemap(cc),1.);return;}float t=clamp(d.y,0.,1.);vec3 c=mix(uHor,uTop,pow(t,.5));float m=dot(d,uMoon);
+    void main(){vec3 d=normalize(uF+vP.x*uTan.x*uR+vP.y*uTan.y*uU);if(uUnderS>.5){/* open water in every direction: the same colour fully fogged seabed fades to at the horizon, brightening toward the surface and dimming below */
+      vec3 cc=uHor*uDim*mix(.1,1.2,smoothstep(-.85,.7,d.y))*exp(-max(0.,-d.y)*1.5);gl_FragColor=vec4(tonemap(cc),1.);return;}float t=clamp(d.y,0.,1.);vec3 c=mix(uHor,uTop,pow(t,.5));float m=dot(d,uMoon);
       if(uNight>.5){vec2 sp=vec2(atan(d.z,d.x),asin(clamp(d.y,-1.,1.)))*110.;vec2 cl=floor(sp);vec2 h=hash2(cl);float st=smoothstep(.1,0.,length(fract(sp)-h))*step(.8,hash(cl+3.1))*(.25+.75*hash(cl+9.));
         vec3 mwN=normalize(vec3(.35,.25,-.9));float band=exp(-pow(dot(d,mwN),2.)*16.);float mw=band*fbm(vec2(atan(d.z,d.x)*3.,d.y*6.));
         float hz=smoothstep(0.,.2,d.y);c+=(vec3(.85,.9,1.)*st*1.2+vec3(.05,.055,.08)*mw)*hz;
@@ -995,9 +997,9 @@ function ocInitGL(){
     float H(vec2 p){return sin(p.x*.011+uTv*1.3)*4.+sin(p.y*.017-uTv*1.7)*3.+sin((p.x+p.y)*.031+uTv*2.3)*1.5;}
     void main(){vec2 p=aP.xz,q=p+uOffv;float h=H(q);vW=vec3(p.x,uY+h,p.y);vN=normalize(vec3(-(H(q+vec2(2.,0.))-h)*.5,1.,-(H(q+vec2(0.,2.))-h)*.5));gl_Position=uVP*vec4(vW,1.);}`,
     HP+`varying vec3 vW,vN;uniform float uUnder,uFogD,uFog2,uTf;uniform vec3 uFog,uSkyC,uSun,uWater,uL;uniform vec2 uOff;${COMMON}
-    void main(){vec3 v=normalize(vW),n=normalize(vN);float d=length(vW);vec2 q=(vW.xz+uOff)*.02;float rip=noise(q+uTf*.4)*.5+noise(q*2.3-uTf*.5)*.5;n=normalize(n+vec3(rip-.5,0.,.5-rip)*.3);vec3 c;float a=1.;
+    void main(){vec3 v=normalize(vW),n=normalize(vN);float d=length(vW);vec2 q=(vW.xz+uOff)*.02;float rip=noise(q+uTf*.4)*.4+noise(q*2.3-uTf*.5)*.35+noise(q*6.1+uTf*.9)*.25;n=normalize(n+vec3(rip-.5,0.,.5-rip)*.42);vec3 c;float a=1.;
       if(uUnder>.5){float cw=v.y+dot(n.xz,v.xz)*.7+(rip-.5)*.05;float win=smoothstep(.63,.67,cw),tr=smoothstep(.64,1.,cw);vec3 rv=normalize(v+vec3(n.x,0.,n.z)*.6);
-        vec3 sky=uSkyC*(.5+1.7*tr)+uSun*(pow(max(dot(rv,uL),0.),70.)*9.+pow(max(dot(rv,uL),0.),8.)*.6);vec3 outside=uWater*.3+uFog*.2;
+        vec3 sky=uSkyC*(.6+1.9*tr)*(.85+.3*rip)+uSun*(pow(max(dot(rv,uL),0.),90.)*10.+pow(max(dot(rv,uL),0.),6.)*1.1);vec3 outside=(uWater*.45+uFog*.42)*(.75+.5*smoothstep(.35,.75,rip));
         c=mix(outside,sky,win)+vec3(.7,.95,.95)*exp(-pow((cw-.65)*45.,2.))*.3;c=mix(c,uFog,(1.-exp(-pow(uFog2*d,2.)))*.85);a=1.-win*.42*exp(-pow(uFog2*d*1.2,2.));}
       else{vec3 r=reflect(v,n);float fr=.02+.98*pow(1.-max(dot(-v,n),0.),5.);vec3 sky=mix(uFog,uSkyC,clamp(r.y*2.,0.,1.));c=mix(uWater,sky,fr)+uSun*pow(max(dot(r,uL),0.),300.)*8.;a=mix(.8,1.,fr);c=mix(c,uFog,1.-exp(-.00022*d));}
       gl_FragColor=vec4(tonemap(c),a);}`);
@@ -1016,9 +1018,9 @@ function ocInitGL(){
     HP+`varying vec2 vP;uniform vec3 uR,uU,uF,uS,uLC;uniform vec2 uTan;uniform float uTf,uAmt;${COMMON}
     void main(){vec3 d=normalize(uF+vP.x*uTan.x*uR+vP.y*uTan.y*uU),s=uS;
       vec3 a=normalize(cross(s,vec3(0.,0.,1.))),b=cross(s,a),q=d-dot(d,s)*s;float th=atan(dot(q,b),dot(q,a));vec2 cs=vec2(cos(th),sin(th));
-      float sh=noise(cs*5.3+vec2(uTf*.09,-uTf*.06))*.6+noise(cs*13.1+vec2(-uTf*.13,uTf*.1)+7.)*.4;sh=smoothstep(.48,.92,sh);
+      float sh=noise(cs*11.+vec2(uTf*.08,-uTf*.05))*.45+noise(cs*29.+vec2(-uTf*.12,uTf*.09)+7.)*.35+noise(cs*61.+vec2(uTf*.2,0.)+3.)*.2;sh=smoothstep(.5,.85,sh);
       float toward=max(dot(d,-s),0.),away=max(dot(d,s),0.);float spread=smoothstep(.0,.35,length(q));
-      float I=sh*(.18+1.5*pow(toward,3.)+.35*pow(away,6.))*mix(.5,1.,spread)*smoothstep(-.6,.3,d.y)*uAmt;
+      float I=(sh*(.16+1.1*pow(toward,3.)+.3*pow(away,6.))*mix(.5,1.,spread)+.35*pow(toward,24.))*smoothstep(-.6,.3,d.y)*uAmt;
       gl_FragColor=vec4(uLC*vec3(.55,.86,.95)*I,1.);}`);
   /* point particles: bubbles, silt and detritus */
   G3.pp=G3.prog(`attribute vec3 aP;attribute vec4 aD;uniform mat4 uVP;uniform float uPx,uFog2;varying vec4 vD;varying float vF;
@@ -2052,7 +2054,7 @@ function build3D(){
 function turtle3(e,h){
   const k=($s.B.big?1.25:1)*(.4+.6*e.me),f=e.mv?Math.sin(e.ph*14):Math.sin($s.S.t*1.5+(e.seed||0))*.15;
   const N=node(e.x,h+1.45*k-(1-e.me)*3,e.y,-e.a,0,f*.04);
-  part(G3.turtle,N,0,0,0,0,0,0,k,k,k);
+  { const U = G3.obj.u; gl.uniform4f(U.uPat, 0, 0, 1, (HATCH[$s.B.species] || {}).mosaic ? 1 : 0); part(G3.turtle,N,0,0,0,0,0,0,k,k,k); gl.uniform4f(U.uPat, 0, 0, 1, 0); }
   for(const s of [-1,1]){
     const ph=s*(1.85-f*.7);part(G3.flipF,N,3*k,-.35*k,s*4.6*k,-ph,s*f*.35,-.08,k,k,k);
     const pr=s*(2.55+f*.3);part(G3.flipR,N,-6.3*k,-.5*k,s*3.4*k,-pr,0,0,k,k,k);
@@ -2133,10 +2135,11 @@ function render3D(){
   const fov=1.15,as=W/Hh,V=XE?axesView(XE.x,XE.y,XE.z,eye):lookAt(eye,[eye[0]+fwd[0],eye[1]+fwd[1],eye[2]+fwd[2]],up),VP=mat4mul(XT?xrProj(XT.P,.3,1800):persp(fov,as,.3,1800),V.m);
   const SF=XT?skyFrame(V,XT.P):{F:V.z.map(v=>-v),tx:Math.tan(fov/2)*as,ty:Math.tan(fov/2)},cC=XE?-XE.z[0]:ca,cS=XE?-XE.z[2]:sa;
   const L3=night?{L:[.12,.34,.93],LC:[.34,.4,.58],sky:[.03,.045,.09],gnd:[.012,.01,.009],fog:lin($s.B.sky[1],.3),top:lin($s.B.sky[0],.22),fd:.0026,exp:3.2}
-               :{L:[.3,.5,.81],LC:[2.4,2.1,1.7],sky:[.2,.28,.45],gnd:[.1,.08,.055],fog:lin($s.B.sky[1],.8),top:lin($s.B.sky[0],.9),fd:.0006,exp:.72};
+               :{L:[.42,.24,.87],LC:[2.7,1.85,1.15],sky:[.17,.2,.32],gnd:[.11,.075,.045],fog:mixc(lin($s.B.sky[1],.8),[1.,.7,.42],.55),top:mixc(lin($s.B.sky[0],.9),[.5,.55,.7],.25),fd:.00028,exp:.8};
   const ll=Math.hypot(...L3.L);L3.L=L3.L.map(v=>v/ll);
   /* this is the hatchling's own view: turtle colour vision, dim-light vision at night */
-  const TV=turtleVision(true,night?.85:0);
+  /* with human eyes, a day on the beach is a low golden morning: everything warms a little, like dawn footage */
+  const TV0=turtleVision(true,night?.85:0),TV=TV0[0]===0&&!night?[-.06,.75,0,0]:TV0;
   G3.frame={t,wl,sy};
   /* shadow pass */
   const scx=p.x+ca*45,scz=p.y+sa*45,sc=[scx,terrH(scx,scz),scz];
@@ -2216,7 +2219,7 @@ function mTurtle(H){H=H||HATCH[$s.B.species]||HATCH['Green turtle'];
     return [sx,sy,sz]}),{col:(x,y,z)=>{if(y<-.3)return H.mottle&&ihash(Math.floor(x*1.3+20),Math.floor(z*1.3+20))>.55?pale:plast;const r=Math.hypot(x/(big?10:9),z/7.4);
       if(big&&y>.2&&ihash(Math.floor(x*2.2+40),Math.floor(z*2.2+40))>.94)return mixc(shell,rimc,.6);
       if(sun){const a=Math.atan2(z,x),w=Math.sin(a*26+Math.sin(r*9)*2)*.5+.5;return r>.93?mixc(shell,sun,.4):mixc(shell,sun,w*w*.55*(.4+.6*r))}
-      return r>.93&&!big?mixc(shell,rimc,.75):shell},mat:1});
+      return r>(H.mosaic?.965:.93)&&!big?mixc(shell,rimc,H.mosaic?.85:.75):shell},mat:1});
   addTo(bt,loft([ring(6,-.4,0,2.1,2.7),ring(8.2,0,0,2.2,2.5),ring(9.3,.2,0,2.4,2.5)],12,false),{col:(x,y)=>y<-.6?pale:skin,mat:2});
   if(sun)for(let i=0;i<14;i++){const a=rnd(-1.2,1.2);addTo(bt,SPHL,{t:[11.5+rnd(-1.5,2),1.6+rnd(-.4,.6),Math.sin(a)*2.4],s:[.6,.15,.5],col:mixc(skin,lin('#e8d890'),.6),mat:0})}
   addTo(bt,deform(SPH0,(x,y,z)=>{const f=Math.max(0,x),b=Math.max(0,x-.55);return [3.9*x+b*.6,(2.7-.75*f)*y-(y<0?.2*f:0)-b*b*.8,(3.2-1.3*f*f)*z]}),{t:[10.6,.55,0],col:(x,y)=>x>3.2?beak:y<-1.1?pale:skin,mat:2});
@@ -2231,7 +2234,7 @@ function mTurtle(H){H=H||HATCH[$s.B.species]||HATCH['Green turtle'];
 function mFlipper(L,W,H){H=H||HATCH[$s.B.species]||HATCH['Green turtle'];
   const bt=batch(),skin=lin(H.skin),edge=lin(H.edge),big=!!H.big;
   const wAt=t=>W*Math.sin(Math.PI*Math.min(1,.2+t*.85))*(1-.35*t);
-  addTo(bt,deform(SPH0,(x,y,z)=>{const t=(x+1)/2;return [t*L,y*.6*(1-.6*t)-t*t*.7,z*wAt(t)+t*t*W*.55]}),{col:(x,y,z)=>{const t=x/L,e=(z-t*t*W*.55)/(wAt(t)||1);return e<-.6?mixc(skin,edge,.85):H.sun&&ihash(Math.floor(x*1.5),Math.floor(z*1.5))>.6?mixc(skin,lin(H.sun),.5):skin},mat:2});
+  addTo(bt,deform(SPH0,(x,y,z)=>{const t=(x+1)/2;return [t*L,y*.6*(1-.6*t)-t*t*.7,z*wAt(t)+t*t*W*.55]}),{col:(x,y,z)=>{const t=x/L,e=(z-t*t*W*.55)/(wAt(t)||1);return e<(H.mosaic?-.8:-.6)?mixc(skin,edge,.85):H.sun&&ihash(Math.floor(x*1.5),Math.floor(z*1.5))>.6?mixc(skin,lin(H.sun),.5):skin},mat:2});
   if(!big)for(const tt of [.32,.5]){const zz=wAt(tt)+tt*tt*W*.55;addTo(bt,loft([ring(tt*L,-tt*tt*.7,zz-.15,.22),ring(tt*L+.5,-tt*tt*.7-.05,zz+.55,.03)],5,false),{col:lin('#d9d2bd'),mat:0})}
   return bake(bt);
 }
@@ -5537,8 +5540,9 @@ function parseLook(code) { const [p, c, s] = String(code || '').split('.').map(n
 
 /* set the shader for one turtle's look (call reset after drawing it) */
 function lookUniforms(U, L, stage, species) {
-  if (!L) { gl.uniform4f(U.uPat, 0, 0, 1, 0); return; }
-  gl.uniform4f(U.uPat, L.p, L.p ? .92 : 0, SHADES[L.s].k, 0); gl.uniform3fv(U.uPatC, lin(palette(stage, species)[L.c]));
+  const mo = stage === 0 && (HATCH[species || $s.B.species] || {}).mosaic ? 1 : 0;
+  if (!L) { gl.uniform4f(U.uPat, 0, 0, 1, mo); return; }
+  gl.uniform4f(U.uPat, L.p, L.p ? .92 : 0, SHADES[L.s].k, mo); gl.uniform3fv(U.uPatC, lin(palette(stage, species)[L.c]));
 }
 function lookReset(U) { gl.uniform4f(U.uPat, 0, 0, 1, 0); }
 
@@ -5605,7 +5609,7 @@ function ocRender(){
   const fwd=XE||OCN.cutCam||($s.OCAM==='eye'&&$s.phase!=='ostyle')?f:[p.x-E[0],p.y-E[1]+p.size-($s.phase==='ostyle'?Math.hypot(p.x-E[0],p.z-E[2])*.62:0),p.z-E[2]],fl=Math.hypot(...fwd),fn=fwd.map(v=>v/fl);
   const eyeCam=!!XE||($s.OCAM==='eye'&&$s.phase!=='ostyle'),fov=eyeCam?1.35:1.15,as=W/Hh,V=XE?axesView(XE.x,XE.y,XE.z,[0,0,0]):lookAt([0,0,0],fn,[0,1,0]),PM=XT?xrProj(XT.P,E[1]<0?.4:2.5,E[1]<0?14000:40000):persp(fov,as,E[1]<0?.4:2.5,E[1]<0?14000:40000),VP=mat4mul(PM,V.m);
   const SF=XT?skyFrame(V,XT.P):{F:V.z.map(v=>-v),tx:Math.tan(fov/2)*as,ty:Math.tan(fov/2)};
-  const warm=al<25?1:al<40?.55:.15,surfC=mixc(lin('#1d7a90'),lin('#2a9fb2'),warm),deepC=lin('#05233a'),depthE=Math.max(0,-E[1]);
+  const warm=al<25?1:al<40?.55:.15,surfC=mixc(lin('#2a7480'),lin('#3f9c98'),warm),deepC=lin('#05233a'),depthE=Math.max(0,-E[1]);
   SND.lis={x:E[0],y:E[1],z:E[2],yaw:Math.atan2(fn[2],fn[0]),under,upm:100,map:false};
   if(AC&&(OCN.bedT=(OCN.bedT||0)-1)<=0){OCN.bedT=12;const dm=depthE/100,dR=depthAt(lat,lon),bio=biomeAt(lat,lon,dR),hf=Math.max(1,(E[1]-floorY(E[0],E[2]))/100);
     /* open-ocean ambient ~ wind and wave noise; snapping shrimp crackle dominates warm shallow reefs */
@@ -5619,20 +5623,21 @@ function ocRender(){
   const DK=OCN.dayK??1,NT=1-DK,NC=[.42,.55,.95],dimC=c=>c.map((v,i)=>v*(DK+NT*.13*NC[i]));
   const waterC=dimC(mixc(surfC,lin('#2e6a58'),murk*.55)),fogC=under?waterC:dimC(lin('#b8d6e6')),L=[.3,.85,.4].map(v=>v/Math.hypot(.3,.85,.4));
   const LC=dimC(under?[1.35,1.35,1.28]:[2.3,2.15,1.9]);
-  const sky=under?mixc(waterC,dimC([.45,.62,.66]),.45):dimC([.3,.38,.52]),gnd=under?waterC.map(v=>v*.3):dimC([.12,.1,.08]),fd=under?.00026+murk*.0009:.00005;
+  const sky=under?mixc(waterC,dimC([.45,.62,.66]),.45):dimC([.3,.38,.52]),gnd=under?waterC.map(v=>v*.3):dimC([.12,.1,.08]),fd=under?.00036+murk*.0008:.00005;
   /* Beer-Lambert absorption coefficients per metre (red goes first), exp2 haze from suspended particles, and how deep the eye is in real metres */
   const ABS=[.45,.12,.05],fog2=under?.00034+murk*.0005:0,camD=under?localToReal(E[1]):0;
   /* through the turtle's eyes: its colour vision, switching to dim-light vision as sunlight fades with depth; short-sighted above water */
-  const eyeV=eyeCam,TV=turtleVision(true,smoothstep2(35,220,camD)),post=eyeV&&!under&&!XT&&postBegin(W,Hh);
+  /* with human eyes, under water gets the soft, slightly desaturated teal of real underwater footage */
+  const eyeV=eyeCam,TV0=turtleVision(true,smoothstep2(35,220,camD)),TV=TV0[0]===0&&under?[-.3,0,0,0]:TV0,post=eyeV&&!under&&!XT&&postBegin(W,Hh);
   /* daylight fades with depth: about 1% is left at 100 m in clear ocean, little beyond 200 m and none below 1,000 m.
      Murky coastal water dims faster. Eyes adapt (cube-root response), and turtle eyes work in dimmer light than ours */
   /* perceived brightness after the eye adapts: clear and blue through the top few tens of metres, dusky by ~200 m, near black past ~600 m */
   const adapt=under?Math.max(.005,Math.exp(-camD*(1+murk*1.8)/($s.eyes==='human'?115:135))):1,adaptX=(window.__xb||1)*(1+NT*1.5),bio=under?Math.max(smoothstep2(250,700,camD),NT*.5):0;
   gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
   gl.clearColor(...fogC.map(v=>Math.pow(Math.min(1,v*1.2*adapt),1/2.2)),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);$s.curProg=null;$s.curMesh=null;
-  {useProg(G3.sky);const su=G3.sky.u;gl.uniform4fv(su.uTV,TV);gl.uniform1f(su.uUnderS,under?1:0);gl.uniform1f(su.uDim,under?adapt:1);gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
+  {useProg(G3.sky);const su=G3.sky.u;gl.uniform4fv(su.uTV,TV);gl.uniform1f(su.uUnderS,under?1:0);gl.uniform1f(su.uDim,1);gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
     gl.uniform3fv(su.uR,V.x);gl.uniform3fv(su.uU,V.y);gl.uniform3fv(su.uF,SF.F);gl.uniform2f(su.uTan,SF.tx,SF.ty);
-    gl.uniform3fv(su.uTop,dimC(lin('#3a7cc8')));gl.uniform3fv(su.uHor,fogC);gl.uniform3fv(su.uMoon,L);gl.uniform3fv(su.uLC,LC);gl.uniform1f(su.uNight,NT>.5?1:0);gl.uniform1f(su.uGlowAmt,0);gl.uniform1f(su.uExp,.8);gl.uniform1f(su.uTf,t);
+    gl.uniform3fv(su.uTop,dimC(lin('#3a7cc8')));gl.uniform3fv(su.uHor,fogC);gl.uniform3fv(su.uMoon,L);gl.uniform3fv(su.uLC,LC);gl.uniform1f(su.uNight,NT>.5?1:0);gl.uniform1f(su.uGlowAmt,0);gl.uniform1f(su.uExp,under?1.3*adapt*adaptX:.8);gl.uniform1f(su.uTf,t);
     gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true)}
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,G3.stex);gl.activeTexture(gl.TEXTURE0);
   const off=[((E[0]%10000)+10000)%10000,((E[2]%10000)+10000)%10000];
@@ -5681,7 +5686,7 @@ function ocRender(){
         gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(aD);gl.vertexAttribPointer(aD,4,gl.FLOAT,false,28,12);$s.curMesh=null;
         gl.drawArrays(gl.POINTS,0,n);gl.disableVertexAttribArray(aD)}}
     /* volumetric light shafts: sunlight refracted at the surface (Snell, n=1.33) scattering in the water; strongest looking towards the sun, fading with depth */
-    {const amt=1.05*Math.exp(-camD/12)*(1-murk*.5)*adapt;if(amt>.01){const sn=[-L[0]/1.33,-L[1],-L[2]/1.33],sl=Math.hypot(...sn);
+    {const amt=.8*Math.exp(-camD/12)*(1-murk*.5)*adapt;if(amt>.01){const sn=[-L[0]/1.33,-L[1],-L[2]/1.33],sl=Math.hypot(...sn);
       useProg(G3.rays);const ru=G3.rays.u;gl.uniform3fv(ru.uR,V.x);gl.uniform3fv(ru.uU,V.y);gl.uniform3fv(ru.uF,SF.F);gl.uniform2f(ru.uTan,SF.tx,SF.ty);
       gl.uniform3fv(ru.uS,sn.map(v=>v/sl));gl.uniform3fv(ru.uLC,LC);gl.uniform1f(ru.uTf,t);gl.uniform1f(ru.uAmt,amt);
       gl.disable(gl.DEPTH_TEST);gl.blendFunc(gl.ONE,gl.ONE);gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;

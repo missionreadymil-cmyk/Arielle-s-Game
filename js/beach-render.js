@@ -1,7 +1,7 @@
 /* First Tide - beach-render.js
    Chapter 1 rendering: 2D overhead view, 3D scene build (terrain, vegetation, backdrop) and the turtle's-eye 3D renderer. */
 import { $s } from './state.js';
-import { CRABS, FIN, NEST, SHORE, SURF, TAU, WW, XMAX, XMIN, angDiff, clamp, rnd, sstep } from './config.js';
+import { CRABS, FIN, HATCH, NEST, SHORE, SURF, TAU, WW, XMAX, XMIN, angDiff, clamp, rnd, sstep } from './config.js';
 import { BOXR, G3, LEAF, ROOT, SPHL, TUBE, WHITE, addTo, bake, batch, bindMesh, ctx, deform, gl, glc, lin, loft, lookAt, mat4mul, mixc, node, normals, ortho, part, persp, prims, ring, rot3, smooth, useProg, postBegin, postEnd, turtleVision } from './engine-webgl.js';
 import { axesView, skyFrame, xrEye, xrProj } from './xr.js';
 import { birdKinds, mBird, mClaw, mCrab, mDactyl, mFish, mFlipper, mLog, mMammal, mSarg, mTurtle } from './meshes.js';
@@ -250,7 +250,7 @@ function build3D(){
 function turtle3(e,h){
   const k=($s.B.big?1.25:1)*(.4+.6*e.me),f=e.mv?Math.sin(e.ph*14):Math.sin($s.S.t*1.5+(e.seed||0))*.15;
   const N=node(e.x,h+1.45*k-(1-e.me)*3,e.y,-e.a,0,f*.04);
-  part(G3.turtle,N,0,0,0,0,0,0,k,k,k);
+  { const U = G3.obj.u; gl.uniform4f(U.uPat, 0, 0, 1, (HATCH[$s.B.species] || {}).mosaic ? 1 : 0); part(G3.turtle,N,0,0,0,0,0,0,k,k,k); gl.uniform4f(U.uPat, 0, 0, 1, 0); }
   for(const s of [-1,1]){
     const ph=s*(1.85-f*.7);part(G3.flipF,N,3*k,-.35*k,s*4.6*k,-ph,s*f*.35,-.08,k,k,k);
     const pr=s*(2.55+f*.3);part(G3.flipR,N,-6.3*k,-.5*k,s*3.4*k,-pr,0,0,k,k,k);
@@ -331,10 +331,11 @@ export function render3D(){
   const fov=1.15,as=W/Hh,V=XE?axesView(XE.x,XE.y,XE.z,eye):lookAt(eye,[eye[0]+fwd[0],eye[1]+fwd[1],eye[2]+fwd[2]],up),VP=mat4mul(XT?xrProj(XT.P,.3,1800):persp(fov,as,.3,1800),V.m);
   const SF=XT?skyFrame(V,XT.P):{F:V.z.map(v=>-v),tx:Math.tan(fov/2)*as,ty:Math.tan(fov/2)},cC=XE?-XE.z[0]:ca,cS=XE?-XE.z[2]:sa;
   const L3=night?{L:[.12,.34,.93],LC:[.34,.4,.58],sky:[.03,.045,.09],gnd:[.012,.01,.009],fog:lin($s.B.sky[1],.3),top:lin($s.B.sky[0],.22),fd:.0026,exp:3.2}
-               :{L:[.3,.5,.81],LC:[2.4,2.1,1.7],sky:[.2,.28,.45],gnd:[.1,.08,.055],fog:lin($s.B.sky[1],.8),top:lin($s.B.sky[0],.9),fd:.0006,exp:.72};
+               :{L:[.42,.24,.87],LC:[2.7,1.85,1.15],sky:[.17,.2,.32],gnd:[.11,.075,.045],fog:mixc(lin($s.B.sky[1],.8),[1.,.7,.42],.55),top:mixc(lin($s.B.sky[0],.9),[.5,.55,.7],.25),fd:.00028,exp:.8};
   const ll=Math.hypot(...L3.L);L3.L=L3.L.map(v=>v/ll);
   /* this is the hatchling's own view: turtle colour vision, dim-light vision at night */
-  const TV=turtleVision(true,night?.85:0);
+  /* with human eyes, a day on the beach is a low golden morning: everything warms a little, like dawn footage */
+  const TV0=turtleVision(true,night?.85:0),TV=TV0[0]===0&&!night?[-.06,.75,0,0]:TV0;
   G3.frame={t,wl,sy};
   /* shadow pass */
   const scx=p.x+ca*45,scz=p.y+sa*45,sc=[scx,terrH(scx,scz),scz];

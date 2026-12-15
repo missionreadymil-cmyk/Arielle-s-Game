@@ -20,8 +20,9 @@ export function parseLook(code) { const [p, c, s] = String(code || '').split('.'
 
 /* set the shader for one turtle's look (call reset after drawing it) */
 export function lookUniforms(U, L, stage, species) {
-  if (!L) { gl.uniform4f(U.uPat, 0, 0, 1, 0); return; }
-  gl.uniform4f(U.uPat, L.p, L.p ? .92 : 0, SHADES[L.s].k, 0); gl.uniform3fv(U.uPatC, lin(palette(stage, species)[L.c]));
+  const mo = stage === 0 && (HATCH[species || $s.B.species] || {}).mosaic ? 1 : 0;
+  if (!L) { gl.uniform4f(U.uPat, 0, 0, 1, mo); return; }
+  gl.uniform4f(U.uPat, L.p, L.p ? .92 : 0, SHADES[L.s].k, mo); gl.uniform3fv(U.uPatC, lin(palette(stage, species)[L.c]));
 }
 export function lookReset(U) { gl.uniform4f(U.uPat, 0, 0, 1, 0); }
 

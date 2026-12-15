@@ -19,7 +19,7 @@ export function mTurtle(H){H=H||HATCH[$s.B.species]||HATCH['Green turtle'];
     return [sx,sy,sz]}),{col:(x,y,z)=>{if(y<-.3)return H.mottle&&ihash(Math.floor(x*1.3+20),Math.floor(z*1.3+20))>.55?pale:plast;const r=Math.hypot(x/(big?10:9),z/7.4);
       if(big&&y>.2&&ihash(Math.floor(x*2.2+40),Math.floor(z*2.2+40))>.94)return mixc(shell,rimc,.6);
       if(sun){const a=Math.atan2(z,x),w=Math.sin(a*26+Math.sin(r*9)*2)*.5+.5;return r>.93?mixc(shell,sun,.4):mixc(shell,sun,w*w*.55*(.4+.6*r))}
-      return r>.93&&!big?mixc(shell,rimc,.75):shell},mat:1});
+      return r>(H.mosaic?.965:.93)&&!big?mixc(shell,rimc,H.mosaic?.85:.75):shell},mat:1});
   addTo(bt,loft([ring(6,-.4,0,2.1,2.7),ring(8.2,0,0,2.2,2.5),ring(9.3,.2,0,2.4,2.5)],12,false),{col:(x,y)=>y<-.6?pale:skin,mat:2});
   if(sun)for(let i=0;i<14;i++){const a=rnd(-1.2,1.2);addTo(bt,SPHL,{t:[11.5+rnd(-1.5,2),1.6+rnd(-.4,.6),Math.sin(a)*2.4],s:[.6,.15,.5],col:mixc(skin,lin('#e8d890'),.6),mat:0})}
   addTo(bt,deform(SPH0,(x,y,z)=>{const f=Math.max(0,x),b=Math.max(0,x-.55);return [3.9*x+b*.6,(2.7-.75*f)*y-(y<0?.2*f:0)-b*b*.8,(3.2-1.3*f*f)*z]}),{t:[10.6,.55,0],col:(x,y)=>x>3.2?beak:y<-1.1?pale:skin,mat:2});
@@ -34,7 +34,7 @@ export function mTurtle(H){H=H||HATCH[$s.B.species]||HATCH['Green turtle'];
 export function mFlipper(L,W,H){H=H||HATCH[$s.B.species]||HATCH['Green turtle'];
   const bt=batch(),skin=lin(H.skin),edge=lin(H.edge),big=!!H.big;
   const wAt=t=>W*Math.sin(Math.PI*Math.min(1,.2+t*.85))*(1-.35*t);
-  addTo(bt,deform(SPH0,(x,y,z)=>{const t=(x+1)/2;return [t*L,y*.6*(1-.6*t)-t*t*.7,z*wAt(t)+t*t*W*.55]}),{col:(x,y,z)=>{const t=x/L,e=(z-t*t*W*.55)/(wAt(t)||1);return e<-.6?mixc(skin,edge,.85):H.sun&&ihash(Math.floor(x*1.5),Math.floor(z*1.5))>.6?mixc(skin,lin(H.sun),.5):skin},mat:2});
+  addTo(bt,deform(SPH0,(x,y,z)=>{const t=(x+1)/2;return [t*L,y*.6*(1-.6*t)-t*t*.7,z*wAt(t)+t*t*W*.55]}),{col:(x,y,z)=>{const t=x/L,e=(z-t*t*W*.55)/(wAt(t)||1);return e<(H.mosaic?-.8:-.6)?mixc(skin,edge,.85):H.sun&&ihash(Math.floor(x*1.5),Math.floor(z*1.5))>.6?mixc(skin,lin(H.sun),.5):skin},mat:2});
   if(!big)for(const tt of [.32,.5]){const zz=wAt(tt)+tt*tt*W*.55;addTo(bt,loft([ring(tt*L,-tt*tt*.7,zz-.15,.22),ring(tt*L+.5,-tt*tt*.7-.05,zz+.55,.03)],5,false),{col:lin('#d9d2bd'),mat:0})}
   return bake(bt);
 }

@@ -18,5 +18,5 @@ export const $s = {
 };
 
 /* 'turtle' or 'human' eyes, remembered between visits */
-let eyes0='turtle';try{eyes0=localStorage.getItem('ft_eyes')||'turtle'}catch(e){}
+let eyes0='human';try{eyes0=localStorage.getItem('ft_eyes')||'human'}catch(e){}
 $s.eyes=eyes0;
