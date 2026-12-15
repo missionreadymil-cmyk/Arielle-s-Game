@@ -105,7 +105,7 @@ export function glInit(){
     return {p,u,aP:gl.getAttribLocation(p,'aP'),aN:gl.getAttribLocation(p,'aN'),aC:gl.getAttribLocation(p,'aC'),aM:gl.getAttribLocation(p,'aM'),aUV:gl.getAttribLocation(p,'aUV')}}
   G3.obj=prog(`attribute vec3 aP,aN,aC;attribute float aM;attribute vec2 aUV;uniform mat4 uVP,uM;uniform mat3 uNM;uniform float uTv;uniform vec2 uOffv;varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;
     void main(){vec4 w=uM*vec4(aP,1.);float amp=0.;if(aM>18.5&&aM<19.95)amp=(aM-19.)*66.;else if(aM>43.5&&aM<60.){float f=aM-floor(aM+.5);if(f>.002)amp=pow(f/.45,1.5)*200.;}if(amp>0.){vec2 q=w.xz+uOffv;float ph=dot(q,vec2(.0021,.0013)),s1=sin(uTv*.82-ph*6.2832),s2=sin(uTv*1.97+q.x*.011+q.y*.007),s3=cos(uTv*1.31+q.y*.009-q.x*.004);vec2 D=vec2(.8,.6),Dp=vec2(-.6,.8);vec2 d=amp*(D*(.78*s1+.22)+Dp*.3*s3)+amp*.16*vec2(s2,-s2*.6);w.xz+=d;w.y-=dot(d,d)/(8.*amp+20.);}vW=w.xyz;vN=uNM*aN;vO=aP;vC=aC;vM=aM;vUV=aUV;gl_Position=uVP*w;}`,
-    HP+`varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;uniform sampler2D uTex;uniform float uUseTex;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg,uSandA;uniform vec3 uSandC;uniform vec4 uPat;uniform vec3 uPatC;uniform vec2 uOff;${COMMON}${LIGHT}
+    HP+`varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;uniform sampler2D uTex;uniform float uUseTex;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg,uSandA,uRim;uniform vec3 uSandC;uniform vec4 uPat;uniform vec3 uPatC;uniform vec2 uOff;${COMMON}${LIGHT}
     /* player shell designs: x pattern, y strength, z shell shade */
     vec3 cellv(vec2 x){vec2 n=floor(x),f=fract(x),mr=vec2(8.);float h=0.,md=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),o=hash2(n+g)*.7+.15,r=g+o-f;float d=dot(r,r);if(d<md){md=d;mr=r;h=hash(n+g);}}return vec3(mr,h);}
     float dot2(vec2 v){return dot(v,v);}
@@ -149,9 +149,9 @@ export function glInit(){
         else{float ax=o.x/9.,az=o.z/7.4;float d2=min(abs(az),min(fract((ax+.8)/.3),1.-fract((ax+.8)/.3))*.3);col*=mix(.7,1.,smoothstep(0.,.02,d2));}
         if(uSpecies>.5){float rz=abs(fract(o.z*.47+.5)-.5),ridge=smoothstep(.1,0.,rz)*step(-.2,o.y),dt=smoothstep(.28,.1,abs(fract(o.x*.75)-.5));col=mix(vC*uTint*(.85+.3*noise(o.xz*3.)),vec3(.8,.79,.75),ridge*(.45+.55*dt));}
         spec=(uPat.w>.5?.22:.55)*(1.-uAlg*.7);rough=uPat.w>.5?80.:40.;gFr=uPat.w>.5?.18:.3;
-        if(uSandA>0.){float sg=hash(floor(o.xz*9.+o.y*7.)),pt=smoothstep(.3,.7,noise(o.xz*.9+o.y*.7));if(sg>1.-uSandA*.5*pt){col=uSandC*(.75+.5*hash(floor(o.xz*9.)+3.));spec=.05;}}}
+        if(uSandA>0.){float sg=hash(floor(o.xz*26.+o.y*21.)),pt=smoothstep(.35,.75,noise(o.xz*.9+o.y*.7));if(sg>1.-uSandA*.4*pt){col=uSandC*(.55+.4*hash(floor(o.xz*26.)+3.));spec=.05;}}}
       else if(m<2.5){vec3 vr=voronoi(o.xz*1.7+o.y*.9);if(uPat.w>.5){col*=.86+.28*vr.z;col=mix(col,vec3(.36,.35,.33),(1.-smoothstep(.02,.13,vr.y))*.7);}else col*=mix(.6,1.,smoothstep(0.,.14,vr.y))*(.86+.28*vr.z);spec=.3;rough=30.;gFr=.4;
-        if(uSandA>0.){float sg=hash(floor(o.xz*11.+o.y*9.)),pt=smoothstep(.3,.7,noise(o.xz*1.1+o.y*.9));if(sg>1.-uSandA*.6*pt){col=uSandC*(.75+.5*hash(floor(o.xz*11.)+5.));spec=.05;}}}
+        if(uSandA>0.){float sg=hash(floor(o.xz*30.+o.y*25.)),pt=smoothstep(.35,.75,noise(o.xz*1.1+o.y*.9));if(sg>1.-uSandA*.5*pt){col=uSandC*(.55+.4*hash(floor(o.xz*30.)+5.));spec=.05;}}}
       else if(m<3.5){float s=noise(o.xz*2.2)*.5+noise(o.xz*7.)*.3+noise(o.xy*11.)*.2;col*=.74+.45*s;spec=.4;rough=30.;sss=.7;}
       else if(m<4.5){float f=noise(vec2(o.x*1.5,(o.y+o.z)*16.))*.55+noise(vec2(o.x*6.,(o.y-o.z)*40.))*.45;col*=.62+.65*f;spec=.07;rough=8.;sss=.3;}
       else if(m<5.5){float g=noise(vec2(o.x*.35,(o.y+o.z)*7.))*.6+noise(o.xy*2.)*.4;float gr=noise(vec2(o.x*.08,atan(o.z,o.y)*9.));col*=(.7+.45*g)*(.85+.3*gr);spec=.1;rough=12.;}
@@ -215,6 +215,8 @@ export function glInit(){
       else if(m>38.5&&m<39.5){em=1.;}
       else{em=uNight*.9;col=mix(col,vec3(.8,1.,.45)*3.,uNight);spec=2.;rough=120.;}
       float sh=shadowAt(vW);vec3 c=shade(col,n,spec,rough,sss,sh);
+      /* low sun behind a hatchling: its outline catches the light, and thin flipper edges and grains glow (backlit, like golden-hour photos) */
+      if(uRim>0.){float back=pow(max(dot(-v,uL),0.),2.),edge=pow(1.-max(dot(n,v),0.),7.);c+=uLC*(edge*back*(m<1.5?.5:1.)+(m>1.5&&m<2.5?back*edge*.0+back*.06:0.))*uRim;}
       if(uUnder>.5){float dpL=max(uSurf-vW.y,0.),dR=realD(dpL);
         if(dR<40.){vec2 sp=(vW.xz+uOff)+uL.xz/max(uL.y,.25)*dpL;
           vec2 q1=sp*.0105+vec2(uTf*.055,uTf*.034),q2=sp*.0152+vec2(-uTf*.047,uTf*.061);
@@ -332,7 +334,7 @@ export function postInit(){if(G3.post!==undefined)return G3.post;G3.post=null;
   const VS='attribute vec3 aP;varying vec2 vU;void main(){vU=aP.xy*.5+.5;gl_Position=vec4(aP.xy,0.,1.);}';
   const LIN='uniform sampler2D uD;uniform vec2 uNF,uFoc;float dist(vec2 u){float z=texture2D(uD,u).r*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}float coc(vec2 u){return smoothstep(uFoc.x,uFoc.y,dist(u));}';
   const blur=G3.prog(VS,G3.HP+`varying vec2 vU;uniform sampler2D uC;uniform vec2 uStep;${LIN}
-    void main(){vec3 s=vec3(0.);float W=0.;for(int i=-4;i<=4;i++){vec2 u=vU+uStep*float(i);float w=exp(-float(i*i)/8.)*(coc(u)+.02);s+=texture2D(uC,u).rgb*w;W+=w;}gl_FragColor=vec4(s/W,1.);}`);
+    void main(){vec3 s=vec3(0.);float W=0.;for(int i=-8;i<=8;i++){vec2 u=vU+uStep*float(i)*.5;float w=exp(-float(i*i)/32.)*(coc(u)+.02);s+=texture2D(uC,u).rgb*w;W+=w;}gl_FragColor=vec4(s/W,1.);}`);
   const comp=G3.prog(VS,G3.HP+`varying vec2 vU;uniform sampler2D uC,uB;${LIN}
     void main(){float k=coc(vU);vec3 a=texture2D(uC,vU).rgb,b=texture2D(uB,vU).rgb;gl_FragColor=vec4(mix(a,b,min(1.,k*1.15)),1.);}`);
   const tex=(f,t)=>{const x=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,x);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,f);
