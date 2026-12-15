@@ -58,27 +58,32 @@ function headRow(y){
 }
 function buildHead(b,L,C,skin,hair){
 
-  const male=!L.female,tech=L.id==='tech',crew=!!L.sunhat,st=L.hairStyle||'short';
+  const arielle=L.id==='arielle',male=!L.female,tech=L.id==='tech',crew=!!L.sunhat,st=L.hairStyle||'short';
   const bell=(x,w)=>Math.exp(-x*x/(w*w));
   const profile=y=>{
     const [w,x,back]=headRow(y);
     const jaw=1-sm(-7,-1,y);
+    if(arielle){
+      const width=.989+.025*bell(y+1.62,3.7)-.074*(1-sm(-9,-4,y));
+      return [w*width,x-.38*jaw+.21*bell(y+8.92,1.16),back];
+    }
     return [w*(male?1.06+.105*jaw:tech?1.012-.045*jaw:crew?1.075+.05*jaw:.985),x,back];
   };
   function surface(y,z,row=profile(y)){
     const [w,x,back]=row,mid=(x+back)*.5;
     const k=Math.abs(z)/w,front=Math.sqrt(Math.max(0,1-k*k));
-    const a=Math.abs(z),eye=a-3.14;
+    const a=Math.abs(z),eye=a-(arielle?3.04:3.14);
     const base=mid+(x-mid)*Math.pow(front,1-.38*sm(-10,-5,y)*(1-sm(4,10,y)));
-    const bridge=(male?1.61:tech?.77:crew?.86:1.12)*bell(z,.91)*bell(y+1.36,2.48);
-    const tip=(crew?1.21:1.34)*bell(z,crew?1.16:1.01)*bell(y+2.78,1.03);
-    const ala=.84*bell(a-1.07,.52)*bell(y+3.18,.53)-.21*bell(y+3.71,.19)*bell(a-.82,.6);
-    const socket=-.69*bell(eye,1.95)*bell(y-.34,1.15)+.59*bell(eye,1.21)*bell(y-.06,.69);
+    const bridge=(male?1.61:tech?.77:crew?.86:arielle?.82:1.12)*bell(z,.91)*bell(y+1.36,2.48);
+    const tip=(arielle?1.17:crew?1.21:1.34)*bell(z,crew?1.16:1.01)*bell(y+(arielle?2.94:2.78),arielle?.87:1.03);
+    const ala=(arielle?.62:.84)*bell(a-(arielle?.99:1.07),.52)*bell(y+3.18,.53)-.21*bell(y+3.71,.19)*bell(a-.82,.6);
+    const socket=-(arielle?.54:.69)*bell(eye,1.95)*bell(y-.34,1.15)+(arielle?.69:.59)*bell(eye,1.21)*bell(y-.06,arielle?.87:.69);
     const brow=(male?.66:tech?.31:.38)*bell(eye,2.28)*bell(y-1.61,.58);
-    const cheek=(tech?.97:crew?.94:male?.45:.68)*bell(a-3.94,1.93)*bell(y+1.98,1.67);
+    const cheek=(tech?.97:crew?.94:male?.45:arielle?.74:.68)*bell(a-3.94,arielle?2.4:1.93)*bell(y+1.98,arielle?2.28:1.67);
     const mouth=.31*bell(z,2.2)*bell(y+5.34,1.1)+.26*bell(z,1.75)*(bell(y+5.31,.27)+bell(y+5.91,.32))-.12*bell(z,.31)*bell(y+4.45,.52)
       -.14*bell(a-2.42,.41)*bell(y+5.4,.64)-.19*bell(z,1.52)*bell(y+6.64,.42);
-    return base+sm(.04,.6,front)*(bridge+tip+ala+socket+brow+cheek+mouth);
+    const lips=arielle?.18*bell(z,2.11)*(bell(y+5.19,.38)+bell(y+5.91,.44)):0;
+    return base+sm(.04,.6,front)*(bridge+tip+ala+socket+brow+cheek+mouth+lips);
   }
   const blush=C(L.blush||'#b36a55');
   addTo(b,deform(unitSphere(84,100),(x,v,z)=>{
@@ -89,8 +94,8 @@ function buildHead(b,L,C,skin,hair){
     return [Math.cos(a)>0?surface(y,side,row):(face+back)*.5+(face-back)*.5*Math.cos(a),y,side];
   }),{mat:male?65:crew?64:tech?63:61,col:(x,y,z)=>{
     const front=sm(2,6,x),a=Math.abs(z);
-    const rosy=front*(.39*bell(a-4.38,1.79)*bell(y+2.53,1.82)+.19*bell(z,1.5)*bell(y+3,.92));
-    const shade=1-front*(.29*bell(a-3.14,1.85)*bell(y-.6,1.18)+.24*bell(y+3.76,.36)*bell(z,1.56)
+    const rosy=front*((arielle?.42:.39)*bell(a-4.38,arielle?2.3:1.79)*bell(y+2.53,1.82)+.19*bell(z,1.5)*bell(y+3,.92));
+    const shade=1-front*((arielle?.21:.29)*bell(a-3.14,1.85)*bell(y-.6,1.18)+.24*bell(y+3.76,.36)*bell(z,1.56)
       +.12*bell(y+6.61,.48)*bell(z,1.56))-.15*sm(4.6,7,y);
     const beard=male?sm(2.55,5.2,a)*sm(1,5,-y)*.44+sm(5.82,8.52,-y)*.52:0;
     return skin.map((v,i)=>lerp(v,blush[i],rosy)*shade*(1-beard*.77));
@@ -107,20 +112,23 @@ function buildHead(b,L,C,skin,hair){
     if(!male)sphere(b,[-.41,-3.15,sd*7.41],[.29,.27,.26],C('#dfbd88'),STEEL);
   }
   // A swept, asymmetric part. Each lock is rooted in the same scalp mesh.
-  const parting=tech?.46:crew?-.21:-.39;
+  const parting=arielle?-.49:tech?.46:crew?-.21:-.39;
   const scalp=(a,t,lift=0)=>{
     const c=Math.cos(a),front=sm(-.25,.92,c);
-    const hairline=lerp(-5.47,1.7,sm(-.81,.1,c))+front*(4.75+.55*Math.sin(3*a+.65)+.4*bell(a-parting,.13));
+    const hairline=arielle
+      ? lerp(-5.6,1.4,sm(-.84,.09,c))+front*(4.49+.97*bell(a-parting,.53)-.42*Math.sin(2.8*a))
+      : lerp(-5.47,1.7,sm(-.81,.1,c))+front*(4.75+.55*Math.sin(3*a+.65)+.4*bell(a-parting,.13));
     const h=lerp(hairline,12.12,Math.sin(t*Math.PI*.5));
     const row=profile(h),z=row[0]*Math.sin(a);
     const x=c>0?surface(h,z,row):(row[1]+row[2])*.5+(row[1]-row[2])*.5*c;
     const loose=st==='short'?.45:1;
-    const vol=loose*(1.12+.37*Math.sin(a*3+.5)+.11*Math.cos(a*21+t*4)-.46*bell(a-parting,.052));
+    const vol=arielle?1.08+.176*Math.sin(4*a+t*4)+.045*Math.cos(a*18+t*9)-.46*bell(a-parting,.083):loose*(1.12+.37*Math.sin(a*3+.5)+.11*Math.cos(a*21+t*4)-.46*bell(a-parting,.052));
     const r=(lerp(-.22,vol,sm(0,.095,t))+lift)*Math.cos(t*Math.PI*.5);
     return [x+c*r-.55*t,h+1.13*t+lift*t,z+Math.sin(a)*r];
   };
-  addTo(b,deform(unitSphere(29,88),(x,y,z)=>scalp(Math.atan2(z,x),Math.asin(clamp(y,-1,1))/Math.PI+.5)),{col:hair,mat:HAIR});
+  addTo(b,deform(unitSphere(arielle?40:29,arielle?112:88),(x,y,z)=>scalp(Math.atan2(z,x),Math.asin(clamp(y,-1,1))/Math.PI+.5)),{col:hair,mat:arielle?67:HAIR});
   for(const sd of [-1,1]){
+    if(arielle)continue;
     for(let j=0;j<(male?4:11);j++){
       const start=parting+sd*(.024+j*.097);
       const color=hair.map(v=>v*(.77+.61*Math.cos(j*4.31)**2));
@@ -135,6 +143,48 @@ function buildHead(b,L,C,skin,hair){
       const s=sd*((crew||male?6.82:6.39)+j*.14);
       tube(b,[[3.1,5.6,s-.9*sd,.39],[2.5,3.8,s,.43],[1.7,1.9,s+.36*sd,.38],
         [1.08,.45,s+.47*sd,.23],[1.33,-1.36+j*.42,s+.31*sd,.035]],hair,HAIR,9);
+    }
+  }
+  if(arielle){
+    // Part on one side, with one temple swept behind the ear. The other
+    // side has a soft face-framing lock that clears the collar when she nods.
+    // Keep the cross-section horizontal through the curve to avoid twisting.
+    const lock=(curve,color)=>{
+      const rings=curve.map((p,i)=>ring(0,-i,0,p[3],p[4]));
+      addTo(b,deform(loft(rings,14,true),(x,y,z)=>{
+        const p=curve[Math.round(-y)];
+        return [p[0]+x,p[1],p[2]+z];
+      }),{col:color,mat:66});
+    };
+    const swept=[[3.14,9.36,-2.69,.29,.26],[4.37,8.7,-3.56,1.09,.89],[5.47,7.81,-4.17,1.46,1.06],
+      [5.92,6.41,-4.91,1.49,1.01],[5.66,5.04,-5.61,1.53,1.0],
+      [5.02,3.6,-6.12,1.61,.97],[4.59,2.04,-6.47,1.55,.94],
+      [4.25,.16,-6.75,1.47,.83],[4.29,-1.92,-6.94,1.31,.72],
+      [4.51,-3.94,-7.05,1.06,.58],[4.6,-5.87,-6.93,.77,.44],
+      [4.49,-7.48,-6.51,.49,.31],[4.17,-9.16,-6.03,.27,.15],
+      [3.81,-10.25,-5.78,.044,.033]];
+    // Layer the temple back into the gathered hair.
+    lock([[3.84,8.71,-3.8,.65,.66],[4.45,7.7,-4.85,1.52,1.26],
+      [4.36,6.12,-5.81,2.14,1.28],[3.47,4.41,-6.28,2.38,1.46],
+      [2.59,2.34,-6.74,2.52,1.36],[2.27,.18,-7.08,2.31,1.12],
+      [2.6,-2.26,-7.14,1.89,.84],[2.82,-4.1,-6.98,1.41,.72],
+      [3.02,-6.24,-6.66,.85,.5],[3.43,-8.32,-6.31,.46,.31],
+      [3.92,-9.67,-6.14,.057,.048]],hair);
+    lock(swept,hair);
+    for(let j=0;j<6;j++){
+      const a=-1.7+.33*j;
+      lock(swept.map(([x,y,z,rx,rz],i)=>{
+        const k=i/(swept.length-1),theta=a+.21*Math.sin(k*5+j*.5);
+        const w=.026+.038*Math.sin(k*Math.PI);
+        return [x+rx*Math.cos(theta),y+k*k*(j%3-.5),z+rz*Math.sin(theta),w,w*.7];
+      }),hair.map(v=>v*(j%3===0?1.87:j%3===1?.68:1.27)));
+    }
+    lock([[3.8,5.9,5.5,1.1,.62],[3.06,4.3,6.43,1.19,.78],[2.2,2.7,6.94,.98,.58],
+      [1.27,1.4,7.25,.57,.36],[1.39,-.22,7.14,.27,.16],[1.73,-1.85,6.94,.044,.043]],hair);
+    for(const sd of [-1,1]){
+      lock([[-3,4,sd*6.2,2,.91],[-3.11,2,sd*6.7,1.61,.96],[-3.4,-.5,sd*6.9,1.21,.83],
+        [-3.8,-3,sd*6.86,1.05,.68],[-4.1,-5,sd*6.4,.83,.54],[-4.1,-7.7,sd*5.78,.43,.31],
+        [-3.78,-9.6,sd*5.56,.08,.045]],hair);
     }
   }
   if (st === 'long') {
@@ -230,6 +280,12 @@ function personMeshes(L) {
       const bx = F ? 14.06 : 13.1, by = 47.5;
       addTo(b, BOXR, { t: [bx - .2, by, -7], s: [.5, 3.6, 11], col: C('#f8f8f4'), mat: CLOTH });
       addTo(b, BOXR, { t: [bx - .3, by + 2.6, -7], s: [.7, 1.8, 1.4], col: C('#c8ccd0'), mat: STEEL });
+      if(L.id==='arielle'){
+        // Small gold heart on the clip above the name card.
+        const gold=C('#edbd6f');
+        for(const side of [-1,1])sphere(b,[bx+.17,by+2.79,-7+side*.31],[.19,.51,.48],gold,STEEL);
+        tube(b,[[bx+.17,by+2.65,-7,.73,.18],[bx+.17,by+1.99,-7,.055,.04]],gold,STEEL,12);
+      }
       if (typeof L.badge === 'string') badgeText(b, L.badge, bx + .12, by - .1, -7, .16, C('#1c2430'));
     }
     if (L.steth) { /* stethoscope around the neck */
@@ -437,12 +493,15 @@ function drawPerson(R, base, look, pose, t) {
   if (HM) bp(HM.meshes, head, 0, 0, 0);
   else {
     const clock=t||OCN.t,phase=(clock+look.ph*1.9+1.68)%3.74;
-    const open=1-sm(0,.074,phase)*(1-sm(.074,.205,phase));
+    const blink=sm(0,.074,phase)*(1-sm(.074,.205,phase));
+    const glanceDown=look.id==='arielle'?sm(8.24,8.32,clock)*(1-sm(8.32,8.44,clock)):0;
+    const open=1-Math.max(blink,glanceDown);
     const focus=look.id==='arielle'?sm(7.75,8.85,clock)*(1-sm(11.63,12,clock)):0;
     const follow=sm(9.65,11.46,clock)*Math.PI*3;
-    const glance=.054*Math.sin(clock*2.1+look.ph)+focus*(.051+.084*Math.sin(follow));
+    const greeting=look.id==='arielle'?sm(7.6,7.88,clock)*(1-sm(8.12,8.45,clock)):0;
+    const glance=.054*Math.sin(clock*2.1+look.ph)+focus*(.051+.084*Math.sin(follow))-.17*greeting;
     gl.uniform4f(G3.obj.u.uFace,open*(.93-.13*focus),glance,
-      -.018-.117*focus,.045*Math.sin(clock*1.74+look.ph)-.1*focus);
+      -.018-.19*focus+.081*greeting,.045*Math.sin(clock*1.74+look.ph)-.1*focus);
     bp(M.head,head);
   }
   for (const sd of [-1, 1]) {
@@ -460,7 +519,7 @@ const CREW = { /* volunteer rescue crew and hospital staff */
   driver: { skin: '#c8946a', shirt: '#eceae2', pants: '#2e3a4a', hair: '#3a2a1e', cap: '#24507a', pfd: '#e2521c', glasses: 1, long: 1, ph: 1.1 },
   rescuer: { skin: '#8a5a3c', shirt: '#2a8792', pants: '#3a3e46', hair: '#1e1a18', hairStyle: 'pony', sunhat: '#d8cfb4', pfd: '#d8441a', long: 1, ph: 2.3, lips: '#7a4a3a', female: 1 },
   /* Dr. Arielle, the hospital vet: fair skin, brown eyes, long brown hair in a low ponytail, teal scrubs and a name badge */
-  arielle: { id: 'arielle', female: 1, skin: '#bf8d70', blush: '#bb7663', eyes: '#5a3820', hair: '#4a2d1c', hairStyle: 'long', shirt: '#2c7a76', pants: '#2c7a76', vneck: 1, pocket: 1, cargo: 1, 
+  arielle: { id: 'arielle', female: 1, skin: '#d69b83', blush: '#d6766c', eyes: '#432820', hair: '#4a3329', hairStyle: 'long', shirt: '#2c7a76', pants: '#2c7a76', vneck: 1, pocket: 1, cargo: 1,
     badge: 'DR. ARIELLE', gloves: '#5b8fe2', shoes: '#5a5e64', lips: '#a95b54', ph: .4 },
   /* her colleague: navy scrubs, dark hair in a bun, clipboard and pen, a watch */
   get techClip() { return { ...CREW.tech, hold: 'clip', itemLeft: 1, pen: 1 }; }, get techFish() { return { ...CREW.tech, hold: 'fish' }; },
@@ -704,9 +763,9 @@ function rescueCam() {
     const O=C.hosp, at=(x,y,z)=>[O.x+x,O.y+y,O.z+z];
     if(t<9.32){
       const wide=sm(42,145,P.size);
-      const push=sm(7.98,9.32,t), dist=wide*66;
-      return look(at(-228+17*push+dist,148+37*push+wide*87,-9+101*push+wide*92),
-                  at(-250,152-44*push,-51+36*push));
+      const push=sm(8.08,9.32,t), dist=wide*66;
+      return look(at(-239+28*push+dist,156+29*push+wide*87,-10+102*push+wide*92),
+                  at(-250,156-48*push,-51+36*push));
     }
     if(t<12){
       const k=sm(9.32,12,t),d=19+P.size*1.32;
@@ -752,7 +811,7 @@ function rescueDraw(R, E, under) {
       };
       drawPerson(R,child(n,-250,0,-center,-Math.PI/2),CREW.arielle,{
         bend:.17+(.49-.18*sm(78,155,size))*reach-.12*ease,turn:.04*Math.sin(arc),hands,
-        nod:-.38-.13*reach+.06*Math.sin(arc),look:.13*(1-reach)+.055*Math.sin(arc)
+        nod:-.095-.415*sm(7.98,9.22,t)+.055*Math.sin(arc),look:.09*(1-reach)+.055*Math.sin(arc)
       },t);
       drawPerson(R,child(n,-370,0,-18,-.08),CREW.tech,{
         bend:.21,nod:-.31-.10*reach,look:.03+.10*reach,

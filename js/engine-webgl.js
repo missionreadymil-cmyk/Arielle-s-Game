@@ -262,6 +262,25 @@ export function glInit(){
       else if(m>50.5&&m<51.5){float e=noise(vec2(o.x+o.z,o.y*.35)*.9);col*=.84+.22*noise(vec2(o.x*3.+o.z*3.,o.y*.25));col=mix(col,vec3(.42,.38,.26),smoothstep(.72,.9,e)*.45);sss=1.;spec=.45;rough=40.;}
       else if(m>51.5&&m<52.5){col*=(.74+.36*noise(o.xz*.12+o.y*.1))*(.9+.14*sin(o.y*.9+o.x*.4));sss=.95;spec=.7;rough=50.;}
       else if(m>52.5&&m<53.5){col*=.82+.25*noise(o.xz*.6+o.y*.6);float gl=noise(o.xz*2.2+o.y*1.7);col=mix(col,col*1.6+.05,smoothstep(.7,.85,gl)*.5);spec=.9;rough=60.;}
+      else if(m>66.5&&m<67.5){
+        // Curved strand coordinates follow the side part over the crown.
+        float phi=atan(o.z,o.x+1.);
+        float sweep=length(vec2(o.x*.91,o.z))+.4*sin(phi*3.);
+        float v=o.y+.17*sweep+.81*sin(2.*phi-.62);
+        vec2 strand=vec2(v+.23*noise(vec2(v*.65,phi*2.)),phi);
+        float locks=noise(strand*vec2(.86,1.9));
+        float fibre=noise(strand*vec2(9.,4.));
+        float light=pow(smoothstep(.25,.98,locks),2.);
+        col*=vec3(.64+.9*locks+.48*light)*(.72+.53*fibre);
+        col+=vec3(.022,.014,.008)*light;
+        spec=.054+.086*fibre;rough=37.;
+      }
+      else if(m>65.5&&m<66.5){
+        vec2 p=vec2(o.z+.67*o.x+.13*sin(o.y*.62),o.y);
+        float fibres=noise(p*vec2(15.,.41));
+        col*=(.68+.5*noise(p*vec2(3.1,.15)))*(.74+.53*fibres);
+        spec=.043+.105*fibres;rough=29.;
+      }
       else if(m>61.5&&m<62.5){
         // The scrub collar meets the neck along a continuous V.
         float neck=step(0.,o.x)*smoothstep(-.09,.09,o.y-50.8-abs(o.z)*1.64)*(1.-smoothstep(5.65,6.19,abs(o.z)));
@@ -275,39 +294,48 @@ export function glInit(){
         float a=abs(o.z),y=o.y;
         if(o.x>3.6){
           float driver=step(64.5,m),crew=1.-step(.4,abs(m-64.)),tech=1.-step(.4,abs(m-63.));
-          float center=3.14+.18*crew-.12*tech;
-          float t=(a-center)/(1.52+.08*crew-.09*tech),q=max(0.,1.-t*t),inside=1.-smoothstep(.94,1.05,abs(t));
+          float arielle=1.-step(61.5,m);
+          float center=3.14+.18*crew-.12*tech-.10*arielle;
+          float t=(a-center)/(1.52+.08*crew-.09*tech+.045*arielle),q=max(0.,1.-t*t),inside=1.-smoothstep(.94,1.05,abs(t));
           float base=.015+(.08+.106*tech-.04*crew)*t;
-          float lower=base-.38*q,upper=lower+uFace.x*.97*q*(1.-.14*t);
+          float lower=base-(.38+.139*arielle)*q,upper=lower+uFace.x*(.97+.31*arielle)*q*(1.-.14*t);
           float crease=upper+.32*q+.06;
           col*=1.-.21*inside*(1.-smoothstep(.012,.104,abs(y-crease)));
           col*=1.-.12*inside*(1.-smoothstep(.01,.18,abs(y-lower+.22)));
+          float lid=inside*(1.-smoothstep(.04,.53,abs(y-upper)));
+          col*=1.-.19*arielle*lid;
           float white=inside*smoothstep(lower-.035,lower+.052,y)*(1.-smoothstep(upper-.072,upper+.012,y));
           vec2 gaze=vec2(a-center+.04-sign(o.z)*uFace.y,y-.085-uFace.z);
-          float rad=length(gaze);
-          vec3 eye=vec3(.48,.42,.38)*(.52+.48*smoothstep(0.,.4,upper-y));
+          float rad=length(gaze)*(1.-.075*arielle);
+          vec3 eye=vec3(.48,.42,.38)*(1.-.17*arielle)*(.52+.48*smoothstep(0.,.4,upper-y));
           vec3 iris=mix(vec3(.038,.014,.007),vec3(.24,.105,.038),smoothstep(.17,.54,rad));
+          iris*=mix(vec3(1.),vec3(.53,.47,.58),arielle);
           iris*=.54+.44*smoothstep(-.25,.41,-gaze.y)+.13*sin(atan(gaze.y,gaze.x+.0001)*28.);
           iris*=1.-.66*smoothstep(.48,.63,rad);
-          iris=mix(vec3(.006,.004,.004),iris,smoothstep(.25,.295,rad));
+          iris=mix(vec3(.006,.004,.004),iris,smoothstep(.25+.043*arielle,.295+.043*arielle,rad));
           eye=mix(iris,eye,smoothstep(.585,.64,rad));
           eye+=vec3(1.5)*(1.-smoothstep(.055,.13,length(gaze-vec2(-.18*sign(o.z),.19))));
           col=mix(col,eye,white);
+          col*=1.-.23*arielle*inside*(1.-smoothstep(.04,.37,abs(y-upper)));
           float lash=inside*(1.-smoothstep(.018,.107,abs(y-upper)));
           col=mix(col,vec3(.027,.011,.008),lash*.93);
-          float b=(a-3.45)/2.21,arch=1.91+.15*tech-.15*crew+(.31+.12*tech)*cos(b*2.32)-.12*b+uFace.w;
-          float width=.054+.082*driver+.223*max(0.,1.-b*b)*(.9-.45*b);
+          float b=(a-3.45)/2.21,arch=1.91+.17*arielle+.15*tech-.15*crew+(.31+.12*tech)*cos(b*2.32)-.12*b+.08*b*arielle+uFace.w;
+          float width=.054+.082*driver+(.223-.051*arielle)*max(0.,1.-b*b)*(.9-.45*b);
           float brow=(1.-smoothstep(.84,1.04,abs(b)))*(1.-smoothstep(width*.51,width+.064,abs(y-arch)));
           col=mix(col,vec3(.039,.017,.009),brow*(.65+.29*noise(o.zy*8.)));
           float nostril=length(vec2((a-.83)*2.74,(y+3.46-(a-.83)*.18)*7.6));
           col*=.19+.81*smoothstep(.35,1.28,nostril);
-          float u=a/(2.46+.24*driver+.16*crew-.19*tech),lip=max(0.,1.-u*u);
-          float seam=-5.58+(.36-.2*driver+.08*tech)*u*u-.044*cos(u*7.);
-          float top=seam+lip*(.39+.14*exp(-pow(abs(u-.29)*6.,2.)));
-          float bottom=seam-lip*.52;
+          float u=a/(2.46+.28*arielle+.24*driver+.16*crew-.19*tech),lip=max(0.,1.-u*u);
+          float seam=-5.58+(.36+.014*arielle-.2*driver+.08*tech)*u*u-.044*cos(u*7.);
+          float top=seam+lip*(.39+.083*arielle+(.14+.094*arielle)*exp(-pow(abs(u-.29)*6.,2.)));
+          float bottom=seam-lip*(.52+.175*arielle);
           float mask=smoothstep(bottom-.06,bottom+.08,y)*(1.-smoothstep(top-.08,top+.06,y))*(1.-smoothstep(.92,1.03,u));
           col*=mix(vec3(1.),mix(vec3(.96,.54,.55),vec3(.67,.32,.35),smoothstep(seam-.18,seam+.16,y)),mask*(1.-.57*driver));
+          col*=mix(vec3(1.),vec3(.68,.39,.58),mask*arielle);
           col*=1.-.69*(1.-smoothstep(.016,.079,abs(y-seam)))*(1.-smoothstep(.91,1.04,u));
+          vec2 blush=(vec2(a,y)-vec2(3.93,-2.12))*vec2(.41,.55);
+          float cheek=exp(-dot(blush,blush));
+          col+=vec3(.013,.006,.004)*cheek*arielle;
           col*=.97+.056*noise(o.zy*11.6);
         }
       }
