@@ -62,6 +62,12 @@ export const node=(x,y,z,ry,rx,rz)=>({R:rot3(ry||0,rx||0,rz||0),t:[x,y,z]});
 export function child(P,lx,ly,lz,ry,rx,rz){const o=ap3(P.R,[lx,ly,lz]);return {R:mul3(P.R,rot3(ry||0,rx||0,rz||0)),t:[P.t[0]+o[0],P.t[1]+o[1],P.t[2]+o[2]]}}
 export const ROOT=node(0,0,0);
 
+// Shared local landmarks for the sculpt and fragment shader, in centimetres.
+export const vetFace = Object.freeze({
+  eye:3.06, eyeHalf:1.46, eyeY:.12, noseY:-3.59, noseHalf:.87,
+  lipY:-5.92, lipHalf:2.69, smile:.22, bow:.033
+});
+
 /* ---------- shaders ---------- */
 export function glInit(){
   try{gl=glc.getContext('webgl',{antialias:true,alpha:false,powerPreference:'high-performance'})}catch(e){gl=null}
@@ -295,18 +301,22 @@ export function glInit(){
         if(o.x>3.6){
           float driver=step(64.5,m),crew=1.-step(.4,abs(m-64.)),tech=1.-step(.4,abs(m-63.));
           float arielle=1.-step(61.5,m);
-          float center=3.14+.18*crew-.12*tech-.10*arielle;
-          float t=(a-center)/(1.52+.08*crew-.09*tech+.045*arielle),q=max(0.,1.-t*t),inside=1.-smoothstep(.94,1.05,abs(t));
-          float base=.015+(.08+.106*tech-.04*crew)*t;
-          float lower=base-(.38+.139*arielle)*q,upper=lower+uFace.x*(.97+.31*arielle)*q*(1.-.14*t);
+          float center=mix(3.14+.18*crew-.12*tech,${vetFace.eye},arielle);
+          float eyeY=y-arielle*${vetFace.eyeY};
+          float t=(a-center)/mix(1.52+.08*crew-.09*tech,${vetFace.eyeHalf},arielle),q=max(0.,1.-t*t),inside=1.-smoothstep(.94,1.05,abs(t));
+          float base=.015+(.08+.106*tech-.04*crew+.01*arielle)*t+arielle*${vetFace.eyeY};
+          float lower=base-(.38+.115*arielle)*q;
+          float upper=lower+uFace.x*(.97+.245*arielle)*q*(1.-.105*t);
+          lower+=arielle*.073*(1.-uFace.x)*q;
+          upper=max(lower,upper);
           float crease=upper+.32*q+.06;
           col*=1.-.21*inside*(1.-smoothstep(.012,.104,abs(y-crease)));
           col*=1.-.12*inside*(1.-smoothstep(.01,.18,abs(y-lower+.22)));
           float lid=inside*(1.-smoothstep(.04,.53,abs(y-upper)));
           col*=1.-.19*arielle*lid;
           float white=inside*smoothstep(lower-.035,lower+.052,y)*(1.-smoothstep(upper-.072,upper+.012,y));
-          vec2 gaze=vec2(a-center+.04-sign(o.z)*uFace.y,y-.085-uFace.z);
-          float rad=length(gaze)*(1.-.075*arielle);
+          vec2 gaze=vec2(a-center+mix(.04,uFace.w,arielle)-sign(o.z)*uFace.y,eyeY-.085-uFace.z);
+          float rad=length(gaze)*(1.-.017*arielle);
           vec3 eye=vec3(.48,.42,.38)*(1.-.17*arielle)*(.52+.48*smoothstep(0.,.4,upper-y));
           vec3 iris=mix(vec3(.038,.014,.007),vec3(.24,.105,.038),smoothstep(.17,.54,rad));
           iris*=mix(vec3(1.),vec3(.53,.47,.58),arielle);
@@ -319,19 +329,21 @@ export function glInit(){
           col*=1.-.23*arielle*inside*(1.-smoothstep(.04,.37,abs(y-upper)));
           float lash=inside*(1.-smoothstep(.018,.107,abs(y-upper)));
           col=mix(col,vec3(.027,.011,.008),lash*.93);
-          float b=(a-3.45)/2.21,arch=1.91+.17*arielle+.15*tech-.15*crew+(.31+.12*tech)*cos(b*2.32)-.12*b+.08*b*arielle+uFace.w;
+          float b=(a-3.45)/2.21,arch=1.91+.17*arielle+.15*tech-.15*crew+(.31+.12*tech)*cos(b*2.32)-.12*b+.08*b*arielle+mix(uFace.w,.095*uFace.x,arielle);
           float width=.054+.082*driver+(.223-.051*arielle)*max(0.,1.-b*b)*(.9-.45*b);
           float brow=(1.-smoothstep(.84,1.04,abs(b)))*(1.-smoothstep(width*.51,width+.064,abs(y-arch)));
           col=mix(col,vec3(.039,.017,.009),brow*(.65+.29*noise(o.zy*8.)));
-          float nostril=length(vec2((a-.83)*2.74,(y+3.46-(a-.83)*.18)*7.6));
+          float wing=a-mix(.83,${vetFace.noseHalf},arielle);
+          float nostril=length(vec2(wing*2.74,(y-mix(-3.46,${vetFace.noseY},arielle)-wing*.18)*7.6));
           col*=.19+.81*smoothstep(.35,1.28,nostril);
-          float u=a/(2.46+.28*arielle+.24*driver+.16*crew-.19*tech),lip=max(0.,1.-u*u);
-          float seam=-5.58+(.36+.014*arielle-.2*driver+.08*tech)*u*u-.044*cos(u*7.);
-          float top=seam+lip*(.39+.083*arielle+(.14+.094*arielle)*exp(-pow(abs(u-.29)*6.,2.)));
+          float u=a/mix(2.46+.24*driver+.16*crew-.19*tech,${vetFace.lipHalf},arielle),lip=max(0.,1.-u*u);
+          float seam=mix(-5.58+(.36-.2*driver+.08*tech)*u*u-.044*cos(u*7.),
+                         ${vetFace.lipY}+${vetFace.smile}*u*u-${vetFace.bow}*cos(u*7.),arielle);
+          float top=seam+lip*(.39+.083*arielle+(.14+.023*arielle)*exp(-pow(abs(u-.29)*6.,2.)));
           float bottom=seam-lip*(.52+.175*arielle);
           float mask=smoothstep(bottom-.06,bottom+.08,y)*(1.-smoothstep(top-.08,top+.06,y))*(1.-smoothstep(.92,1.03,u));
           col*=mix(vec3(1.),mix(vec3(.96,.54,.55),vec3(.67,.32,.35),smoothstep(seam-.18,seam+.16,y)),mask*(1.-.57*driver));
-          col*=mix(vec3(1.),vec3(.68,.39,.58),mask*arielle);
+          col*=mix(vec3(1.),vec3(.68,.49,.64),mask*arielle);
           col*=1.-.69*(1.-smoothstep(.016,.079,abs(y-seam)))*(1.-smoothstep(.91,1.04,u));
           vec2 blush=(vec2(a,y)-vec2(3.93,-2.12))*vec2(.41,.55);
           float cheek=exp(-dot(blush,blush));

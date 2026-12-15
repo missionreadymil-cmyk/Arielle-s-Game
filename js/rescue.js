@@ -7,7 +7,7 @@
 import { $s } from './state.js';
 import { TAU, UPD, clamp, esc, rnd, rngS, wrapLon } from './config.js';
 import { modelFor } from './gltf.js';
-import { BOXR, G3, SPHL, addTo, bake, batch, child, deform, gl, lin, loft, node, part, prims, ring, rot3, SPHQ, useProg } from './engine-webgl.js';
+import { vetFace, BOXR, G3, SPHL, addTo, bake, batch, child, deform, gl, lin, loft, node, part, prims, ring, rot3, SPHQ, useProg } from './engine-webgl.js';
 import { OCN, floorY, fxSplash, ppEmit } from './world-ocean.js';
 import { snd } from './audio-vox.js';
 
@@ -64,39 +64,64 @@ function buildHead(b,L,C,skin,hair){
     const [w,x,back]=headRow(y);
     const jaw=1-sm(-7,-1,y);
     if(arielle){
-      const width=.989+.025*bell(y+1.62,3.7)-.074*(1-sm(-9,-4,y));
-      return [w*width,x-.38*jaw+.21*bell(y+8.92,1.16),back];
+      const width=.981+.026*bell(y+1.84,3.4)-.044*(1-sm(-8,-3,y));
+      return [w*width,x-.37*jaw-.26*bell(y+8.22,1.47)+.16*bell(y+6.48,.81),back];
     }
     return [w*(male?1.06+.105*jaw:tech?1.012-.045*jaw:crew?1.075+.05*jaw:.985),x,back];
   };
   function surface(y,z,row=profile(y)){
     const [w,x,back]=row,mid=(x+back)*.5;
     const k=Math.abs(z)/w,front=Math.sqrt(Math.max(0,1-k*k));
-    const a=Math.abs(z),eye=a-(arielle?3.04:3.14);
+    const a=Math.abs(z),eye=a-(arielle?vetFace.eye:3.14);
     const base=mid+(x-mid)*Math.pow(front,1-.38*sm(-10,-5,y)*(1-sm(4,10,y)));
-    const bridge=(male?1.61:tech?.77:crew?.86:arielle?.82:1.12)*bell(z,.91)*bell(y+1.36,2.48);
-    const tip=(arielle?1.17:crew?1.21:1.34)*bell(z,crew?1.16:1.01)*bell(y+(arielle?2.94:2.78),arielle?.87:1.03);
-    const ala=(arielle?.62:.84)*bell(a-(arielle?.99:1.07),.52)*bell(y+3.18,.53)-.21*bell(y+3.71,.19)*bell(a-.82,.6);
-    const socket=-(arielle?.54:.69)*bell(eye,1.95)*bell(y-.34,1.15)+(arielle?.69:.59)*bell(eye,1.21)*bell(y-.06,arielle?.87:.69);
+    if(arielle){
+      const F=vetFace,ey=y-F.eyeY,ny=y-F.noseY;
+      // Set both eyes into the face with matching horizontal axes. Blend the
+      // convex cornea into the lids without inheriting the slope of the cheek.
+      const orbit=base-.58*bell(eye,1.83)*bell(ey,1.16)
+        +.26*bell(eye,2.12)*bell(ey-1.46,.62)
+        +.63*bell(a-4.07,2.11)*bell(ey+2.28,2.04);
+      const aperture=1-(eye/F.eyeHalf)**2;
+      const rim=ey-.09*eye/F.eyeHalf;
+      const lid=sm(-.43,.4,aperture)*sm(-.55,.04,aperture*.63-Math.abs(rim-.06));
+      const globe=7.56-.19*eye*eye-.27*ey*ey-.155*eye;
+      const fold=.101*bell(rim-.68*aperture,.145)+.073*bell(rim+.48*aperture,.17);
+      const socket=lerp(orbit,globe,lid)+fold*sm(0,.45,aperture);
+      const bridge=1.06*bell(z,.82)*bell(ny-1.95,2.34);
+      const tip=1.17*bell(z,.88)*bell(ny-.65,.76);
+      const wings=.66*bell(a-1.04,.56)*bell(ny-.22,.48)
+        -.16*bell(a-F.noseHalf,.39)*bell(ny,.15);
+      const philtrum=(.085*bell(a-.35,.22)-.069*bell(z,.18))*bell(ny+.99,.56);
+      const u=a/F.lipHalf,edge=Math.max(0,1-u*u);
+      const seam=F.lipY+F.smile*u*u-F.bow*Math.cos(7*u);
+      const mouth=edge*(.39*bell(y-seam,1.07)+.33*bell(y-seam-.25,.34)
+        +.36*bell(y-seam+.32,.39)-.084*bell(y-seam,.105))
+        -.115*bell(a-F.lipHalf,.3)*bell(y-seam,.29);
+      return socket+sm(.08,.7,front)*(bridge+tip+wings+philtrum+mouth);
+    }
+    const bridge=(male?1.61:tech?.77:crew?.86:1.12)*bell(z,.91)*bell(y+1.36,2.48);
+    const tip=(crew?1.21:1.34)*bell(z,crew?1.16:1.01)*bell(y+2.78,1.03);
+    const ala=.84*bell(a-1.07,.52)*bell(y+3.18,.53)-.21*bell(y+3.71,.19)*bell(a-.82,.6);
+    const socket=-.69*bell(eye,1.95)*bell(y-.34,1.15)+.59*bell(eye,1.21)*bell(y-.06,.69);
     const brow=(male?.66:tech?.31:.38)*bell(eye,2.28)*bell(y-1.61,.58);
-    const cheek=(tech?.97:crew?.94:male?.45:arielle?.74:.68)*bell(a-3.94,arielle?2.4:1.93)*bell(y+1.98,arielle?2.28:1.67);
+    const cheek=(tech?.97:crew?.94:male?.45:.68)*bell(a-3.94,1.93)*bell(y+1.98,1.67);
     const mouth=.31*bell(z,2.2)*bell(y+5.34,1.1)+.26*bell(z,1.75)*(bell(y+5.31,.27)+bell(y+5.91,.32))-.12*bell(z,.31)*bell(y+4.45,.52)
       -.14*bell(a-2.42,.41)*bell(y+5.4,.64)-.19*bell(z,1.52)*bell(y+6.64,.42);
-    const lips=arielle?.18*bell(z,2.11)*(bell(y+5.19,.38)+bell(y+5.91,.44)):0;
-    return base+sm(.04,.6,front)*(bridge+tip+ala+socket+brow+cheek+mouth+lips);
+    return base+sm(.04,.6,front)*(bridge+tip+ala+socket+brow+cheek+mouth);
   }
   const blush=C(L.blush||'#b36a55');
-  addTo(b,deform(unitSphere(84,100),(x,v,z)=>{
+  addTo(b,deform(unitSphere(arielle?132:84,arielle?140:100),(x,v,z)=>{
     // Increase mesh density around the features and keep the back smooth.
-    const t=Math.asin(clamp(v,-1,1))/Math.PI+.5,y=lerp(-10.4,12.12,t);
+    const t=Math.asin(clamp(v,-1,1))/Math.PI+.5;
+    const y=lerp(-10.4,12.12,arielle?t-.069*Math.sin(Math.PI*t):t);
     const row=profile(y),[w,face,back]=row,ang=Math.atan2(z,x);
     const a=ang-.42*Math.sin(ang),side=w*Math.sin(a);
     return [Math.cos(a)>0?surface(y,side,row):(face+back)*.5+(face-back)*.5*Math.cos(a),y,side];
   }),{mat:male?65:crew?64:tech?63:61,col:(x,y,z)=>{
     const front=sm(2,6,x),a=Math.abs(z);
     const rosy=front*((arielle?.42:.39)*bell(a-4.38,arielle?2.3:1.79)*bell(y+2.53,1.82)+.19*bell(z,1.5)*bell(y+3,.92));
-    const shade=1-front*((arielle?.21:.29)*bell(a-3.14,1.85)*bell(y-.6,1.18)+.24*bell(y+3.76,.36)*bell(z,1.56)
-      +.12*bell(y+6.61,.48)*bell(z,1.56))-.15*sm(4.6,7,y);
+    const shade=1-front*((arielle?.21:.29)*bell(a-(arielle?vetFace.eye:3.14),1.85)*bell(y-.6,1.18)+.24*bell(y+(arielle?3.85:3.76),.36)*bell(z,1.56)
+      +.12*bell(y+(arielle?6.86:6.61),.48)*bell(z,1.56))-.15*sm(4.6,7,y);
     const beard=male?sm(2.55,5.2,a)*sm(1,5,-y)*.44+sm(5.82,8.52,-y)*.52:0;
     return skin.map((v,i)=>lerp(v,blush[i],rosy)*shade*(1-beard*.77));
   }});
@@ -116,14 +141,14 @@ function buildHead(b,L,C,skin,hair){
   const scalp=(a,t,lift=0)=>{
     const c=Math.cos(a),front=sm(-.25,.92,c);
     const hairline=arielle
-      ? lerp(-5.6,1.4,sm(-.84,.09,c))+front*(4.49+.97*bell(a-parting,.53)-.42*Math.sin(2.8*a))
+      ? lerp(-5.6,1.4,sm(-.84,.09,c))+front*(4.71+.63*bell(a-parting,.55)-.45*Math.sin(2.8*a))
       : lerp(-5.47,1.7,sm(-.81,.1,c))+front*(4.75+.55*Math.sin(3*a+.65)+.4*bell(a-parting,.13));
     const h=lerp(hairline,12.12,Math.sin(t*Math.PI*.5));
     const row=profile(h),z=row[0]*Math.sin(a);
     const x=c>0?surface(h,z,row):(row[1]+row[2])*.5+(row[1]-row[2])*.5*c;
     const loose=st==='short'?.45:1;
-    const vol=arielle?1.08+.176*Math.sin(4*a+t*4)+.045*Math.cos(a*18+t*9)-.46*bell(a-parting,.083):loose*(1.12+.37*Math.sin(a*3+.5)+.11*Math.cos(a*21+t*4)-.46*bell(a-parting,.052));
-    const r=(lerp(-.22,vol,sm(0,.095,t))+lift)*Math.cos(t*Math.PI*.5);
+    const vol=arielle?1.01+.125*Math.sin(4*a+t*4)+.045*Math.cos(a*18+t*9)-.46*bell(a-parting,.083):loose*(1.12+.37*Math.sin(a*3+.5)+.11*Math.cos(a*21+t*4)-.46*bell(a-parting,.052));
+    const r=(lerp(-.22,vol,sm(0,arielle?.24:.095,t))+lift)*Math.cos(t*Math.PI*.5);
     return [x+c*r-.55*t,h+1.13*t+lift*t,z+Math.sin(a)*r];
   };
   addTo(b,deform(unitSphere(arielle?40:29,arielle?112:88),(x,y,z)=>scalp(Math.atan2(z,x),Math.asin(clamp(y,-1,1))/Math.PI+.5)),{col:hair,mat:arielle?67:HAIR});
@@ -496,12 +521,23 @@ function drawPerson(R, base, look, pose, t) {
     const blink=sm(0,.074,phase)*(1-sm(.074,.205,phase));
     const glanceDown=look.id==='arielle'?sm(8.24,8.32,clock)*(1-sm(8.32,8.44,clock)):0;
     const open=1-Math.max(blink,glanceDown);
-    const focus=look.id==='arielle'?sm(7.75,8.85,clock)*(1-sm(11.63,12,clock)):0;
-    const follow=sm(9.65,11.46,clock)*Math.PI*3;
-    const greeting=look.id==='arielle'?sm(7.6,7.88,clock)*(1-sm(8.12,8.45,clock)):0;
-    const glance=.054*Math.sin(clock*2.1+look.ph)+focus*(.051+.084*Math.sin(follow))-.17*greeting;
-    gl.uniform4f(G3.obj.u.uFace,open*(.93-.13*focus),glance,
-      -.018-.19*focus+.081*greeting,.045*Math.sin(clock*1.74+look.ph)-.1*focus);
+    if(look.id==='arielle'){
+      // Project one point of attention into the head's rotating frame.
+      // The fourth component is the inward offset for near convergence.
+      const mix=P.attention??0;
+      const d=(P.target||head.t).map((x,i)=>x-head.t[i]);
+      const local=j=>head.R[j]*d[0]+head.R[j+3]*d[1]+head.R[j+6]*d[2];
+      const forward=Math.max(9,local(0)-7.8);
+      const distance=Math.hypot(forward,local(1),local(2));
+      const horizontal=clamp(1.17*local(2)/distance,-.42,.42);
+      const vertical=clamp(1.17*(local(1)-vetFace.eyeY)/distance,-.39,.26);
+      const down=sm(.04,.4,-vertical)*mix;
+      gl.uniform4f(G3.obj.u.uFace,open*(.965-.12*down),
+        lerp(0,horizontal,mix),lerp(0,vertical,mix),mix*1.17*vetFace.eye/distance);
+    }else{
+      gl.uniform4f(G3.obj.u.uFace,open*.93,.054*Math.sin(clock*2.1+look.ph),
+        -.018,.045*Math.sin(clock*1.74+look.ph));
+    }
     bp(M.head,head);
   }
   for (const sd of [-1, 1]) {
@@ -801,17 +837,23 @@ function rescueDraw(R, E, under) {
       const reach=sm(8.05,9.57,t),settle=sm(8.76,9.73,t),ease=sm(11.43,12,t);
       const size=$s.OP.size,small=size<19,arc=sm(9.65,11.46,t)*Math.PI*3;
       const center=70+sm(87,160,size)*12,spread=clamp(size*.26,11,19);
+      let contact;
       const hands=sd=>{
         const wiping=sd===1,offset=wiping?size*.115*Math.sin(arc):0;
         const x=wiping?size*.09+offset:-spread;
         const z=wiping?Math.min(size,62)*(.025+.12*Math.cos(arc))-sm(72,160,size)*25:-size*.12;
         const top=93.6+size*(.067+.182*Math.sqrt(Math.max(.05,1-(x/(size*.5))**2-(z/(size*.41))**2)));
+        if(wiping)contact=[center+z,top,x];
         if(small&&wiping)return {point:[lerp(29,center+z-13,reach),lerp(124,top+6.4+ease*7,settle),lerp(14,x+6,reach)],tilt:-.44,swab:true};
         return {point:[lerp(31,center+z,reach),lerp(126,Math.max(96,top+(wiping?3.7:2))+ease*7,settle),lerp(sd*14,x,reach)],tilt:-.14,pad:wiping};
       };
-      drawPerson(R,child(n,-250,0,-center,-Math.PI/2),CREW.arielle,{
-        bend:.17+(.49-.18*sm(78,155,size))*reach-.12*ease,turn:.04*Math.sin(arc),hands,
-        nod:-.095-.415*sm(7.98,9.22,t)+.055*Math.sin(arc),look:.09*(1-reach)+.055*Math.sin(arc)
+      const base=child(n,-250,0,-center,-Math.PI/2);
+      const right=hands(1),left=hands(-1);
+      const target=child(base,...contact).t;
+      drawPerson(R,base,CREW.arielle,{
+        target,attention:sm(8.06,8.46,t),
+        bend:.17+(.49-.18*sm(78,155,size))*reach-.12*ease,turn:.04*Math.sin(arc),hands:sd=>sd>0?right:left,
+        nod:-.095-.49*sm(8.14,9.22,t)+.025*Math.sin(arc),look:-.08*(1-reach)-.13*reach-.07*Math.sin(arc)
       },t);
       drawPerson(R,child(n,-370,0,-18,-.08),CREW.tech,{
         bend:.21,nod:-.31-.10*reach,look:.03+.10*reach,
@@ -821,6 +863,7 @@ function rescueDraw(R, E, under) {
       // The cut to the tank finds Arielle already at its rim, watching the swim.
       const follow=sm(12.2,15.9,t);
       drawPerson(R,child(n,300,0,284,Math.PI/2),CREW.arielle,{
+        target:R($s.OP.x,$s.OP.y,$s.OP.z),attention:1,
         bend:.22+.11*follow,nod:-.36-.13*follow,look:lerp(.45,-.38,follow),
         hands:sd=>({point:[28,124,sd*20],tilt:-.25})
       },t);
