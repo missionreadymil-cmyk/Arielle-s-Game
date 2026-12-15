@@ -779,8 +779,13 @@ function deform(src,fn,weld){const P=[];for(let i=0;i<src.P.length;i+=3)P.push(.
 const ring=(x,y,z,ry,rz)=>({c:[x,y,z],ry,rz:rz===undefined?ry:rz});
 function loft(rings,seg,caps,jit){
   const P=[],I=[],n=rings.length,fr=[];
-  for(let r=0;r<n;r++){const c=rings[r].c,a=rings[Math.max(0,r-1)].c,b=rings[Math.min(n-1,r+1)].c;let T=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=Math.hypot(...T)||1;T=T.map(v=>v/l);
-    const U=Math.abs(T[1])>.9?[1,0,0]:[0,1,0];let Sd=cross(T,U);l=Math.hypot(...Sd);Sd=Sd.map(v=>v/l);const V=cross(Sd,T);fr.push([Sd,V]);
+  for(let r=0;r<n;r++){const c=rings[r].c,a=rings[Math.max(0,r-1)].c,b=rings[Math.min(n-1,r+1)].c;let T=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=Math.hypot(...T);
+    // Reversing or coincident loft rings (e.g. the rim of a coral tube)
+    // can make the centered tangent zero. Use a real adjacent direction.
+    if(l<1e-9){for(const q of [b,a]){T=q.map((v,k)=>v-c[k]);l=Math.hypot(...T);if(l>=1e-9)break;}
+      if(l<1e-9){T=[0,1,0];l=1;}}
+    T=T.map(v=>v/l);
+    const U=Math.abs(T[1])>.9?[1,0,0]:[0,1,0];let Sd=cross(T,U);l=Math.hypot(...Sd)||1;Sd=Sd.map(v=>v/l);const V=cross(Sd,T);fr.push([Sd,V]);
     for(let j=0;j<=seg;j++){const u=j/seg*TAU,cu=Math.cos(u),su=Math.sin(u),jf=jit&&r>0&&r<n-1?jit(r,j===seg?0:u):1;for(let k=0;k<3;k++)P.push(c[k]+(Sd[k]*cu*rings[r].rz+V[k]*su*rings[r].ry)*jf)}}
   for(let r=0;r<n-1;r++)for(let j=0;j<seg;j++){const a=r*(seg+1)+j,b=a+seg+1;I.push(a,a+1,b,b,a+1,b+1)}
   if(caps){for(const [r,end] of [[0,0],[n-1,1]]){const c=rings[r].c,base=P.length/3;P.push(...c);const [Sd,V]=fr[r];
