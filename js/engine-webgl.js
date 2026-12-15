@@ -105,7 +105,7 @@ export function glInit(){
     return {p,u,aP:gl.getAttribLocation(p,'aP'),aN:gl.getAttribLocation(p,'aN'),aC:gl.getAttribLocation(p,'aC'),aM:gl.getAttribLocation(p,'aM'),aUV:gl.getAttribLocation(p,'aUV')}}
   G3.obj=prog(`attribute vec3 aP,aN,aC;attribute float aM;attribute vec2 aUV;uniform mat4 uVP,uM;uniform mat3 uNM;uniform float uTv;uniform vec2 uOffv;varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;
     void main(){vec4 w=uM*vec4(aP,1.);float amp=0.;if(aM>18.5&&aM<19.95)amp=(aM-19.)*66.;else if(aM>43.5&&aM<60.){float f=aM-floor(aM+.5);if(f>.002)amp=pow(f/.45,1.5)*200.;}if(amp>0.){vec2 q=w.xz+uOffv;float ph=dot(q,vec2(.0021,.0013)),s1=sin(uTv*.82-ph*6.2832),s2=sin(uTv*1.97+q.x*.011+q.y*.007),s3=cos(uTv*1.31+q.y*.009-q.x*.004);vec2 D=vec2(.8,.6),Dp=vec2(-.6,.8);vec2 d=amp*(D*(.78*s1+.22)+Dp*.3*s3)+amp*.16*vec2(s2,-s2*.6);w.xz+=d;w.y-=dot(d,d)/(8.*amp+20.);}vW=w.xyz;vN=uNM*aN;vO=aP;vC=aC;vM=aM;vUV=aUV;gl_Position=uVP*w;}`,
-    HP+`varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;uniform sampler2D uTex;uniform float uUseTex;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg;uniform vec4 uPat;uniform vec3 uPatC;uniform vec2 uOff;${COMMON}${LIGHT}
+    HP+`varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;uniform sampler2D uTex;uniform float uUseTex;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg,uSandA;uniform vec3 uSandC;uniform vec4 uPat;uniform vec3 uPatC;uniform vec2 uOff;${COMMON}${LIGHT}
     /* player shell designs: x pattern, y strength, z shell shade */
     vec3 cellv(vec2 x){vec2 n=floor(x),f=fract(x),mr=vec2(8.);float h=0.,md=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),o=hash2(n+g)*.7+.15,r=g+o-f;float d=dot(r,r);if(d<md){md=d;mr=r;h=hash(n+g);}}return vec3(mr,h);}
     float dot2(vec2 v){return dot(v,v);}
@@ -148,8 +148,10 @@ export function glInit(){
         }
         else{float ax=o.x/9.,az=o.z/7.4;float d2=min(abs(az),min(fract((ax+.8)/.3),1.-fract((ax+.8)/.3))*.3);col*=mix(.7,1.,smoothstep(0.,.02,d2));}
         if(uSpecies>.5){float rz=abs(fract(o.z*.47+.5)-.5),ridge=smoothstep(.1,0.,rz)*step(-.2,o.y),dt=smoothstep(.28,.1,abs(fract(o.x*.75)-.5));col=mix(vC*uTint*(.85+.3*noise(o.xz*3.)),vec3(.8,.79,.75),ridge*(.45+.55*dt));}
-        spec=(uPat.w>.5?.22:.55)*(1.-uAlg*.7);rough=uPat.w>.5?80.:40.;gFr=uPat.w>.5?.18:.3;}
-      else if(m<2.5){vec3 vr=voronoi(o.xz*1.7+o.y*.9);if(uPat.w>.5){col*=.86+.28*vr.z;col=mix(col,vec3(.36,.35,.33),(1.-smoothstep(.02,.13,vr.y))*.7);}else col*=mix(.6,1.,smoothstep(0.,.14,vr.y))*(.86+.28*vr.z);spec=.3;rough=30.;gFr=.4;}
+        spec=(uPat.w>.5?.22:.55)*(1.-uAlg*.7);rough=uPat.w>.5?80.:40.;gFr=uPat.w>.5?.18:.3;
+        if(uSandA>0.){float sg=hash(floor(o.xz*9.+o.y*7.)),pt=smoothstep(.3,.7,noise(o.xz*.9+o.y*.7));if(sg>1.-uSandA*.5*pt){col=uSandC*(.75+.5*hash(floor(o.xz*9.)+3.));spec=.05;}}}
+      else if(m<2.5){vec3 vr=voronoi(o.xz*1.7+o.y*.9);if(uPat.w>.5){col*=.86+.28*vr.z;col=mix(col,vec3(.36,.35,.33),(1.-smoothstep(.02,.13,vr.y))*.7);}else col*=mix(.6,1.,smoothstep(0.,.14,vr.y))*(.86+.28*vr.z);spec=.3;rough=30.;gFr=.4;
+        if(uSandA>0.){float sg=hash(floor(o.xz*11.+o.y*9.)),pt=smoothstep(.3,.7,noise(o.xz*1.1+o.y*.9));if(sg>1.-uSandA*.6*pt){col=uSandC*(.75+.5*hash(floor(o.xz*11.)+5.));spec=.05;}}}
       else if(m<3.5){float s=noise(o.xz*2.2)*.5+noise(o.xz*7.)*.3+noise(o.xy*11.)*.2;col*=.74+.45*s;spec=.4;rough=30.;sss=.7;}
       else if(m<4.5){float f=noise(vec2(o.x*1.5,(o.y+o.z)*16.))*.55+noise(vec2(o.x*6.,(o.y-o.z)*40.))*.45;col*=.62+.65*f;spec=.07;rough=8.;sss=.3;}
       else if(m<5.5){float g=noise(vec2(o.x*.35,(o.y+o.z)*7.))*.6+noise(o.xy*2.)*.4;float gr=noise(vec2(o.x*.08,atan(o.z,o.y)*9.));col*=(.7+.45*g)*(.85+.3*gr);spec=.1;rough=12.;}
@@ -161,7 +163,10 @@ export function glInit(){
       else if(m<10.5){col*=.6+.65*noise(o.xz*2.5+o.y*1.5);spec=1.;rough=60.;sss=.35;}
       else if(m<11.5){float r=fract(o.y*.3+noise(o.xz*.3)*.2);col*=.66+.4*smoothstep(0.,.25,r)*smoothstep(1.,.6,r)+.12*noise(vec2(atan(o.z,o.x)*8.,o.y*2.));}
       else if(m<12.5){vec3 vr=voronoi(vec2(o.x*1.3,o.y*2.2+o.z*1.1));col*=.82+.2*smoothstep(0.,.12,vr.y);spec=1.6;rough=80.;}
-      else if(m>15.5&&m<16.5){col*=.86+.26*noise(o.xz*.05)+.07*sin(o.x*.12+noise(o.xz*.01)*6.);spec=.05;}
+      else if(m>15.5&&m<16.5){/* seabed sand: wave ripples a hand-span apart on the flats, darker troughs, and visible grains up close */
+        float fl=smoothstep(.86,.97,n.y),rp=(o.x*.8+o.z*.6)*.72+noise(o.xz*.02)*5.+noise(o.xz*.0035)*14.,cr=cos(rp);
+        n=normalize(n+vec3(.8,0.,.6)*cr*.32*fl);col*=(.86+.26*noise(o.xz*.05))*(1.-.12*fl*(.5-.5*sin(rp)));
+        float gr=hash(floor(o.xz*2.4));col*=mix(1.,.82+.36*gr,smoothstep(260.,40.,length(vW-uEye)));if(gr>.985)col*=1.5;spec=.05;}
       else if(m>16.5&&m<17.5){float g=sin((o.x+o.z)*.25+noise(o.xz*.05+o.y*.05)*7.);col*=.62+.5*smoothstep(-.3,.3,g);col=mix(col,col.brg,smoothstep(.6,.9,noise(o.xz*.03))*.3);spec=.15;}
       else if(m>17.5&&m<18.5){if(step(.6,fract((o.x+o.z)*.42+noise(o.xy*.1)*.6))+step(.6,fract(o.y*.42))<.5)discard;sss=.6;}
       else if(m>18.5&&m<19.95){col*=.78+.4*noise(o.xy*.05+o.z*.05);sss=1.;spec=.25;}
@@ -234,6 +239,9 @@ export function glInit(){
     void main(){vec3 v=normalize(uEye-vW);float dd=length(uEye-vW);vec3 c=vC;vec2 uv=vec2((vW.x+380.)/1120.,(vW.z+120.)/1600.);
       if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){vec3 tx=pow(texture2D(uTex,uv).rgb,vec3(2.2));c=mix(c,tx,smoothstep(105.,130.,vW.z));}
       float g=noise(vW.xz*6.)*.45+noise(vW.xz*1.7)*.35+noise(vW.xz*.25)*.2;c*=mix(.72+.5*g,1.,smoothstep(10.,140.,dd));
+      /* up close sand is grains: light quartz, darker mineral and shell bits, with faint wind ripples */
+      {float near=smoothstep(30.,4.,dd),g1=noise(vW.xz*22.),g2=noise(vW.xz*47.+3.),gr=g1*.55+g2*.45,rp=sin((vW.x*.55+vW.z*.83)*1.6+noise(vW.xz*.3)*4.);
+        c*=mix(1.,(.78+.44*gr)*(g2>.82?1.25:1.)*(g1<.16?.7:1.)*(.94+.06*rp),near);}
       float wet=smoothstep(uWl+1.4,uWl+.1,vW.y);
       /* swash zone: sand the last wave reached stays dark and glassy, then dries as the water drains into it */
       float damp=smoothstep(uWetHi+1.2,uWetHi-.3,vW.y)*(1.-wet),glaze=damp*exp(-uDryT*.55);
@@ -340,7 +348,7 @@ function postSize(P,W,H){if(P.w===W&&P.h===H)return true;P.w=W;P.h=H;const hw=Ma
   gl.bindFramebuffer(gl.FRAMEBUFFER,P.fbb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,P.b,0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);return P.ok}
 /* call before drawing the scene: returns true if the frame now renders off-screen */
-export function postBegin(W,H){if($s.eyes==='human')return false;const P=postInit();if(!P||!postSize(P,W,H)){if(P)P.ok=false;return false}gl.bindFramebuffer(gl.FRAMEBUFFER,P.fb);gl.viewport(0,0,W,H);return true}
+export function postBegin(W,H,force){if($s.eyes==='human'&&!force)return false;const P=postInit();if(!P||!postSize(P,W,H)){if(P)P.ok=false;return false}gl.bindFramebuffer(gl.FRAMEBUFFER,P.fb);gl.viewport(0,0,W,H);return true}
 /* blur by distance from the eye and draw to the screen. near/far: the projection; f0..f1: distance from sharp to fully blurred; px: blur radius (screen px) */
 export function postEnd(near,far,f0,f1,px){const P=G3.post,W=P.w,H=P.h,hw=Math.max(1,W>>1),hh=Math.max(1,H>>1);
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(false);

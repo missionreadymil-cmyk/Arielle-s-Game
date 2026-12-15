@@ -250,11 +250,15 @@ function build3D(){
 function turtle3(e,h){
   const k=($s.B.big?1.25:1)*(.4+.6*e.me),f=e.mv?Math.sin(e.ph*14):Math.sin($s.S.t*1.5+(e.seed||0))*.15;
   const N=node(e.x,h+1.45*k-(1-e.me)*3,e.y,-e.a,0,f*.04);
-  { const U = G3.obj.u; gl.uniform4f(U.uPat, 0, 0, 1, (HATCH[$s.B.species] || {}).mosaic ? 1 : 0); part(G3.turtle,N,0,0,0,0,0,0,k,k,k); gl.uniform4f(U.uPat, 0, 0, 1, 0); }
+  /* hatchlings on the beach wear their species' look, and are dusted with sand from the nest until the sea washes it off */
+  if (h > terrH(e.x, e.y) + .3) e.sand = Math.max(0, (e.sand ?? .55) - .025);
+  const U = G3.obj.u, sandy = e.sand ?? .55; gl.uniform4f(U.uPat, 0, 0, 1, (HATCH[$s.B.species] || {}).mosaic ? 1 : 0); gl.uniform1f(U.uSandA, sandy); gl.uniform3fv(U.uSandC, lin($s.B.sand));
+  part(G3.turtle,N,0,0,0,0,0,0,k,k,k);
   for(const s of [-1,1]){
     const ph=s*(1.85-f*.7);part(G3.flipF,N,3*k,-.35*k,s*4.6*k,-ph,s*f*.35,-.08,k,k,k);
     const pr=s*(2.55+f*.3);part(G3.flipR,N,-6.3*k,-.5*k,s*3.4*k,-pr,0,0,k,k,k);
   }
+  gl.uniform4f(U.uPat, 0, 0, 1, 0); gl.uniform1f(U.uSandA, 0);
 }
 function limb2(Pn,p1,p2,ry,rz,tint,mesh){const dx=p2[0]-p1[0],dy=p2[1]-p1[1],dz=p2[2]-p1[2],L=Math.hypot(dx,dy,dz);part(mesh,Pn,(p1[0]+p2[0])/2,(p1[1]+p2[1])/2,(p1[2]+p2[2])/2,-Math.atan2(dz,dx),0,Math.atan2(dy,Math.hypot(dx,dz)),L,ry,rz,tint)}
 function crab3(c,h){
@@ -345,7 +349,8 @@ export function render3D(){
   if(G3.shadow&&(!XT||XT.first)){if(XT)gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,G3.sfb);gl.viewport(0,0,G3.SZ,G3.SZ);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     useProg(G3.dep);gl.uniformMatrix4fv(G3.dep.u.uLVP,false,LVP);G3.depth=true;G3.cull=(x,z,r)=>Math.hypot(x-scx,z-scz)<195+r;drawCasters();G3.depth=false;gl.bindFramebuffer(gl.FRAMEBUFFER,XT?XT.fb:null);if(XT){gl.enable(gl.SCISSOR_TEST);gl.viewport(...XT.vp)}}
   /* draw off-screen so the short-sighted blur can be applied */
-  const post=!XT&&postBegin(W,Hh);if(!post&&!XT)gl.viewport(0,0,W,Hh);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  /* a low lens at sand level: the background melts into a soft blur, like close-up hatchling photos */
+  const post=!XT&&postBegin(W,Hh,true);if(!post&&!XT)gl.viewport(0,0,W,Hh);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   /* sky */
   useProg(G3.sky);const su=G3.sky.u;gl.uniform4fv(su.uTV,TV);
   gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
@@ -379,7 +384,7 @@ export function render3D(){
   for(const c of L.sarg)if(G3.cull(c.x,c.y,c.r)){part(G3.sargM,node(c.x,wl+waveH(c.x,c.y,t)-.1,c.y),0,0,0,c.x,0,0,c.r*1.1,c.r*1.1,c.r*1.1)}
   gl.depthMask(true);
   /* hatchlings are very short-sighted on land: sharp within ~30 cm, a soft diffuse image by a few metres */
-  if(post)postEnd(.3,1800,30,420,Hh*.016);
+  if(post)$s.eyes==='human'?postEnd(.3,1800,22,240,Hh*.017):postEnd(.3,1800,30,420,Hh*.016);
   G3.cam=XT?{VP,E:eye,rel:false,origin:rigO,S:35*k}:null;
   if(XT)return;
   /* 2D overlay: danger arrows, vignette, joystick, hit flash */

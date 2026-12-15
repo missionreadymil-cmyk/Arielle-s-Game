@@ -84,7 +84,11 @@ export function floorY(x,z){
   const lat=-z/UPD,lon=x/UPD,d=depthAt(lat,lon);let h=realToLocal(d);
   h+=(fbm2(x*.0012,z*.0012,3)-.5)*150+(vnoise(x*.012,z*.012)-.5)*22;
   if(d>150&&d<3200){const c=1-Math.abs(fbm2(x*.0004+7,z*.0004,3)*2-1);h-=Math.pow(c,6)*1100}
-  const ro=fbm2(x*.0018+3,z*.0018,3);if(ro>.58)h+=sstep(.58,.8,ro)*(d<60?320:260);
+  /* rocky outcrops: lumpy, not smooth domes */
+  const ro=fbm2(x*.0018+3,z*.0018,3),rk=ro>.58?sstep(.58,.8,ro):0;if(rk>0)h+=rk*(d<60?170:260)+rk*(vnoise(x*.021,z*.021)-.5)*50;
+  /* shallow sand is never flat: low dunes a few metres apart, crests drifting with the swell's direction */
+  if(d>.5&&d<45&&rk<.6){const wd=vnoise(x*.0001,z*.0001)*3,u=x*Math.cos(wd)+z*Math.sin(wd)+(vnoise(x*.002,z*.002)-.5)*260,amp=(.5+vnoise(x*.0009+5,z*.0009))*30*(1-rk/.6)*sstep(.5,3,d);
+    h+=(Math.pow(.5+.5*Math.sin(u/340*TAU),1.6)-.38)*amp}
   return h;
 }
 export function biomeAt(lat,lon,d){const al=Math.abs(lat);

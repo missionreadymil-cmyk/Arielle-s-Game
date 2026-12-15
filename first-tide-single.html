@@ -721,7 +721,7 @@ function glInit(){
     return {p,u,aP:gl.getAttribLocation(p,'aP'),aN:gl.getAttribLocation(p,'aN'),aC:gl.getAttribLocation(p,'aC'),aM:gl.getAttribLocation(p,'aM'),aUV:gl.getAttribLocation(p,'aUV')}}
   G3.obj=prog(`attribute vec3 aP,aN,aC;attribute float aM;attribute vec2 aUV;uniform mat4 uVP,uM;uniform mat3 uNM;uniform float uTv;uniform vec2 uOffv;varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;
     void main(){vec4 w=uM*vec4(aP,1.);float amp=0.;if(aM>18.5&&aM<19.95)amp=(aM-19.)*66.;else if(aM>43.5&&aM<60.){float f=aM-floor(aM+.5);if(f>.002)amp=pow(f/.45,1.5)*200.;}if(amp>0.){vec2 q=w.xz+uOffv;float ph=dot(q,vec2(.0021,.0013)),s1=sin(uTv*.82-ph*6.2832),s2=sin(uTv*1.97+q.x*.011+q.y*.007),s3=cos(uTv*1.31+q.y*.009-q.x*.004);vec2 D=vec2(.8,.6),Dp=vec2(-.6,.8);vec2 d=amp*(D*(.78*s1+.22)+Dp*.3*s3)+amp*.16*vec2(s2,-s2*.6);w.xz+=d;w.y-=dot(d,d)/(8.*amp+20.);}vW=w.xyz;vN=uNM*aN;vO=aP;vC=aC;vM=aM;vUV=aUV;gl_Position=uVP*w;}`,
-    HP+`varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;uniform sampler2D uTex;uniform float uUseTex;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg;uniform vec4 uPat;uniform vec3 uPatC;uniform vec2 uOff;${COMMON}${LIGHT}
+    HP+`varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;uniform sampler2D uTex;uniform float uUseTex;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg,uSandA;uniform vec3 uSandC;uniform vec4 uPat;uniform vec3 uPatC;uniform vec2 uOff;${COMMON}${LIGHT}
     /* player shell designs: x pattern, y strength, z shell shade */
     vec3 cellv(vec2 x){vec2 n=floor(x),f=fract(x),mr=vec2(8.);float h=0.,md=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),o=hash2(n+g)*.7+.15,r=g+o-f;float d=dot(r,r);if(d<md){md=d;mr=r;h=hash(n+g);}}return vec3(mr,h);}
     float dot2(vec2 v){return dot(v,v);}
@@ -764,8 +764,10 @@ function glInit(){
         }
         else{float ax=o.x/9.,az=o.z/7.4;float d2=min(abs(az),min(fract((ax+.8)/.3),1.-fract((ax+.8)/.3))*.3);col*=mix(.7,1.,smoothstep(0.,.02,d2));}
         if(uSpecies>.5){float rz=abs(fract(o.z*.47+.5)-.5),ridge=smoothstep(.1,0.,rz)*step(-.2,o.y),dt=smoothstep(.28,.1,abs(fract(o.x*.75)-.5));col=mix(vC*uTint*(.85+.3*noise(o.xz*3.)),vec3(.8,.79,.75),ridge*(.45+.55*dt));}
-        spec=(uPat.w>.5?.22:.55)*(1.-uAlg*.7);rough=uPat.w>.5?80.:40.;gFr=uPat.w>.5?.18:.3;}
-      else if(m<2.5){vec3 vr=voronoi(o.xz*1.7+o.y*.9);if(uPat.w>.5){col*=.86+.28*vr.z;col=mix(col,vec3(.36,.35,.33),(1.-smoothstep(.02,.13,vr.y))*.7);}else col*=mix(.6,1.,smoothstep(0.,.14,vr.y))*(.86+.28*vr.z);spec=.3;rough=30.;gFr=.4;}
+        spec=(uPat.w>.5?.22:.55)*(1.-uAlg*.7);rough=uPat.w>.5?80.:40.;gFr=uPat.w>.5?.18:.3;
+        if(uSandA>0.){float sg=hash(floor(o.xz*9.+o.y*7.)),pt=smoothstep(.3,.7,noise(o.xz*.9+o.y*.7));if(sg>1.-uSandA*.5*pt){col=uSandC*(.75+.5*hash(floor(o.xz*9.)+3.));spec=.05;}}}
+      else if(m<2.5){vec3 vr=voronoi(o.xz*1.7+o.y*.9);if(uPat.w>.5){col*=.86+.28*vr.z;col=mix(col,vec3(.36,.35,.33),(1.-smoothstep(.02,.13,vr.y))*.7);}else col*=mix(.6,1.,smoothstep(0.,.14,vr.y))*(.86+.28*vr.z);spec=.3;rough=30.;gFr=.4;
+        if(uSandA>0.){float sg=hash(floor(o.xz*11.+o.y*9.)),pt=smoothstep(.3,.7,noise(o.xz*1.1+o.y*.9));if(sg>1.-uSandA*.6*pt){col=uSandC*(.75+.5*hash(floor(o.xz*11.)+5.));spec=.05;}}}
       else if(m<3.5){float s=noise(o.xz*2.2)*.5+noise(o.xz*7.)*.3+noise(o.xy*11.)*.2;col*=.74+.45*s;spec=.4;rough=30.;sss=.7;}
       else if(m<4.5){float f=noise(vec2(o.x*1.5,(o.y+o.z)*16.))*.55+noise(vec2(o.x*6.,(o.y-o.z)*40.))*.45;col*=.62+.65*f;spec=.07;rough=8.;sss=.3;}
       else if(m<5.5){float g=noise(vec2(o.x*.35,(o.y+o.z)*7.))*.6+noise(o.xy*2.)*.4;float gr=noise(vec2(o.x*.08,atan(o.z,o.y)*9.));col*=(.7+.45*g)*(.85+.3*gr);spec=.1;rough=12.;}
@@ -777,7 +779,10 @@ function glInit(){
       else if(m<10.5){col*=.6+.65*noise(o.xz*2.5+o.y*1.5);spec=1.;rough=60.;sss=.35;}
       else if(m<11.5){float r=fract(o.y*.3+noise(o.xz*.3)*.2);col*=.66+.4*smoothstep(0.,.25,r)*smoothstep(1.,.6,r)+.12*noise(vec2(atan(o.z,o.x)*8.,o.y*2.));}
       else if(m<12.5){vec3 vr=voronoi(vec2(o.x*1.3,o.y*2.2+o.z*1.1));col*=.82+.2*smoothstep(0.,.12,vr.y);spec=1.6;rough=80.;}
-      else if(m>15.5&&m<16.5){col*=.86+.26*noise(o.xz*.05)+.07*sin(o.x*.12+noise(o.xz*.01)*6.);spec=.05;}
+      else if(m>15.5&&m<16.5){/* seabed sand: wave ripples a hand-span apart on the flats, darker troughs, and visible grains up close */
+        float fl=smoothstep(.86,.97,n.y),rp=(o.x*.8+o.z*.6)*.72+noise(o.xz*.02)*5.+noise(o.xz*.0035)*14.,cr=cos(rp);
+        n=normalize(n+vec3(.8,0.,.6)*cr*.32*fl);col*=(.86+.26*noise(o.xz*.05))*(1.-.12*fl*(.5-.5*sin(rp)));
+        float gr=hash(floor(o.xz*2.4));col*=mix(1.,.82+.36*gr,smoothstep(260.,40.,length(vW-uEye)));if(gr>.985)col*=1.5;spec=.05;}
       else if(m>16.5&&m<17.5){float g=sin((o.x+o.z)*.25+noise(o.xz*.05+o.y*.05)*7.);col*=.62+.5*smoothstep(-.3,.3,g);col=mix(col,col.brg,smoothstep(.6,.9,noise(o.xz*.03))*.3);spec=.15;}
       else if(m>17.5&&m<18.5){if(step(.6,fract((o.x+o.z)*.42+noise(o.xy*.1)*.6))+step(.6,fract(o.y*.42))<.5)discard;sss=.6;}
       else if(m>18.5&&m<19.95){col*=.78+.4*noise(o.xy*.05+o.z*.05);sss=1.;spec=.25;}
@@ -850,6 +855,9 @@ function glInit(){
     void main(){vec3 v=normalize(uEye-vW);float dd=length(uEye-vW);vec3 c=vC;vec2 uv=vec2((vW.x+380.)/1120.,(vW.z+120.)/1600.);
       if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){vec3 tx=pow(texture2D(uTex,uv).rgb,vec3(2.2));c=mix(c,tx,smoothstep(105.,130.,vW.z));}
       float g=noise(vW.xz*6.)*.45+noise(vW.xz*1.7)*.35+noise(vW.xz*.25)*.2;c*=mix(.72+.5*g,1.,smoothstep(10.,140.,dd));
+      /* up close sand is grains: light quartz, darker mineral and shell bits, with faint wind ripples */
+      {float near=smoothstep(30.,4.,dd),g1=noise(vW.xz*22.),g2=noise(vW.xz*47.+3.),gr=g1*.55+g2*.45,rp=sin((vW.x*.55+vW.z*.83)*1.6+noise(vW.xz*.3)*4.);
+        c*=mix(1.,(.78+.44*gr)*(g2>.82?1.25:1.)*(g1<.16?.7:1.)*(.94+.06*rp),near);}
       float wet=smoothstep(uWl+1.4,uWl+.1,vW.y);
       /* swash zone: sand the last wave reached stays dark and glassy, then dries as the water drains into it */
       float damp=smoothstep(uWetHi+1.2,uWetHi-.3,vW.y)*(1.-wet),glaze=damp*exp(-uDryT*.55);
@@ -956,7 +964,7 @@ function postSize(P,W,H){if(P.w===W&&P.h===H)return true;P.w=W;P.h=H;const hw=Ma
   gl.bindFramebuffer(gl.FRAMEBUFFER,P.fbb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,P.b,0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,null);return P.ok}
 /* call before drawing the scene: returns true if the frame now renders off-screen */
-function postBegin(W,H){if($s.eyes==='human')return false;const P=postInit();if(!P||!postSize(P,W,H)){if(P)P.ok=false;return false}gl.bindFramebuffer(gl.FRAMEBUFFER,P.fb);gl.viewport(0,0,W,H);return true}
+function postBegin(W,H,force){if($s.eyes==='human'&&!force)return false;const P=postInit();if(!P||!postSize(P,W,H)){if(P)P.ok=false;return false}gl.bindFramebuffer(gl.FRAMEBUFFER,P.fb);gl.viewport(0,0,W,H);return true}
 /* blur by distance from the eye and draw to the screen. near/far: the projection; f0..f1: distance from sharp to fully blurred; px: blur radius (screen px) */
 function postEnd(near,far,f0,f1,px){const P=G3.post,W=P.w,H=P.h,hw=Math.max(1,W>>1),hh=Math.max(1,H>>1);
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(false);
@@ -2054,11 +2062,15 @@ function build3D(){
 function turtle3(e,h){
   const k=($s.B.big?1.25:1)*(.4+.6*e.me),f=e.mv?Math.sin(e.ph*14):Math.sin($s.S.t*1.5+(e.seed||0))*.15;
   const N=node(e.x,h+1.45*k-(1-e.me)*3,e.y,-e.a,0,f*.04);
-  { const U = G3.obj.u; gl.uniform4f(U.uPat, 0, 0, 1, (HATCH[$s.B.species] || {}).mosaic ? 1 : 0); part(G3.turtle,N,0,0,0,0,0,0,k,k,k); gl.uniform4f(U.uPat, 0, 0, 1, 0); }
+  /* hatchlings on the beach wear their species' look, and are dusted with sand from the nest until the sea washes it off */
+  if (h > terrH(e.x, e.y) + .3) e.sand = Math.max(0, (e.sand ?? .55) - .025);
+  const U = G3.obj.u, sandy = e.sand ?? .55; gl.uniform4f(U.uPat, 0, 0, 1, (HATCH[$s.B.species] || {}).mosaic ? 1 : 0); gl.uniform1f(U.uSandA, sandy); gl.uniform3fv(U.uSandC, lin($s.B.sand));
+  part(G3.turtle,N,0,0,0,0,0,0,k,k,k);
   for(const s of [-1,1]){
     const ph=s*(1.85-f*.7);part(G3.flipF,N,3*k,-.35*k,s*4.6*k,-ph,s*f*.35,-.08,k,k,k);
     const pr=s*(2.55+f*.3);part(G3.flipR,N,-6.3*k,-.5*k,s*3.4*k,-pr,0,0,k,k,k);
   }
+  gl.uniform4f(U.uPat, 0, 0, 1, 0); gl.uniform1f(U.uSandA, 0);
 }
 function limb2(Pn,p1,p2,ry,rz,tint,mesh){const dx=p2[0]-p1[0],dy=p2[1]-p1[1],dz=p2[2]-p1[2],L=Math.hypot(dx,dy,dz);part(mesh,Pn,(p1[0]+p2[0])/2,(p1[1]+p2[1])/2,(p1[2]+p2[2])/2,-Math.atan2(dz,dx),0,Math.atan2(dy,Math.hypot(dx,dz)),L,ry,rz,tint)}
 function crab3(c,h){
@@ -2149,7 +2161,8 @@ function render3D(){
   if(G3.shadow&&(!XT||XT.first)){if(XT)gl.disable(gl.SCISSOR_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,G3.sfb);gl.viewport(0,0,G3.SZ,G3.SZ);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     useProg(G3.dep);gl.uniformMatrix4fv(G3.dep.u.uLVP,false,LVP);G3.depth=true;G3.cull=(x,z,r)=>Math.hypot(x-scx,z-scz)<195+r;drawCasters();G3.depth=false;gl.bindFramebuffer(gl.FRAMEBUFFER,XT?XT.fb:null);if(XT){gl.enable(gl.SCISSOR_TEST);gl.viewport(...XT.vp)}}
   /* draw off-screen so the short-sighted blur can be applied */
-  const post=!XT&&postBegin(W,Hh);if(!post&&!XT)gl.viewport(0,0,W,Hh);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  /* a low lens at sand level: the background melts into a soft blur, like close-up hatchling photos */
+  const post=!XT&&postBegin(W,Hh,true);if(!post&&!XT)gl.viewport(0,0,W,Hh);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   /* sky */
   useProg(G3.sky);const su=G3.sky.u;gl.uniform4fv(su.uTV,TV);
   gl.bindBuffer(gl.ARRAY_BUFFER,G3.skyb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);$s.curMesh=null;
@@ -2183,7 +2196,7 @@ function render3D(){
   for(const c of L.sarg)if(G3.cull(c.x,c.y,c.r)){part(G3.sargM,node(c.x,wl+waveH(c.x,c.y,t)-.1,c.y),0,0,0,c.x,0,0,c.r*1.1,c.r*1.1,c.r*1.1)}
   gl.depthMask(true);
   /* hatchlings are very short-sighted on land: sharp within ~30 cm, a soft diffuse image by a few metres */
-  if(post)postEnd(.3,1800,30,420,Hh*.016);
+  if(post)$s.eyes==='human'?postEnd(.3,1800,22,240,Hh*.017):postEnd(.3,1800,30,420,Hh*.016);
   G3.cam=XT?{VP,E:eye,rel:false,origin:rigO,S:35*k}:null;
   if(XT)return;
   /* 2D overlay: danger arrows, vignette, joystick, hit flash */
@@ -3622,6 +3635,21 @@ function reefRock(c, x, y, z, r, flat) {
   return r * (flat || .7) * .8;
 }
 
+/* weedy boulder: a lumpy rock furred with brown-olive turf and topped with clumps of fleshy brown seaweed,
+   the way shallow rocks on tropical sand flats look */
+function weedyRock(c, x, y, z, r) {
+  const { bt, R } = c, s0 = R() * 99, base = SC(sfPick(R, ['#4e4a3e', '#5a5444', '#48443a'])), turf = SC(sfPick(R, ['#4a4626', '#544a26', '#3e4426', '#5a4a28'])), sy = .55 + R() * .35;
+  addTo(bt, deform(SPHQ(), (px, py, pz) => { const k = 1 + .5 * (vnoise(px * 1.8 + s0, pz * 1.8 + py * 1.4) - .5) + .25 * (vnoise(px * 4.5 + s0, py * 4.2 + pz * 3.6) - .5); return [px * k, Math.max(py, -.35) * k * sy, pz * k]; }),
+    { t: [x, y + r * .05, z], R: rot3(R() * TAU, 0, 0), s: [r, r, r * (.75 + R() * .45)], col: (px, py, pz) => { const n = vnoise(px * .06 + s0, pz * .06 + py * .04); return py > -r * .1 ? mixc(base, turf, .55 + .4 * n) : base; }, mat: 47 });
+  /* tufts of seaweed over the upper surface: short flattened blades in little bunches, swaying */
+  const nt = Math.round(14 + r * .4), col = SC(sfPick(R, ['#5a4a1e', '#6a5624', '#4e4a1e', '#76602a']));
+  for (let i = 0; i < nt; i++) { const a = R() * TAU, rr = Math.sqrt(R()) * r * .8, px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr, py = y + r * sy * .85 * Math.sqrt(Math.max(0, 1 - (rr / r) ** 2)) + r * .05;
+    for (let k = 0; k < 4; k++) { const b = R() * TAU, L = 8 + R() * 13, el = .6 + R() * .8, ex = px + Math.cos(b) * Math.cos(el) * L, ez = pz + Math.sin(b) * Math.cos(el) * L, ey = py + Math.sin(el) * L, sx = -Math.sin(b), sz = Math.cos(b), w = .7 + R() * .6;
+      sfStrip(bt, [[px, py - 1, pz, w * .5, sx, 0, sz], [(px + ex) / 2, (py + ey) / 2 + 1, (pz + ez) / 2, w, sx, 0, sz], [ex, ey, ez, w * .6, sx, 0, sz]], mixc(col, SC('#c8b060'), R() * .25), sfSwayH(SFM.leaf, py, L, 4)); } }
+  if (R() < .5) sargassumBush(c, x + (R() - .5) * r * .4, y + r * sy * .8, z + (R() - .5) * r * .4, .7 + R() * .4);
+  c.cols.push([x, y + r * sy * .35, z, r * .8]); c.food.push([x, y + r * sy * .9, z, 'algae', 'seaweed', r * .9]); addHome(c, 'ledge', x, y, z, r * .85);
+}
+
 /* burrow: a small sand mound with a hole, where clams, worms and crabs hide (loggerheads and ridleys dig for them) */
 function burrow(c, x, y, z) {
   const { bt, R } = c, r = 5 + R() * 4;
@@ -3679,9 +3707,14 @@ function sfColonyBuild(c, t, x, y, z, s, atl, host) {
 const sandAlga = (c, x, y, z, atl) => { const R = c.R, k = R(); if (k < .3) halimeda(c, x, y, z, 1.2); else if (k < .5 && atl) shavingBrush(c, x, y, z, 1.2); else if (k < .7) redAlgae(c, x, y, z, 1); else if (k < .85) padina(c, x, y, z, 1.1); else dictyota(c, x, y, z, 1.1); };
 /* a seagrass shoot of the right kind for the ocean */
 const shootAt = (c, x, y, z, atl) => { const k = c.R(); if (atl) { if (k < .72) grassShoot(c, x, y, z, 1, 'thalassia'); else manateeGrass(c, x, y, z, 1); } else { if (k < .5) grassShoot(c, x, y, z, 1, 'thalassia'); else if (k < .8) paddleGrass(c, x, y, z, 1.3); else manateeGrass(c, x, y, z, 1); } };
+const weedyClusters = (c, at, R, CS, n) => { for (let g = 0; g < n; g++) { const cx = 200 + R() * (CS - 400), cz = 200 + R() * (CS - 400), k = 2 + Math.floor(R() * 5);
+  for (let i = 0; i < k; i++) { const a = R() * TAU, d = R() * 260, r = 25 + R() * 60; at(cx + Math.cos(a) * d, cz + Math.sin(a) * d, (x, y, z) => weedyRock(c, x, y, z, r)); } } };
 /* lays out a chunk's seabed. at(lx, lz, fn) queues a build at a floor point (fn gets x, y, z); a returns false if too shallow */
 function seabedLife(c, at, fy, bio, atl, dm, trop, CS, host) {
   const R = c.R;
+  /* rocky outcrops in shallow water are crowned with weedy boulders (found where the seabed stands proud of its surroundings) */
+  if (dm < 40 && bio !== 'deep' && bio !== 'kelp') for (let i = 0; i < 70; i++) { const x = 150 + R() * (CS - 300), z = 150 + R() * (CS - 300), h = fy(x, z), m = (fy(x + 260, z) + fy(x - 260, z) + fy(x, z + 260) + fy(x, z - 260)) / 4;
+    if (h - m > 55) { const r = 35 + R() * 60; at(x, z, (qx, qy, qz) => weedyRock(c, qx, qy - r * .15, qz, r)); } }
   if (bio !== 'deep') for (let i = 0; i < 6; i++) at(R() * CS, R() * CS, (x, y, z) => addHome(c, 'sand', x, y, z, 40));
   if (bio === 'reef') {
     /* patch reefs: a low rocky mound crusted with turf algae, colonies on and around it, sand channels between */
@@ -3697,6 +3730,7 @@ function seabedLife(c, at, fy, bio, atl, dm, trop, CS, host) {
     for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
     for (const [x, z, lift] of spots) at(x, z, (qx, qy, qz) => reefColony(c, qx, qy + lift - 3, qz, atl, dm, host));
     for (let i = 0; i < 10; i++) at(R() * CS, R() * CS, (x, y, z) => sandAlga(c, x, y, z, atl));
+    weedyClusters(c, at, R, CS, 1);
     if (trop && dm < 25) for (let g = 0; g < 2; g++) { const gx = 200 + R() * (CS - 400), gz = 200 + R() * (CS - 400);
       for (let i = 0; i < 40; i++) { const a = R() * TAU, d = Math.sqrt(R()) * 150; at(gx + Math.cos(a) * d, gz + Math.sin(a) * d, (x, y, z) => shootAt(c, x, y, z, atl)); }
       at(gx, gz, (x, y, z) => { c.food.push([x, y + 15, z, 'grass', 'seagrass', 150]); addHome(c, 'grass', x, y, z, 60); }); }
@@ -3709,6 +3743,7 @@ function seabedLife(c, at, fy, bio, atl, dm, trop, CS, host) {
     for (let i = 0; i < 3; i++) at(R() * CS, R() * CS, (x, y, z) => (R() < .5 ? brainCoral : boulderCoral)(c, x, y, z, .5 + R() * .4, atl));
     for (let i = 0; i < 3; i++) at(R() * CS, R() * CS, (x, y, z) => reefRock(c, x, y, z, 40 + R() * 50, .6));
     for (let i = 0; i < 8; i++) at(R() * CS, R() * CS, (x, y, z) => burrow(c, x, y, z));
+    weedyClusters(c, at, R, CS, 2);
   } else if (bio === 'kelp') {
     for (let i = 0; i < 18; i++) at(R() * CS, R() * CS, (x, y, z) => giantKelp(c, x, y, z, 1));
     for (let i = 0; i < 6; i++) at(R() * CS, R() * CS, (x, y, z) => reefRock(c, x, y, z, 60 + R() * 100, .7));
@@ -3719,6 +3754,7 @@ function seabedLife(c, at, fy, bio, atl, dm, trop, CS, host) {
         for (let i = 0; i < 7; i++) { const a = R() * TAU, d = 30 + R() * 150; at(cx + Math.cos(a) * d, cz + Math.sin(a) * d, (x, y, z) => reefColony(c, x, y, z, atl, dm, host)); } } }
     for (let i = 0; i < 8; i++) at(R() * CS, R() * CS, (x, y, z) => trop ? sandAlga(c, x, y, z, atl) : (R() < .5 ? seaLettuce : redAlgae)(c, x, y, z, 1));
     for (let i = 0; i < 12; i++) at(R() * CS, R() * CS, (x, y, z) => burrow(c, x, y, z));
+    if (dm < 30) weedyClusters(c, at, R, CS, 3 + Math.floor(R() * 3));
   } else if (bio === 'coldshelf') {
     for (let i = 0; i < 10; i++) at(R() * CS, R() * CS, (x, y, z) => burrow(c, x, y, z));
     for (let i = 0; i < 5; i++) at(R() * CS, R() * CS, (x, y, z) => (R() < .5 ? seaLettuce : redAlgae)(c, x, y, z, 1));
@@ -3730,7 +3766,7 @@ const SF_ALL = { tableCoral, branchingCoral, bush: (c, x, y, z, s) => branchingC
   barrelSponge, tubeSponges, vaseSponge, ropeSponge, encrustingSponge, halimeda, shavingBrush, padina, dictyota, seaLettuce, redAlgae, sargassumBush, grassShoot, manateeGrass, paddleGrass, giantKelp,
   meadow: (c, x, y, z) => { for (let i = 0; i < 160; i++) { const a = c.R() * TAU, d = Math.sqrt(c.R()) * 90, qx = x + Math.cos(a) * d, qz = z + Math.sin(a) * d; grassShoot(c, qx, c.fy(qx, qz), qz, 1, 'thalassia'); } },
   posidonia: (c, x, y, z) => { for (let i = 0; i < 60; i++) { const a = c.R() * TAU, d = Math.sqrt(c.R()) * 70, qx = x + Math.cos(a) * d, qz = z + Math.sin(a) * d; grassShoot(c, qx, c.fy(qx, qz), qz, 1, 'posidonia'); } },
-  rock: (c, x, y, z) => reefRock(c, x, y, z, 70, .5) };
+  rock: (c, x, y, z) => reefRock(c, x, y, z, 70, .5), weedyRock: (c, x, y, z) => weedyRock(c, x, y, z, 55) };
 function sfGallery(c, names, x0, z0, dx, dz, gap, fy) {
   c.fy = fy; names.forEach((nm, i) => { const x = x0 + dx * gap * i, z = z0 + dz * gap * i; SF_ALL[nm](c, x, fy(x, z), z, 1); });
   return Object.keys(SF_ALL);
@@ -4534,7 +4570,11 @@ function floorY(x,z){
   const lat=-z/UPD,lon=x/UPD,d=depthAt(lat,lon);let h=realToLocal(d);
   h+=(fbm2(x*.0012,z*.0012,3)-.5)*150+(vnoise(x*.012,z*.012)-.5)*22;
   if(d>150&&d<3200){const c=1-Math.abs(fbm2(x*.0004+7,z*.0004,3)*2-1);h-=Math.pow(c,6)*1100}
-  const ro=fbm2(x*.0018+3,z*.0018,3);if(ro>.58)h+=sstep(.58,.8,ro)*(d<60?320:260);
+  /* rocky outcrops: lumpy, not smooth domes */
+  const ro=fbm2(x*.0018+3,z*.0018,3),rk=ro>.58?sstep(.58,.8,ro):0;if(rk>0)h+=rk*(d<60?170:260)+rk*(vnoise(x*.021,z*.021)-.5)*50;
+  /* shallow sand is never flat: low dunes a few metres apart, crests drifting with the swell's direction */
+  if(d>.5&&d<45&&rk<.6){const wd=vnoise(x*.0001,z*.0001)*3,u=x*Math.cos(wd)+z*Math.sin(wd)+(vnoise(x*.002,z*.002)-.5)*260,amp=(.5+vnoise(x*.0009+5,z*.0009))*30*(1-rk/.6)*sstep(.5,3,d);
+    h+=(Math.pow(.5+.5*Math.sin(u/340*TAU),1.6)-.38)*amp}
   return h;
 }
 function biomeAt(lat,lon,d){const al=Math.abs(lat);
