@@ -105,7 +105,7 @@ export function glInit(){
     return {p,u,aP:gl.getAttribLocation(p,'aP'),aN:gl.getAttribLocation(p,'aN'),aC:gl.getAttribLocation(p,'aC'),aM:gl.getAttribLocation(p,'aM'),aUV:gl.getAttribLocation(p,'aUV')}}
   G3.obj=prog(`attribute vec3 aP,aN,aC;attribute float aM;attribute vec2 aUV;uniform mat4 uVP,uM;uniform mat3 uNM;uniform float uTv;uniform vec2 uOffv;varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;
     void main(){vec4 w=uM*vec4(aP,1.);float amp=0.;if(aM>18.5&&aM<19.95)amp=(aM-19.)*66.;else if(aM>43.5&&aM<60.){float f=aM-floor(aM+.5);if(f>.002)amp=pow(f/.45,1.5)*200.;}if(amp>0.){vec2 q=w.xz+uOffv;float ph=dot(q,vec2(.0021,.0013)),s1=sin(uTv*.82-ph*6.2832),s2=sin(uTv*1.97+q.x*.011+q.y*.007),s3=cos(uTv*1.31+q.y*.009-q.x*.004);vec2 D=vec2(.8,.6),Dp=vec2(-.6,.8);vec2 d=amp*(D*(.78*s1+.22)+Dp*.3*s3)+amp*.16*vec2(s2,-s2*.6);w.xz+=d;w.y-=dot(d,d)/(8.*amp+20.);}vW=w.xyz;vN=uNM*aN;vO=aP;vC=aC;vM=aM;vUV=aUV;gl_Position=uVP*w;}`,
-    HP+`varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;uniform sampler2D uTex;uniform float uUseTex;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg;uniform vec4 uPat;uniform vec3 uPatC;uniform vec2 uOff;${COMMON}${LIGHT}
+    HP+`varying vec3 vW,vN,vO,vC;varying float vM;varying vec2 vUV;uniform sampler2D uTex;uniform float uUseTex;uniform vec3 uTint,uAbs;uniform float uEm,uA,uSpecies,uNight,uCost,uTf,uTurb,uFog2,uCamD,uBarn,uAlg;uniform vec4 uPat,uFace;uniform vec3 uPatC;uniform vec2 uOff;${COMMON}${LIGHT}
     /* player shell designs: x pattern, y strength, z shell shade */
     vec3 cellv(vec2 x){vec2 n=floor(x),f=fract(x),mr=vec2(8.);float h=0.,md=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),o=hash2(n+g)*.7+.15,r=g+o-f;float d=dot(r,r);if(d<md){md=d;mr=r;h=hash(n+g);}}return vec3(mr,h);}
     float dot2(vec2 v){return dot(v,v);}
@@ -262,6 +262,55 @@ export function glInit(){
       else if(m>50.5&&m<51.5){float e=noise(vec2(o.x+o.z,o.y*.35)*.9);col*=.84+.22*noise(vec2(o.x*3.+o.z*3.,o.y*.25));col=mix(col,vec3(.42,.38,.26),smoothstep(.72,.9,e)*.45);sss=1.;spec=.45;rough=40.;}
       else if(m>51.5&&m<52.5){col*=(.74+.36*noise(o.xz*.12+o.y*.1))*(.9+.14*sin(o.y*.9+o.x*.4));sss=.95;spec=.7;rough=50.;}
       else if(m>52.5&&m<53.5){col*=.82+.25*noise(o.xz*.6+o.y*.6);float gl=noise(o.xz*2.2+o.y*1.7);col=mix(col,col*1.6+.05,smoothstep(.7,.85,gl)*.5);spec=.9;rough=60.;}
+      else if(m>61.5&&m<62.5){
+        // The scrub collar meets the neck along a continuous V.
+        float neck=step(0.,o.x)*smoothstep(-.09,.09,o.y-50.8-abs(o.z)*1.64)*(1.-smoothstep(5.65,6.19,abs(o.z)));
+        col=mix(col*(.93+.08*noise(o.zy*2.)),uFace.rgb*.79,neck);
+        spec=.046;rough=12.;sss=.22;
+      }
+      else if(m>60.5&&m<65.5){
+        // Face-local areas stay aligned as the head turns. The lids move over
+        // a fixed iris, so blinking doesn't make the pupil change size.
+        sss=.35;spec=.052;rough=24.;
+        float a=abs(o.z),y=o.y;
+        if(o.x>3.6){
+          float driver=step(64.5,m),crew=1.-step(.4,abs(m-64.)),tech=1.-step(.4,abs(m-63.));
+          float center=3.14+.18*crew-.12*tech;
+          float t=(a-center)/(1.52+.08*crew-.09*tech),q=max(0.,1.-t*t),inside=1.-smoothstep(.94,1.05,abs(t));
+          float base=.015+(.08+.106*tech-.04*crew)*t;
+          float lower=base-.38*q,upper=lower+uFace.x*.97*q*(1.-.14*t);
+          float crease=upper+.32*q+.06;
+          col*=1.-.21*inside*(1.-smoothstep(.012,.104,abs(y-crease)));
+          col*=1.-.12*inside*(1.-smoothstep(.01,.18,abs(y-lower+.22)));
+          float white=inside*smoothstep(lower-.035,lower+.052,y)*(1.-smoothstep(upper-.072,upper+.012,y));
+          vec2 gaze=vec2(a-center+.04-sign(o.z)*uFace.y,y-.085-uFace.z);
+          float rad=length(gaze);
+          vec3 eye=vec3(.48,.42,.38)*(.52+.48*smoothstep(0.,.4,upper-y));
+          vec3 iris=mix(vec3(.038,.014,.007),vec3(.24,.105,.038),smoothstep(.17,.54,rad));
+          iris*=.54+.44*smoothstep(-.25,.41,-gaze.y)+.13*sin(atan(gaze.y,gaze.x+.0001)*28.);
+          iris*=1.-.66*smoothstep(.48,.63,rad);
+          iris=mix(vec3(.006,.004,.004),iris,smoothstep(.25,.295,rad));
+          eye=mix(iris,eye,smoothstep(.585,.64,rad));
+          eye+=vec3(1.5)*(1.-smoothstep(.055,.13,length(gaze-vec2(-.18*sign(o.z),.19))));
+          col=mix(col,eye,white);
+          float lash=inside*(1.-smoothstep(.018,.107,abs(y-upper)));
+          col=mix(col,vec3(.027,.011,.008),lash*.93);
+          float b=(a-3.45)/2.21,arch=1.91+.15*tech-.15*crew+(.31+.12*tech)*cos(b*2.32)-.12*b+uFace.w;
+          float width=.054+.082*driver+.223*max(0.,1.-b*b)*(.9-.45*b);
+          float brow=(1.-smoothstep(.84,1.04,abs(b)))*(1.-smoothstep(width*.51,width+.064,abs(y-arch)));
+          col=mix(col,vec3(.039,.017,.009),brow*(.65+.29*noise(o.zy*8.)));
+          float nostril=length(vec2((a-.83)*2.74,(y+3.46-(a-.83)*.18)*7.6));
+          col*=.19+.81*smoothstep(.35,1.28,nostril);
+          float u=a/(2.46+.24*driver+.16*crew-.19*tech),lip=max(0.,1.-u*u);
+          float seam=-5.58+(.36-.2*driver+.08*tech)*u*u-.044*cos(u*7.);
+          float top=seam+lip*(.39+.14*exp(-pow(abs(u-.29)*6.,2.)));
+          float bottom=seam-lip*.52;
+          float mask=smoothstep(bottom-.06,bottom+.08,y)*(1.-smoothstep(top-.08,top+.06,y))*(1.-smoothstep(.92,1.03,u));
+          col*=mix(vec3(1.),mix(vec3(.96,.54,.55),vec3(.67,.32,.35),smoothstep(seam-.18,seam+.16,y)),mask*(1.-.57*driver));
+          col*=1.-.69*(1.-smoothstep(.016,.079,abs(y-seam)))*(1.-smoothstep(.91,1.04,u));
+          col*=.97+.056*noise(o.zy*11.6);
+        }
+      }
       else if(m>39.5&&m<40.5){float a=atan(o.z,o.y);float s1=noise(vec2(a*6.+o.x*.7,o.x*1.2)),s2=noise(vec2(a*38.+s1*3.,o.x*2.2)),s3=noise(vec2(a*90.,o.x*4.));
         col*=(.58+.5*s1)*(.8+.3*s2)*(.9+.14*s3);spec=.09+.27*s2*s2;rough=34.;}
       else if(m>36.5&&m<37.5){float c1=noise(vec2(o.z*2.4+o.y*1.4,o.x*.3)),c2=noise(vec2(o.z*13.+o.y*8.+c1*2.,o.x*.55)),c3=noise(vec2(o.z*34.+o.y*21.,o.x*1.4));col*=(.66+.44*c1)*(.8+.28*c2)*(.9+.14*c3);spec=.065+.2*c2*c2;rough=31.;}
